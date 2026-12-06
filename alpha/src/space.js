@@ -560,7 +560,7 @@ const Space = (() => {
     if (a === 'stop') { course = null; renderList(); }
     if (a === 'enter' && nearest) enterPlanet(nearest.i);
     if (a === 'suck' || a === 'bank') { if (mode === 'fly') PvP.key('KeyQ', nearest && nearest.d < ENTER ? nearest.i : null); }
-    if (a.startsWith('pvp')) PvP.click(a, b);
+    if (a.startsWith('pv')) PvP.click(a, b);
     if (a === 'board' || a === 'leave') leavePlanet();
     if (a === 'map') { mapOn = !mapOn; }
 
