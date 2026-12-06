@@ -149,8 +149,9 @@ const Space = (() => {
     gScene.add(shipG);
   }
   function setCourse(i) {
-    course = i; arrived = false; mapOn = false; Sfx.whoosh(0.7, 0.18);
-    const inf = infoOf(i); UI.toast('Course set: ' + inf.name, 'ok'); renderList();
+    if (course === i) { course = null; Sfx.close && Sfx.close(); renderList(); return; }
+    course = i; arrived = false; mapOn = false; Sfx.tab && Sfx.tab();
+    const inf = infoOf(i); UI.toast('Marked: ' + inf.name, 'ok'); renderList();
   }
 
   // ---------- Nahe Planeten als echte 3D-Modelle ----------
@@ -327,19 +328,11 @@ const Space = (() => {
     const kU = false, kC = false; // Höhe: 3 feste Ebenen (pvp.js, Space/C)
     let thr = inp ? clamp((kW ? 1 : 0) - (kS ? 1 : 0) + pad.thrust, -1, 1) : 0, str = inp ? clamp((kA ? 1 : 0) - (kD ? 1 : 0) + pad.turn, -1, 1) : 0;
     if (pv.hold) { thr = 0; str *= 0.3; }
-    if (course != null && (Math.abs(thr) > 0.1 || Math.abs(str) > 0.1 || kU || kC)) { course = null; renderList(); }
     const f = fwd(ship.yaw, tmp);
     let want = tmp2.set(0, 0, 0), turn = 0;
-    if (course != null) {
-      const c = pAt(course, tmp3), to = c.clone().sub(ship.p), d = Math.hypot(to.x, to.z);
-      const aim = Math.atan2(-to.x, -to.z); let da = aim - ship.yaw; da = Math.atan2(Math.sin(da), Math.cos(da));
-      ship.yaw += clamp(da, -2.2 * dt, 2.2 * dt); turn = Math.sign(da) * Math.min(1, Math.abs(da) * 2); yawRate = 0;
-      const sp = Math.min(900, Math.sqrt(1200 * Math.max(0, d - 12))) * (Math.abs(da) < 0.6 ? 1 : 0.3);
-      want.copy(to).setY(0).normalize().multiplyScalar(sp);
-      for (const [i, b] of built) { if (i === course) continue; const off = tmp3.copy(ship.p).sub(b.g.position), dd = off.length(); if (dd < 22) want.addScaledVector(off.normalize(), (22 - dd) * 6); }
-      if (d < 13.5 && !arrived) { const tg = course; arrived = true; course = null; ship.v.multiplyScalar(0.05); Sfx.bell(660, 0.08); UI.toast('Arrived: ' + infoOf(tg).name + ' · E to enter', 'ok'); renderList(); }
-      want.y = ship.v.y; const dv = want.sub(ship.v), m = 900 * dt; if (dv.length() > m) dv.setLength(m); ship.v.add(dv);
-    } else if (pv.stun) {
+    // Markierung statt Autopilot (Nicolas 06.12.): „Mark“ zeigt nur, wo der Planet ist. Angekommen = Markierung weg.
+    if (course != null) { const c = pAt(course, tmp3); if (Math.hypot(c.x - ship.p.x, c.z - ship.p.z) < 13.5) { const tg = course; course = null; Sfx.bell(660, 0.08); UI.toast('Arrived: ' + infoOf(tg).name, 'ok'); renderList(); } }
+    if (pv.stun) {
       // weggeschleudert: kaum Dämpfung, Schiff trudelt
       ship.v.multiplyScalar(Math.exp(-0.55 * dt)); yawRate *= Math.exp(-1.5 * dt);
     } else {
@@ -461,7 +454,7 @@ const Space = (() => {
       : `<div class="sp-chip"><span class="sp-dot"></span><b>${UI.esc(shipName())}</b><span class="muted" id="spSpeed">0 km/s</span></div>`;
     $('#spKeys', hud).innerHTML = walk
       ? `${kbd('W')}${kbd('A')}${kbd('S')}${kbd('D')} walk · ${kbd('Shift')} run · ${kbd('Space')} jump · drag mouse: look around`
-      : `${kbd('W')}${kbd('S')} thrust · ${kbd('A')}${kbd('D')} turn · ${kbd('Space')}${kbd('C')} height · ${kbd('Shift')} nitro · ${kbd('F')} ram · ${kbd('Q')} loot / store · ${kbd('T')} wormhole · ${kbd('M')} map`;
+      : `${kbd('W')}${kbd('S')} thrust · ${kbd('A')}${kbd('D')} turn · ${kbd('Space')}${kbd('C')} height · ${kbd('Shift')} nitro · ${kbd('F')} ram · ${kbd('R')} counter · ${kbd('Q')} loot / store · ${kbd('T')} wormhole · ${kbd('M')} map`;
     $('#spSide', hud).hidden = !!walk; $('#spMapBtn', hud).hidden = !!walk; PvP.show(!walk);
     $('#spLabels', hud).hidden = !!walk; $('#spTarget', hud).hidden = true; $('#spCourse', hud).hidden = true;
     $('#spPrompt', hud).hidden = true; $('#spPrompt', hud).dataset.k = ''; $('#spLeave', hud).hidden = !walk;
@@ -472,7 +465,7 @@ const Space = (() => {
     const mine = Game.S.items.filter((x) => x.t === 'planet' && x.gi != null);
     const ord = RAR_ORD;
     mine.sort((a, b) => ord.indexOf(b.rarity) - ord.indexOf(a.rarity) || a.serial - b.serial);
-    L.innerHTML = mine.length ? mine.map((it) => `<button class="sp-row ${course === it.gi ? 'on' : ''}" data-sp="course" data-i="${it.gi}" style="--rc:${RAR_COLOR[it.rarity]}"><span class="pic">${Gfx.thumbImg(it)}</span><span class="tx"><b>${RAR_LABEL[it.rarity]} ${UI.ser(it.serial)}</b><span class="muted" data-dist="${it.gi}"></span></span><span class="go">${course === it.gi ? 'Course set' : 'Set course'}</span></button>`).join('')
+    L.innerHTML = mine.length ? mine.map((it) => `<button class="sp-row ${course === it.gi ? 'on' : ''}" data-sp="course" data-i="${it.gi}" style="--rc:${RAR_COLOR[it.rarity]}"><span class="pic">${Gfx.thumbImg(it)}</span><span class="tx"><b>${RAR_LABEL[it.rarity]} ${UI.ser(it.serial)}</b><span class="muted" data-dist="${it.gi}"></span></span><span class="go">${course === it.gi ? 'Marked' : 'Mark'}</span></button>`).join('')
       : '<div class="muted small" style="padding:10px">No planets of your own yet. Open a Signal in the hangar.</div>';
   }
   const labels = new Map();
@@ -504,11 +497,19 @@ const Space = (() => {
       el.style.transform = `translate(${((tmp.x + 1) / 2 * W2).toFixed(1)}px,${((1 - tmp.y) / 2 * H2).toFixed(1)}px)`; el.hidden = false; seen.add(gi);
     }
     for (const [gi, el] of labels) if (!seen.has(gi)) el.hidden = true;
-    // Zielmarke für fremde Ziele
+    // Markierung: Ring auf dem Planeten, außerhalb des Bildes als Pfeil am Rand
     const tg = $('#spTarget', hud);
-    if (course != null && !own.has(course)) { tmp.set(pos[course * 3], pos[course * 3 + 1], pos[course * 3 + 2]).project(cam); tg.hidden = tmp.z > 1; tg.style.transform = `translate(${((tmp.x + 1) / 2 * W2).toFixed(1)}px,${((1 - tmp.y) / 2 * H2).toFixed(1)}px)`; } else tg.hidden = true;
+    if (course != null) {
+      tmp.set(pos[course * 3], pos[course * 3 + 1], pos[course * 3 + 2]).applyMatrix4(cam.matrixWorldInverse); const behind = tmp.z > 0;
+      tmp.applyMatrix4(cam.projectionMatrix); let x = tmp.x, y = tmp.y; if (behind) { x = -x; y = -y; }
+      const off = behind || Math.abs(x) > 0.92 || Math.abs(y) > 0.88;
+      if (off) { const m = Math.max(Math.abs(x) / 0.92, Math.abs(y) / 0.85, 1e-6); x /= m; y /= m; }
+      tg.hidden = false; tg.classList.toggle('edge', off);
+      tg.style.transform = `translate(${((x + 1) / 2 * W2).toFixed(1)}px,${((1 - y) / 2 * H2).toFixed(1)}px)`;
+      tg.style.setProperty('--rot', (Math.atan2(-y, x) * 180 / Math.PI).toFixed(1) + 'deg');
+    } else tg.hidden = true;
     const cr = $('#spCourse', hud);
-    if (course != null) { const d = pAt(course, tmp).distanceTo(ship.p); cr.hidden = false; cr.innerHTML = `Autopilot · ${UI.esc(infoOf(course).name)} · ${UI.de(d * 31)} km to go <button class="btn ghost sm" data-sp="stop">Cancel</button>`; } else cr.hidden = true;
+    if (course != null) { const d = Math.hypot(pos[course * 3] - ship.p.x, pos[course * 3 + 2] - ship.p.z); const k2 = course + ':' + Math.round(d * 31 / 50); if (cr.dataset.k !== k2) { cr.dataset.k = k2; cr.innerHTML = `Marked · ${UI.esc(infoOf(course).name)} · ${UI.de(Math.round(d * 31 / 50) * 50)} km <button class="btn ghost sm" data-sp="stop">Clear</button>`; } cr.hidden = false; } else cr.hidden = true;
     $('#spMapBtn', hud).classList.toggle('on', mapOn);
   }
   let distT = 0;
@@ -602,6 +603,6 @@ const Space = (() => {
   }
   const CTX = { get scene() { return gScene; }, get cam() { return cam; }, get hud() { return hud; }, get shipG() { return shipG; }, get mode() { return mode; }, get mapK() { return mapK; }, get busyT() { return busyT; },
     ship, keys, built, pAt, infoOf, near, nearAll: (x, z, R2) => near(x, z, R2), get n() { return n; }, get own() { return own; }, get burned() { return burned; }, get glowTex() { return core.material.map; }, fwd, ENTER, kit, typing,
-    get rLim() { return rLim; }, setCourse, stopCourse: () => { course = null; renderList(); }, camOrbit: (dx, dy) => { camYawOff -= dx; camPitch = clamp(camPitch + dy, -0.5, 1.3); camIdle = 0; }, toggleMap: () => { mapOn = !mapOn; Sfx.tab(); }, enterNearest: () => nearest && nearest.d < ENTER && enterPlanet(nearest.i), get nearest() { return nearest; } };
+    get rLim() { return rLim; }, setCourse, stopCourse: () => {}, camOrbit: (dx, dy) => { camYawOff -= dx; camPitch = clamp(camPitch + dy, -0.5, 1.3); camIdle = 0; }, toggleMap: () => { mapOn = !mapOn; Sfx.tab(); }, enterNearest: () => nearest && nearest.d < ENTER && enterPlanet(nearest.i), get nearest() { return nearest; } };
   return { suck: (i) => PvP.key('KeyQ', i), mount, unmount, setCourse, get course() { return course; }, get mode() { return mode; }, get ship() { return ship; }, enterNearest: () => nearest && enterPlanet(nearest.i), leavePlanet, infoOf, get nearest() { return nearest; }, place: (i) => { ensure(i + 1); return pAt(i); } };
 })();

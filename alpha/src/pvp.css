@@ -6,7 +6,7 @@
 .sp-hud .sp-keys { font-size: 12px; }
 
 /* Laderaum */
-.pv-cargo { position: absolute; left: 16px; bottom: 54px; width: 236px; padding: 10px 12px 12px; background: var(--hud-bg); border: var(--bw, 1px) solid var(--line-2); border-radius: 3px; pointer-events: auto; }
+.pv-cargo { position: absolute; left: 16px; bottom: 116px; width: 236px; padding: 10px 12px 12px; background: var(--hud-bg); border: var(--bw, 1px) solid var(--line-2); border-radius: 3px; pointer-events: auto; }
 .pv-cargo .pvh { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; font-size: 13px; }
 .pv-cargo .pvh .pvn { font: 600 13px/1 var(--num-font, var(--font-mono)); color: var(--ink); }
 .pv-cargo .pvh .muted { margin-left: auto; font-size: 11.5px; color: var(--ink-2); }
@@ -31,17 +31,17 @@
 .pv-meter .pvlb kbd { text-transform: none; }
 .pv-meter .pvbar { display: block; height: 8px; border-radius: 2px; background: rgba(255, 255, 255, .1); overflow: hidden; }
 .pv-meter .pvbar i { display: block; height: 100%; transform-origin: left; background: #5fe0ff; }
-.pv-nitro { width: 220px; }
+.pv-nitro { width: 180px; }
 .pv-nitro .pvbar i { background: linear-gradient(90deg, #ff8a3d, #ffd36b); }
 .pv-nitro.on { border-color: #ffb35c; box-shadow: 0 0 0 1px #ffb35c, 0 0 24px rgba(255, 160, 70, .35); }
 .pv-nitro.on .pvbar i { background: linear-gradient(90deg, #ffd36b, #fff6d8); }
 .pv-nitro.lock .pvbar i { background: #6d6f80; }
 .pv-nitro.empty { animation: pvNope .32s cubic-bezier(.3, .7, .4, 1); }
-.pv-ram { width: 120px; cursor: pointer; }
+.pv-ram { width: 104px; cursor: pointer; }
 .pv-ram .pvbar i { background: #ff5c7a; }
 .pv-ram:not(.cd) { border-color: rgba(255, 92, 122, .7); }
 .pv-ram.cd { color: var(--ink-2); }
-.pv-hole { width: 150px; cursor: pointer; }
+.pv-hole { width: 140px; cursor: pointer; }
 .pv-hole .pvam { display: flex; align-items: center; gap: 6px; text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--ink-2); }
 .pv-hole .amd { width: 9px; height: 9px; border-radius: 50%; background: #ff6ad5; box-shadow: 0 0 8px #ff6ad5; }
 .pv-hole.no { opacity: .55; }
@@ -123,10 +123,38 @@
 @media (max-width: 860px) { .pv-test { display: none; } }
 
 /* Flughöhe (3 Ebenen) */
-.pv-lane { width: 158px; }
+.pv-lane { width: 150px; }
 .pvlanes { display: flex; align-items: center; gap: 4px; height: 14px; }
 .pvlanes i { width: 18px; height: 5px; border-radius: 1px; background: rgba(255, 255, 255, .16); transition: background .2s, transform .25s cubic-bezier(.3, 1.6, .5, 1); }
 .pvlanes i[data-l="2"] { transform: translateY(-4px); } .pvlanes i[data-l="0"] { transform: translateY(4px); }
 .pvlanes i.on { background: #5fe0ff; box-shadow: 0 0 8px #5fe0ff; }
 .pvlanes b { margin-left: 4px; font: 600 11.5px/1 var(--font-ui); text-transform: none; letter-spacing: 0; color: var(--ink); }
 .pv-lane.nope { animation: pvNope .32s cubic-bezier(.3, .7, .4, 1); }
+
+/* Markierter Planet: Ring, am Bildrand Pfeil */
+.sp-hud .sp-target.edge { border-radius: 3px; width: 26px; height: 26px; margin: -13px 0 0 -13px; animation: none; background: rgba(4, 20, 30, .8); }
+.sp-hud .sp-target.edge::after { content: ''; position: absolute; left: 50%; top: 50%; width: 0; height: 0; border: 7px solid transparent; border-left: 10px solid var(--space-accent, #5fe0ff); transform: translate(-50%, -50%) rotate(var(--rot)) translateX(20px); }
+
+/* Wurmloch-Ziel */
+.pv-pick { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 380px; padding: 12px; background: rgba(8, 10, 20, .95); border: 1px solid #ff6ad5; border-radius: 3px; pointer-events: auto; animation: promptIn .2s var(--ease-out, ease-out); box-shadow: 0 0 40px rgba(255, 106, 213, .2); }
+.pv-pick[hidden] { display: none; }
+.pv-pick .pvh { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+.pv-pick .pvh b { font-size: 15px; } .pv-pick .pvh .muted { font-size: 12px; color: var(--ink-2); }
+.pv-pick .pvlist { display: flex; flex-direction: column; gap: 4px; }
+.pv-pick .pvrow { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border: 1px solid var(--line); border-left: 3px solid var(--rc); border-radius: 3px; background: rgba(255, 255, 255, .03); color: var(--ink); text-align: left; cursor: pointer; }
+.pv-pick .pvrow.on, .pv-pick .pvrow:hover { background: rgba(255, 106, 213, .12); border-color: #ff6ad5; border-left-color: var(--rc); }
+.pv-pick .pvrow .pic { width: 34px; height: 34px; } .pv-pick .pvrow .pic img { width: 100%; height: 100%; object-fit: contain; }
+.pv-pick .pvrow .tx { display: flex; flex-direction: column; gap: 3px; } .pv-pick .pvrow b { font-size: 13px; } .pv-pick .pvrow small { font-size: 11.5px; color: var(--ink-2); }
+.pv-pick .pvs { margin-top: 10px; font-size: 11.5px; color: var(--ink-2); }
+/* Ramm-Ziel */
+.pv-tag.lock .in { border-color: #ff3d5a; box-shadow: 0 0 0 2px #ff3d5a, 0 0 14px rgba(255, 61, 90, .6); }
+.pv-aimtag { position: absolute; left: 50%; top: 44%; transform: translateX(-50%); padding: 5px 10px; border-radius: 3px; background: rgba(40, 6, 12, .85); border: 1px solid #ff3d5a; color: #ff8a9c; font: 700 11.5px/1 var(--font-ui); letter-spacing: .06em; text-transform: uppercase; pointer-events: none; }
+.pv-aimtag[hidden] { display: none; }
+
+/* Konter */
+.pv-ct { width: 112px; cursor: pointer; }
+.pv-ct .pvbar i { background: #9ff3ff; }
+.pv-ct:not(.cd) { border-color: rgba(159, 243, 255, .7); }
+.pv-ct.cd { color: var(--ink-2); }
+.pv-ct.on { box-shadow: 0 0 0 1px #9ff3ff, 0 0 22px rgba(159, 243, 255, .45); }
+.pv-ct.nope { animation: pvNope .32s cubic-bezier(.3, .7, .4, 1); }

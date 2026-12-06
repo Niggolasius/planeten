@@ -14,6 +14,8 @@ const PvP = (() => {
   // 3 feste Flughöhen (Nicolas 06.12.): unter den Planeten, auf Planetenhöhe, über den Planeten. Looten nur von oben.
   const LANES = [-18, 0, 18], LANE_N = ['Below', 'Level', 'Above'];      // OFFEN: Höhe/Tiefe ±70, Rand = äußerster Planet + 260
   // OFFEN: alle Feel-Werte
+  // Konter (Nicolas 06.12.): kurzes Fenster, in dem ein Treffer abprallt und den Angreifer kurz betäubt. Werte OFFEN.
+  const CT = { win: 0.4, cd: 4, stun: 1.0, knock: 55 };
   const T = { dashV: 120, dashT: 0.24, dashCd: 1.1, hitR: 4.6, body: 1.6, stunT: 1.3, invT: 1.8, pickR: 4.4, pickDelay: 0.7, hover: 12.5 };
   const MOODS = [{ id: 'calm', name: 'Calm', hunt: 0 }, { id: 'normal', name: 'Normal', hunt: 90 }, { id: 'aggr', name: 'Aggressive', hunt: 170 }];
   // Stoß-Varianten (Nicolas: viele Arten zum Testen). Taste P wechselt.
@@ -103,7 +105,7 @@ const PvP = (() => {
 
   // ---------- Teilnehmer ----------
   // Spieler-Objekt nutzt das Schiff aus space.js (gleiche Vektoren)
-  const me = { me: true, name: 'You', lane: 1, dashT: 0, dashCd: 0, stun: 0, inv: 0, spinV: 0, chan: null, nitro: 1, nitroOn: false, nitroLock: 0, wob: 0 };
+  const me = { me: true, name: 'You', lane: 1, ctT: 0, ctCd: 0, dashT: 0, dashCd: 0, stun: 0, inv: 0, spinV: 0, chan: null, nitro: 1, nitroOn: false, nitroLock: 0, wob: 0 };
   Object.defineProperties(me, { p: { get: () => X.ship.p }, v: { get: () => X.ship.v }, yaw: { get: () => X.ship.yaw, set: (v) => { X.ship.yaw = v; } }, cargo: { get: () => Game.pvpS().cargo }, cap: { get: () => Game.pvpS().cap } });
   let bots = [], crates = [], fx = [], banners = [];
   const NAMES = ['Kosmo_Kai', 'Nebula', 'Starfairy', 'Orbitron', 'MiraX', 'Planetarian', 'Lumen', 'Quasar_99', 'Vega', 'Astro-Jo', 'Cometa', 'Zenit'];
@@ -112,7 +114,7 @@ const PvP = (() => {
     const r = Math.random, name = NAMES[(k * 5 + Math.floor(r() * 3)) % NAMES.length];
     const ang = r() * 6.283, d = 160 + r() * 260, p = new V3(X.ship.p.x + Math.cos(ang) * d, 0, X.ship.p.z + Math.sin(ang) * d);
     const b = { me: false, k, name, col: BOT_COL[k % BOT_COL.length], p, v: new V3(), yaw: r() * 6.283, cargo: [], cap: R().CARGO_START, want: 2 + Math.floor(r() * 3),
-      lane: Math.floor(r() * 3), dashT: 0, dashCd: 1 + r(), stun: 0, inv: 0, spinV: 0, spin: 0, chan: null, nitro: 1, nitroOn: false, nitroLock: 0, wob: 0, cd: new Map(), home: null, goal: null, think: r() * 0.3, state: 'roam', yawRate: 0, bank: 0 };
+      lane: Math.floor(r() * 3), ctT: 0, ctCd: 0, dashT: 0, dashCd: 1 + r(), stun: 0, inv: 0, spinV: 0, spin: 0, chan: null, nitro: 1, nitroOn: false, nitroLock: 0, wob: 0, cd: new Map(), home: null, goal: null, think: r() * 0.3, state: 'roam', yawRate: 0, bank: 0 };
     const it = { t: 'ufo', rarity: RORD[Math.min(4, Math.floor(r() * r() * 5))], seed: 9000 + k * 131 + Math.floor(r() * 99), form: ['rund', 'facettiert', 'geknetet'][k % 3] };
     if (['epic', 'legendary', 'mythic'].includes(it.rarity)) it.form = 'rund'; // UFO-Baukasten: facettiert/geknetet ab Epic liefern kaputte Teile (NaN)
     // manche UFO-Seeds liefern im UFO-Baukasten kaputte Geometrie (NaN) → anderen Seed nehmen
@@ -129,7 +131,7 @@ const PvP = (() => {
     b.home = cand.find((i) => X.infoOf(i).owner === name); if (b.home == null) b.home = cand[0] != null ? cand[0] : null;
     return b;
   }
-  function killBot(b) { if (b.trail) { X.scene.remove(b.trail.pts); b.trail.pts.geometry.dispose(); b.trail.pts.material.dispose(); } X.scene.remove(b.g); X.kit.disposePlanet(b.g.userData.u); if (b.el) b.el.remove(); if (b.chan) endChan(b, true); }
+  function killBot(b) { if (b.shield) { X.scene.remove(b.shield); b.shield.geometry.dispose(); b.shield.material.dispose(); } if (b.trail) { X.scene.remove(b.trail.pts); b.trail.pts.geometry.dispose(); b.trail.pts.material.dispose(); } X.scene.remove(b.g); X.kit.disposePlanet(b.g.userData.u); if (b.el) b.el.remove(); if (b.chan) endChan(b, true); }
   function syncBots() { while (bots.length > cfg.bots) killBot(bots.pop()); while (bots.length < cfg.bots) bots.push(spawnBot(bots.length)); }
   const all = () => [me, ...bots];
 
@@ -180,7 +182,7 @@ const PvP = (() => {
       const inf = X.infoOf(ch.i);
       if (e.me) bankDone(inf, 'bank'); else { e.cargo = []; e.want = 2 + Math.floor(Math.random() * 3); }
     } else if (ch.kind === 'hole') {
-      const tg = bestHome(); if (tg == null) return;
+      const tg = ch.tg != null && X.own.has(ch.tg) ? ch.tg : bestHome(); if (tg == null) return;
       const pay = Game.pvpHole(); if (!pay.ok) { UI.toast(pay.msg, 'err'); return; }
       const c = X.pAt(tg), out = c.clone().setY(0).normalize(); if (!isFinite(out.x) || out.lengthSq() < 0.5) out.set(1, 0, 0);
       X.ship.p.copy(c).addScaledVector(out, 14).y += 4; X.ship.v.set(0, 0, 0); X.ship.yaw = Math.atan2(out.x, out.z);
@@ -215,7 +217,31 @@ const PvP = (() => {
     if (e.me) { A.dash(); if (cfg.shake) fovKick = Math.max(fovKick, 9); X.stopCourse(); renderRam(); }
     return true;
   }
+  function counter(e) {
+    if (e.ctCd > 0 || e.stun > 0) return false;
+    e.ctT = CT.win; e.ctCd = CT.cd;
+    if (!e.shield) { const m = new THREE.Mesh(new THREE.SphereGeometry(2.6, 24, 16), new THREE.MeshBasicMaterial({ color: 0x9ff3ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); m.renderOrder = 7; X.scene.add(m); e.shield = m; }
+    if (e.me) { A.nitroOut(); A.pick('rare'); renderCt(); }
+    return true;
+  }
+  function stepShield(e, dt) {
+    e.ctT = Math.max(0, (e.ctT || 0) - dt); e.ctCd = Math.max(0, (e.ctCd || 0) - dt); e.ctFx = Math.max(0, (e.ctFx || 0) - dt * 2.5);
+    if (!e.shield) return; const k = e.ctT > 0 ? 1 : e.ctFx; e.shield.visible = shown && k > 0.01; e.shield.position.copy(e.p);
+    e.shield.material.opacity = 0.35 * k + (e.ctFx > 0 ? 0.3 * e.ctFx : 0); e.shield.scale.setScalar(1 + (e.ctFx || 0) * 0.6);
+  }
+  // Treffer in ein offenes Konter-Fenster: Verteidiger bleibt unberührt, Angreifer prallt ab und ist kurz betäubt
+  function countered(att, vic) {
+    const n = tmp.copy(att.p).sub(vic.p).setY(0); if (n.lengthSq() < 1e-4) n.set(1, 0, 0); n.normalize();
+    att.v.copy(n).multiplyScalar(CT.knock); att.dashT = 0; att.squash = 0; att.stun = CT.stun; att.spinV = (Math.random() < 0.5 ? -1 : 1) * 8; att.inv = 0;
+    vic.ctT = 0; vic.ctFx = 1; vic.inv = 0.5; vic.v.multiplyScalar(0.3);
+    if (att.chan) endChan(att, true);
+    const near = att.me || vic.me || att.p.distanceTo(X.ship.p) < 120;
+    if (near) { A.bump(1); A.pick('mythic'); spark(vic.p.clone().lerp(att.p, 0.5), { ring: 1 }); if (att.me || vic.me) hitStop = 0.08; }
+    if (vic.me) { flash('#9ff3ff', 0.3); banner('hit', 'Countered!', att.name + ' bounced off and is stunned. Ram back now.'); }
+    else if (att.me) { flash('#9ff3ff', 0.3); banner('bad', vic.name + ' countered you', 'You are stunned for a moment.'); }
+  }
   function ram(att, vic) {
+    if (vic.ctT > 0) { countered(att, vic); return; }
     const I = IMP(), n = tmp.copy(vic.p).sub(att.p); n.y *= 0.5; if (n.lengthSq() < 1e-4) n.copy(X.fwd(att.yaw, tmp2)); n.normalize();
     const dir = tmp2.copy(att.v).normalize().lerp(n, 0.55).normalize();
     const sp = att.v.length();
@@ -272,6 +298,25 @@ const PvP = (() => {
     tr.pts.geometry.attributes.aA.needsUpdate = true; tr.pts.visible = shown;
   }
 
+  // ---------- Ziel-Anzeige fürs Rammen: Strahl in Flugrichtung, rot wenn ein Gegner im Ramm-Weg ist ----------
+  let aim = null;
+  function makeAim() {
+    const L = 34, g = new THREE.PlaneGeometry(1.1, L, 1, 1); g.rotateX(-Math.PI / 2); g.translate(0, 0, -L / 2 - 1.6);
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { uC: { value: new THREE.Color(0x5fe0ff) }, uA: { value: 0.5 }, uT: { value: 0 } },
+      vertexShader: 'varying vec2 vU; void main(){ vU=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+      fragmentShader: 'uniform vec3 uC; uniform float uA,uT; varying vec2 vU; void main(){ float edge=1.0-abs(vU.x*2.0-1.0); float dash=step(0.45,fract(vU.y*9.0+uT*1.5)); float fade=smoothstep(0.0,0.25,vU.y)*smoothstep(1.0,0.75,vU.y); gl_FragColor=vec4(uC, uA*fade*(0.25+0.75*dash)*smoothstep(0.0,0.5,edge)); }' });
+    const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 3; X.scene.add(mesh); return { mesh, L };
+  }
+  function stepAim(t) {
+    if (!aim) aim = makeAim(); const f = X.fwd(me.yaw, tmp);
+    let tgt = null; for (const b of bots) { if (Math.abs(b.p.y - me.p.y) > 5 || b.inv > 0) continue; const rel = tmp2.copy(b.p).sub(me.p); const along = rel.x * f.x + rel.z * f.z; if (along < 0 || along > aim.L + 2) continue; const lat = Math.abs(rel.x * f.z - rel.z * f.x); if (lat < T.hitR) { if (!tgt || along < tgt.a) tgt = { b, a: along }; } }
+    const ready = me.dashCd <= 0 && me.stun <= 0 && !me.chan;
+    aim.mesh.visible = shown && me.stun <= 0 && X.mapK < 0.5; aim.mesh.position.copy(me.p); aim.mesh.position.y -= 0.35; aim.mesh.rotation.set(0, me.yaw, 0);
+    const u = aim.mesh.material.uniforms; u.uT.value = t; u.uC.value.setHex(tgt ? (ready ? 0xff3d5a : 0xff9a5c) : 0x5fe0ff); u.uA.value = tgt ? 0.95 : 0.35;
+    for (const b of bots) if (b.el) b.el.classList.toggle('lock', !!tgt && tgt.b === b);
+    const at = host && $('#pvAim', host); if (at) { at.hidden = !(tgt && ready); }
+  }
+
   // ---------- Kisten ----------
   function spawnCrate(kind, p, v, k, n) {
     if (!crateGeo) crateGeo = new THREE.BoxGeometry(1.1, 1.1, 1.1);
@@ -325,6 +370,8 @@ const PvP = (() => {
     b.goal = me.p.clone().add(new V3(Math.sin(b.k * 7.3) * 120, 0, Math.cos(b.k * 5.1) * 120));
   }
   function stepBot(b, dt) {
+    if (b.ctCd <= 0 && b.stun <= 0) for (const o of all()) { if (o === b || o.dashT <= 0) continue; const d = o.p.distanceTo(b.p); if (d < 14 && Math.abs(o.p.y - b.p.y) < 5) { if (!b.ctRoll) { b.ctRoll = 1; if (Math.random() < [0.15, 0.3, 0.45][cfg.mood] && counter(b)) break; } } }
+    if (b.dashT <= 0 && !all().some((o) => o.dashT > 0)) b.ctRoll = 0;
     // Jagd nicht endlos: nach 7 s aufgeben, 12 s Pause
     if (b.state === 'hunt') { b.huntT = (b.huntT || 0) + dt; if (b.huntT > 7) { b.huntT = 0; b.huntCd = 12; b.think = 0; } } else b.huntT = 0; if (b.huntCd > 0) b.huntCd -= dt;
     b.think -= dt; if (b.think <= 0 && !b.chan) { b.think = 0.25 + Math.random() * 0.15; botThink(b); }
@@ -401,7 +448,8 @@ const PvP = (() => {
     const rx = dz(g.axes[2] || 0), ry = dz(g.axes[3] || 0); if (rx || ry) X.camOrbit(rx * 0.05, ry * 0.035);
     const edge = (i) => { const on = bt(i), was = padPrev[i]; padPrev[i] = on; return on && !was; };
     const near = X.nearest && X.nearest.d < X.ENTER ? X.nearest.i : null;
-    if (edge(5)) key('Space', near); if (edge(4)) key('KeyC', near); if (edge(0)) key('KeyF', near); if (edge(2)) key('KeyQ', near); if (edge(3)) X.enterNearest(); if (edge(12)) key('KeyT', near); if (edge(8)) X.toggleMap(); if (edge(13)) key('KeyB', near);
+    if (pickOpen) { if (edge(12)) { pickSel = Math.max(0, pickSel - 1); renderPick(); } if (edge(13)) { pickSel = Math.min(pickList.length - 1, pickSel + 1); renderPick(); } if (edge(2) || edge(0)) pickGo(pickSel); if (edge(1)) pickToggle(false); return; }
+    if (edge(6)) key('KeyR', near); if (edge(5)) key('Space', near); if (edge(4)) key('KeyC', near); if (edge(0)) key('KeyF', near); if (edge(2)) key('KeyQ', near); if (edge(3)) X.enterNearest(); if (edge(12)) key('KeyT', near); if (edge(8)) X.toggleMap(); if (edge(13)) key('KeyB', near);
   }
   function pre(dt) {
     pollPad();
@@ -419,7 +467,9 @@ const PvP = (() => {
     me.nitroOn = want && me.nitro > 0 && !me.nitroLock;
     if (me.nitroOn) { me.nitro = Math.max(0, me.nitro - dt / R().NITRO_S); if (me.nitro <= 0) { me.nitroLock = 1; A.nitroOut(); nitroEmptyFx(); } }
     else { me.nitro = Math.min(1, me.nitro + dt / R().NITRO_REFILL_S); if (me.nitroLock && me.nitro >= 0.25) me.nitroLock = 0; }
-    if (me.nitroOn && !was) { A.nitroOn(); shake(0.12); X.stopCourse(); const f = X.fwd(me.yaw, tmp); me.v.addScaledVector(f, 30); }
+    // kein Start-Schub mehr: Shift-Spammen darf nicht schneller machen als Halten (Nicolas 06.12.)
+    if (me.nitroOn && !was && performance.now() - (me.nitroOffAt || 0) > 300) { A.nitroOn(); shake(0.12); }
+    if (!me.nitroOn && was) me.nitroOffAt = performance.now();
     return { laneY: LANES[me.lane], stun: me.stun > 0, nitro: me.nitroOn, pad, hold: !!me.chan, holdAt: me.chan ? me.chan.at : null };
   }
   function action(i) {
@@ -441,6 +491,7 @@ const PvP = (() => {
   function key(code, i) {
     if (code === 'Space' || code === 'KeyC' || code === 'ControlLeft') { setLane(me.lane + (code === 'Space' ? 1 : -1)); return true; }
     if (code === 'KeyQ') { action(i); return true; }
+    if (code === 'KeyR') { if (!counter(me)) pulse('#pvCt'); return true; }
     if (code === 'KeyF') { if (!dash(me)) { if (me.dashCd > 0) pulse('#pvRam'); } return true; }
     if (code === 'KeyT') { hole(); return true; }
     if (code === 'KeyB') { bpToggle(); return true; }
@@ -459,8 +510,38 @@ const PvP = (() => {
     if (me.chan || me.stun > 0) return;
     if ((Game.S.bag.am || 0) < R().HOLE_AM) { UI.toast('A wormhole needs ' + R().HOLE_AM + ' Antimatter. You get 1 with every planet drop.', 'err'); return; }
     if (bestHome() == null) { UI.toast('You need a planet of your own to jump home.', 'err'); return; }
-    startChan(me, 'hole', null);
+    pickToggle();
   }
+  // Wurmloch-Ziel wählen (Nicolas 06.12.): Liste der eigenen Planeten, 1-9 / Pfeile + Enter / Klick, T oder Enter bestätigt
+  let pickOpen = false, pickSel = 0, pickList = [], lastHole = null;
+  function homes() {
+    const L = []; for (const [gi, it] of X.own) if (RORD.includes(it.rarity)) L.push({ gi, it, d: X.pAt(gi, tmp).distanceTo(X.ship.p) });
+    return L.sort((a, b) => RORD.indexOf(b.it.rarity) - RORD.indexOf(a.it.rarity) || a.d - b.d);
+  }
+  function pickToggle(on) {
+    pickOpen = on == null ? !pickOpen : on; const el = host && $('#pvPick', host); if (!el) return; el.hidden = !pickOpen;
+    if (!pickOpen) { Sfx.close && Sfx.close(); return; }
+    pickList = homes(); pickSel = Math.max(0, pickList.findIndex((x) => x.gi === lastHole)); Sfx.open && Sfx.open(); renderPick();
+  }
+  function renderPick() {
+    const el = host && $('#pvPick', host); if (!el) return; const am = Game.S.bag.am || 0;
+    el.innerHTML = `<div class="pvh"><b>Wormhole to</b><span class="muted">costs ${R().HOLE_AM} Antimatter · you have ${am} · opening takes ${R().HOLE_S} s</span></div>
+      <div class="pvlist">${pickList.slice(0, 9).map((x, n) => `<button class="pvrow ${n === pickSel ? 'on' : ''}" data-sp="pvpick" data-n="${n}" style="--rc:${RAR_COLOR[x.it.rarity]}"><kbd>${n + 1}</kbd><span class="pic">${Gfx.thumbImg(x.it)}</span><span class="tx"><b>${RAR_LABEL[x.it.rarity]} ${UI.ser(x.it.serial)}</b><small>${R().BANK_BONUS[x.it.rarity] ? '+' + Math.round(R().BANK_BONUS[x.it.rarity] * 100) + ' % bonus' : 'no bonus'} · ${UI.de(Math.round(x.d * 31))} km</small></span></button>`).join('')}</div>
+      <div class="pvs">${kbd('1')}–${kbd('9')} or ${kbd('↑')}${kbd('↓')} + ${kbd('Enter')} · ${kbd('Esc')} close</div>`;
+  }
+  function pickGo(n) {
+    const x = pickList[n]; if (!x) return; lastHole = x.gi; pickToggle(false);
+    if (me.chan || me.stun > 0) return; if (startChan(me, 'hole', null)) me.chan.tg = x.gi;
+  }
+  addEventListener('keydown', (e) => {
+    if (!pickOpen) return; const k = e.key; let used = true;
+    if (/^[1-9]$/.test(k)) pickGo(+k - 1);
+    else if (k === 'ArrowDown' || k === 'ArrowUp') { pickSel = clamp(pickSel + (k === 'ArrowDown' ? 1 : -1), 0, Math.min(8, pickList.length - 1)); Sfx.tick && Sfx.tick(); renderPick(); }
+    else if (k === 'Enter' || e.code === 'KeyT' || e.code === 'KeyQ') { if (!e.repeat) pickGo(pickSel); }
+    else if (k === 'Escape') pickToggle(false);
+    else used = false;
+    if (used) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
   const fmtCd = (ms) => { const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 
   // ---------- HUD ----------
@@ -474,18 +555,21 @@ const PvP = (() => {
     <div class="pv-meter" id="pvMeter">
       <div class="pv-nitro" id="pvNitro"><span class="pvlb">Nitro ${kbd('Shift')}</span><span class="pvbar"><i id="pvNitroBar"></i></span></div>
       <button class="pv-ram" id="pvRam" data-sp="pvram"><span class="pvlb">Ram ${kbd('F')}</span><span class="pvbar"><i id="pvRamBar"></i></span></button>
+      <button class="pv-ct" id="pvCt" data-sp="pvct"><span class="pvlb">Counter ${kbd('R')}</span><span class="pvbar"><i id="pvCtBar"></i></span></button>
       <div class="pv-lane" id="pvLane"><span class="pvlb">Height ${kbd('Space')}${kbd('C')}</span><span class="pvlanes"><i data-l="2"></i><i data-l="1"></i><i data-l="0"></i><b id="pvLaneN"></b></span></div>
       <button class="pv-hole" id="pvHole" data-sp="pvhole"><span class="pvlb">Wormhole ${kbd('T')}</span><span class="pvam" id="pvAm"></span></button>
     </div>
     <div class="pv-test" id="pvTest"></div>
-    <div class="pv-bp" id="pvBp" hidden></div>`;
+    <div class="pv-bp" id="pvBp" hidden></div>
+    <div class="pv-pick" id="pvPick" hidden></div>
+    <div class="pv-aimtag" id="pvAim" hidden>In range · F</div>`;
   function mount(el) {
     host = el; if (!host) return; host.innerHTML = HTML; mounted = true;
     if (!bounds) bounds = makeBounds(); if (!streaks) streaks = makeStreaks();
     for (const b of bots) $('.pv-tags', host).appendChild(b.el);
     syncBots(); renderCargo(); renderTest(); renderChan(); renderRam(); renderLane();
   }
-  function unmount() { if (me.chan) endChan(me, true); mounted = false; host = null; bpOpen = false; }
+  function unmount() { if (me.chan) endChan(me, true); mounted = false; host = null; bpOpen = false; pickOpen = false; }
   function show(on) { shown = on; if (host) host.hidden = !on; for (const b of bots) b.g.visible = on; for (const c of crates) { c.m.visible = on; c.gl.visible = on; } }
   function renderCargo(pop) {
     const el = host && $('#pvCargo', host); if (!el) return; const P = Game.pvpS(), c = P.cargo, cap = P.cap;
@@ -496,6 +580,7 @@ const PvP = (() => {
       <div class="pvcells">${cells.join('')}</div>
       <button class="btn sm" data-sp="pvcap" ${cap >= R().CARGO_MAX ? 'disabled' : ''}>+1 slot · ${R().CARGO_KEY} Key</button>`;
   }
+  function renderCt() { const el = host && $('#pvCt', host); if (el) { el.classList.toggle('cd', me.ctCd > 0); el.classList.toggle('on', me.ctT > 0); } }
   function renderRam() { const el = host && $('#pvRam', host); if (el) el.classList.toggle('cd', me.dashCd > 0); }
   function renderChan() {
     const el = host && $('#pvChan', host); if (!el) return; const ch = me.chan; el.hidden = !ch; if (!ch) return;
@@ -516,11 +601,13 @@ const PvP = (() => {
   }
   function click(a, b) {
     if (a === 'pvram') dash(me);
+    if (a === 'pvct') { if (!counter(me)) pulse('#pvCt'); }
     if (a === 'pvhole') hole();
     if (a === 'pvimp') { cfg.imp = (cfg.imp + IMPACTS.length + (+b.dataset.d)) % IMPACTS.length; saveCfg(); renderTest(); UI.toast('Impact: ' + IMP().name + ' · ' + IMP().d, 'ok'); }
     if (a === 'pvbots') { cfg.bots = clamp(cfg.bots + (+b.dataset.d), 0, 8); saveCfg(); syncBots(); renderTest(); }
     if (a === 'pvmood') { cfg.mood = +b.dataset.i; saveCfg(); renderTest(); }
     if (a === 'pvshake') { cfg.shake = +b.dataset.v; saveCfg(); renderTest(); }
+    if (a === 'pvpick') pickGo(+b.dataset.n);
     if (a === 'pvbp') bpToggle();
     if (a === 'pvbpx') bpToggle(false);
     if (a === 'pvfill') { const P = Game.pvpS(); while (P.cargo.length < P.cap) P.cargo.push(RORD[Math.min(4, Math.floor(Math.random() * Math.random() * 5))]); Game.save(true); renderCargo(true); UI.toast('Test: cargo filled', 'ok'); }
@@ -598,13 +685,13 @@ const PvP = (() => {
     if (!mounted) return; curT = t;
     syncBots();
     if (me.chan) stepChan(me, dt);
-    stepTrail(me, dt);
+    stepTrail(me, dt); stepAim(t); stepShield(me, dt);
     if (X.shipG) X.shipG.visible = !(me.inv > 0 && me.stun <= 0 && Math.sin(t * 38) < -0.2);
     for (const b of bots) {
       b.dashT = Math.max(0, b.dashT - dt); b.dashCd = Math.max(0, b.dashCd - dt); b.inv = Math.max(0, b.inv - dt); b.squash = Math.max(0, (b.squash || 0) - dt * 4); b.wob = Math.max(0, b.wob - dt * 1.2);
       if (b.stun > 0) { b.stun -= dt; b.spin += b.spinV * dt; b.spinV *= Math.exp(-1.2 * dt); } else b.spin *= Math.exp(-8 * dt);
       if (b.chan) stepChan(b, dt);
-      stepBot(b, dt); stepTrail(b, dt);
+      stepBot(b, dt); stepTrail(b, dt); stepShield(b, dt);
     }
     if (me.stun > 0) collidePlanets(me);
     collideShips(); stepCrates(dt); stepFx(dt);
@@ -624,6 +711,7 @@ const PvP = (() => {
     // HUD-Werte
     if (host) {
       const nb = $('#pvNitroBar', host); if (nb) { nb.style.transform = `scaleX(${me.nitro.toFixed(3)})`; const ne = $('#pvNitro', host); ne.classList.toggle('on', me.nitroOn); ne.classList.toggle('lock', !!me.nitroLock); }
+      const cb = $('#pvCtBar', host); if (cb) { cb.style.transform = `scaleX(${(1 - me.ctCd / CT.cd).toFixed(3)})`; const ce = $('#pvCt', host); if (ce.classList.contains('cd') !== me.ctCd > 0 || ce.classList.contains('on') !== me.ctT > 0) renderCt(); }
       const rb = $('#pvRamBar', host); if (rb) { rb.style.transform = `scaleX(${(1 - me.dashCd / T.dashCd).toFixed(3)})`; const re = $('#pvRam', host); if (re.classList.contains('cd') !== me.dashCd > 0) renderRam(); }
       if (t - hudT > 0.25) { hudT = t; const am = $('#pvAm', host); if (am) { const n = Game.S.bag.am || 0; am.innerHTML = `<i class="amd"></i>${n} Antimatter`; $('#pvHole', host).classList.toggle('no', n < R().HOLE_AM); } }
       stepTags();
