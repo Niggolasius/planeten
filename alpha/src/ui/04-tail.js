@@ -1,0 +1,247 @@
+
+  // ======================================================================
+  // Aktionen (data-act)
+  // ======================================================================
+  const ACT = {
+    closeModal, go: (el) => go(el.dataset.go),
+    palette, help: helpModal, palPick: palModal,
+    burn: (el) => burnMany([el.dataset.id]), sellOne: (el) => sellMany([el.dataset.id]), flyTo: (el) => flyTo(Game.byId(el.dataset.id)),
+    menu: () => document.documentElement.classList.toggle('side-open'),
+    fullscreen: async () => {
+      const d = document, el = d.documentElement;
+      try {
+        if (d.fullscreenElement || d.webkitFullscreenElement) { await (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
+        const req = el.requestFullscreen || el.webkitRequestFullscreen; if (!req) throw new Error('nicht unterstützt');
+        await req.call(el, { navigationUI: 'hide' }); toast('Vollbild an · Esc oder Shift+F zum Verlassen', 'ok');
+      } catch (e) { toast('Vollbild wurde vom Browser blockiert. Öffne das Spiel in einem eigenen Tab und versuch es dort.', 'err'); }
+    },
+    inspClose: () => document.documentElement.classList.remove('insp-open'),
+    fontApply: () => { lsSet('planet-alpha-font-u', ($('#fU') || {}).value ? $('#fU').value.trim() : null); lsSet('planet-alpha-font-m', ($('#fM') || {}).value ? $('#fM').value.trim() : null); applyRoles(); Sfx.ok(); toast('Schrift übernommen. Lädt kurz von Google Fonts.', 'ok'); if (cur === 'fonts') render(); },
+    fontReset: () => { lsSet('planet-alpha-font-u', null); lsSet('planet-alpha-font-m', null); if ($('#fU')) $('#fU').value = ''; if ($('#fM')) $('#fM').value = ''; FONT_ROLES.forEach(([k]) => lsSet('planet-alpha-role-' + k, null)); applyRoles(); Sfx.close(); toast('Wieder IBM Plex', 'ok'); if (cur === 'fonts') render(); },
+    openSignal: () => { if (S().bag.sig <= 0) { if (S().post > 0) { runAction('claim'); return; } toast('Keine Signal-Karte im Inventar. Die nächste kommt in ' + B.dropLeft() + '.', 'err'); return; } const src = [$('#insp .sigcard-big'), $('#main [data-id="i:sig"]')].find((e) => e && e.offsetParent); Flow.openSignal(src ? src.getBoundingClientRect() : null); },
+    heroMain: (el) => (S().post > 0 ? ACT.claim : ACT.openSignal)(el),
+    openFx: (el) => { try { localStorage.setItem('planet-alpha-openfx', el.dataset.v); } catch (e) {} $$('#fxSeg .btn').forEach((b) => b.classList.toggle('on', b === el)); Sfx.tab && Sfx.tab(); toast('Öffnen-Effekt: ' + OPENFX.find((x) => x[0] === el.dataset.v)[1][0], 'ok'); },
+    fxTry: () => { Game.cheat('sig'); ACT.openSignal(); },
+    claim: (el) => { if (!S().post) { if (cur !== 'home') go('home'); return; } const n = S().post; const r = Game.claimSignals(); if (!res(r)) return; Sfx.coin(2); flyGain(el, { sig: n }); popTile('i:sig'); toast(n > 1 ? n + ' Signal-Karten im Inventar' : 'Signal-Karte im Inventar', 'gold', IC.sigcard, null, { label: 'Ansehen', run: () => go('planets', { cur: 'i:sig' }) }); },
+    statusSig: () => { if (S().post > 0) runAction('claim'); else go('planets', { cur: 'i:sig' }); },
+    collectAll: (el) => { const r = Game.collectAll(); if (!r.n) { toast('Noch keine Truhe fertig', 'err'); return; } gotChests(el, r.gain); },
+    collect: (el) => { const r = Game.collect(el.dataset.slot); if (res(r)) gotChests(el, r.gain); },
+    openChests: (el) => { if (lootOpen) return; const k = (el && el.dataset.k) || 'all', n = el && el.dataset.n === 'all' ? 'all' : +((el && el.dataset.n) || 1); const hold = lootHold(); const r = Game.openChests(k, k === 'all' ? 'all' : n); if (res(r)) lootShow(r, hold); else hold.release(); },
+
+
+    invView: (el) => { invView = el.dataset.v; lsSet('planet-alpha-invview', invView); render(); },
+    openSlot: (el) => go('slots', { cur: el.dataset.slot }),
+
+    mf: (el) => { const k = el.dataset.k, v = el.dataset.v; if (k === 'rar' || k === 'rank') { MF[k].has(v) ? MF[k].delete(v) : MF[k].add(v); } else if (k === 'afford') MF.afford = !MF.afford; else MF[k] = v; mfSave(); Sfx.tab && Sfx.tab(); render(); },
+    mfSort: (el) => { const v = el.dataset.v; SORT.smarket = v === 'cheap' ? { k: 'price', dir: 1 } : v === 'ratio' ? { k: 'ratio', dir: -1 } : v === 'dust' ? { k: 'dust', dir: -1 } : { k: 'new', dir: -1 }; Sfx.tab && Sfx.tab(); render(); },
+    mfReset: () => { MF.q = ''; MF.rar.clear(); MF.kind = 'all'; MF.pmax = ''; MF.afford = false; mfSave(); render(); },
+    mfLive: () => { MF.live = !MF.live; mfSave(); toast(MF.live ? 'Live an · neue Angebote erscheinen sofort' : 'Live aus · neue Angebote sammeln sich oben', '', IC.steam); render(); },
+    mfShow: () => { const b = $('#main .body'); render(); const nb = $('#main .body'); if (nb) nb.scrollTop = 0; },
+    rfil: (el) => { const set = RF[el.dataset.k], v = el.dataset.v; if (!v) set.clear(); else set.has(v) ? set.delete(v) : set.add(v); render(); },
+    logF: (el) => { logF = el.dataset.v; render(); },
+    sTab: (el) => { sTab = el.dataset.v; sel().marks.clear(); render(); },
+    openItem: (el) => { if (isItem(el.dataset.id)) { go('planets', { cur: el.dataset.id }); return; } const it = Game.byId(el.dataset.id); if (it) go(it.t === 'ufo' ? 'galaxy' : 'planets', { cur: it.id }); },
+
+    toSlotView: (el) => { const so = Game.slotOf(el.dataset.id); if (so) go('slots', { cur: so.slot.id }); },
+    toSlot: (el) => assignMany([el.dataset.id]),
+    assignTo: (el) => { const sid = el.dataset.slot; if (res(Game.assign(sid, el.dataset.id))) { Sfx.ok(); toast('Eingesetzt · produziert jetzt', 'ok', null, () => { Game.unassign(sid); toast('Zurückgenommen', 'ok'); }); } },
+    pickFor: (el) => { go('slots', { cur: el.dataset.slot }); const b = $('#insp [data-main]'); if (b) b.focus({ preventScroll: true }); },
+    unassign: (el) => unassignUndo(el.dataset.slot),
+    unlock: () => { const n = Game.nextSlotN(), c = Game.slotCost(n); confirmBox('Platz ' + n + ' freischalten?', (S().keyB ? 'Kostet deinen <b>gebundenen Schlüssel</b>.' : 'Kostet <b>1 Schlüssel</b>.') + ' Der Platz bleibt für immer.', 'Ja, freischalten', 'gold', () => { if (res(Game.unlockSlot())) { Sfx.unlock(); toast('Platz ' + n + ' ist frei!', 'gold', IC.key); } }); },
+    slotUp: (el) => { const s = Game.slotById(el.dataset.slot); if (!s) return; const r = Game.slotUp(s.id); if (res(r)) { Sfx.unlock(); toast('Platz ' + (S().slots.indexOf(s) + 1) + ' ist jetzt Level ' + r.lvl, 'ok', IC.bolt); } },
+    tempoUp: (el) => ACT.slotUp(el),
+    steamSellKey: () => { if (res(Game.steamSellKey(), 'Schlüssel verkauft')) Sfx.coin(2); },
+    steamBuy: (el) => { const r = Game.steamBuy(el.dataset.id); if (res(r)) { Sfx.coin(3); toast('Gekauft! ' + (r.item ? 'Liegt im Inventar.' : '+1 Schlüssel'), 'ok', IC.steam); } },
+    tutGo: () => { const st = S().tut ? S().tut.step : 99; if (TUT[st]) { Sfx.tab(); TUT[st].run(); } },
+    tutSkip: () => confirmBox('Tutorial überspringen?', 'Die Schritte werden für dich erledigt: erster Planet aufgedeckt, auf einen Platz gesetzt und Platz 3 mit dem gebundenen Schlüssel freigeschaltet. Der Übungs-Planet bleibt im Inventar, Drop-Takt Stufe 1 kaufst du selbst.', 'Ja, überspringen', 'primary', () => { Game.tutSkip(); renderTut(); toast('Tutorial übersprungen', 'ok'); }),
+    replay: (el) => Flow.replay(S().graves[+el.dataset.i]),
+    viewBig: () => { const it = Game.byId(sel().cur) || (dViewer && dViewer.item); viewBig(it && it.t === 'planet' ? it : dViewer && dViewer.item); },
+    detailSound: async (el) => {
+      if (detailSound) { stopDetailSound(); el.classList && el.classList.remove('on'); toast('Klang aus', ''); return; }
+      const it = Game.byId(sel().cur); if (!it || it.t !== 'planet') return; try { detailSound = Gfx.snd.createPlayer(); const P = Gfx.snd.soundParams(Gfx.planetJson(it)); P.volume = Sfx.muted ? 0 : 0.45; await detailSound.start(P); toast('Klang von ' + rname(it) + ' · L zum Stoppen', 'ok', IC.sound); } catch (e) {}
+    },
+    mute: () => { Sfx.setMuted(!Sfx.muted); renderMute(); toast(Sfx.muted ? 'Ton aus' : 'Ton an', 'ok', Sfx.muted ? IC.mute : IC.sound); },
+    online: () => { Game.setOnline(!S().online); Sfx.toggle(S().online); bind(); toast(S().online ? 'Online – der Drop-Timer läuft.' : 'Offline – Drops pausieren, Mining läuft weiter.', S().online ? 'ok' : ''); },
+    testToggle: () => { const p = $('#testp'); p.hidden = !p.hidden; $('#testBtn').classList.toggle('on', !p.hidden); p.hidden ? Sfx.close() : Sfx.open(); if (!p.hidden) bind(p); },
+    skip: (el) => { Game.skip(+el.dataset.ms); Sfx.whoosh(0.4, 0.15); toast('Zeit vorgespult: +' + dur(+el.dataset.ms, true), 'ok', IC.clock); render(); },
+    speed: (el) => { Game.setSpeed(+el.dataset.v); $$('#speedSeg button').forEach((b) => b.classList.toggle('on', b === el)); },
+    cheat: (el) => { Game.cheat(el.dataset.v); Sfx.coin(1); toast('Gegeben', 'ok'); },
+    resetGame: () => confirmBox('Spielstand zurücksetzen?', 'Alles wird gelöscht und du startest neu, mit Tutorial. Das kann nicht rückgängig gemacht werden.', 'Ja, zurücksetzen', 'danger', () => { Game.reset(); for (const k in SEL) delete SEL[k]; go('home'); renderTut(); toast('Neu gestartet', 'ok'); })
+  };
+  Object.assign(ACT, FONT_ACT);
+  // Server-Aktionen zeigen kurz "lädt" (simulierte Antwortzeit), danach Erfolg oder Fehler direkt am Button.
+  const LOAD = {}; // alles sofort, ohne Lade-Kreis (Nicolas 05.12.)
+  function feedback(a, failed) {
+    if (!a || !a.isConnected) return;
+    const c = failed ? 'is-err' : 'is-done'; a.classList.remove('is-err', 'is-done'); void a.offsetWidth; a.classList.add(c);
+    setTimeout(() => a.classList.remove(c), 650);
+  }
+  function runAct(a, e) {
+    const f = ACT[a.dataset.act]; if (!f) return;
+    const ms = LOAD[a.dataset.act];
+    if (!ms || !a.classList.contains('btn')) { const e0 = lastErr; f(a, e); if (lastErr !== e0 && a.classList.contains('btn')) feedback(a, true); return; }
+    if (a.classList.contains('is-loading')) return;
+    a.style.minWidth = a.offsetWidth + 'px';
+    a.classList.add('is-loading'); a.insertAdjacentHTML('afterbegin', '<span class="bspin" aria-hidden="true"></span>'); a.setAttribute('aria-busy', 'true');
+    serverMs = 28 + Math.round(Math.random() * 24);
+    setTimeout(() => {
+      a.classList.remove('is-loading'); a.removeAttribute('aria-busy'); a.style.minWidth = ''; const sp = a.querySelector('.bspin'); if (sp) sp.remove();
+      const e0 = lastErr; f(a, e); feedback(a, lastErr !== e0);
+    }, ms);
+  }
+  // Auch ein gesperrter Button antwortet: wackeln + kurzer Grund.
+  const WHY = { hasPost: 'Gerade keine neue Signal-Karte.', hasSig: 'Keine Signal-Karte im Inventar.', anyCollect: 'Noch keine Truhe fertig.', canCollect: 'Noch keine Truhe fertig.', hasChest: 'Keine Truhen im Inventar.', canPassive: '', canUnlock: 'Dir fehlt ein Schlüssel für den nächsten Platz.', canTempo: 'Zu wenig Sternenstaub oder höchstes Level.', canSteam: 'Zu wenig Steam-Guthaben.', has: 'Davon hast du gerade nichts.' };
+  function nope(d) {
+    d.classList.remove('nope'); void d.offsetWidth; d.classList.add('nope'); setTimeout(() => d.classList.remove('nope'), 400);
+    const k = (d.dataset.en || '').split(':')[0]; Sfx.error();
+    const t = performance.now(); if (!d._why || t - d._why > 1500) { d._why = t; toast(WHY[k] || d.title || 'Gerade nicht möglich.', 'err'); }
+  }
+  document.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('.btn:not([disabled])')) return;
+    const box = e.target.closest('td,.btns,.panel,.hd,.mf,.in,.sigbar,.row,.bulk') || e.target;
+    const d = [...box.querySelectorAll('.btn[disabled],.ba[disabled]')].find((b) => { const r = b.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; });
+    if (d) nope(d);
+  });
+  document.addEventListener('click', (e) => {
+    const t = e.target;
+    const mk = t.closest('[data-mark]'); if (mk) { e.preventDefault(); toggleMark(mk.dataset.mark, e.shiftKey); return; }
+    if (t.closest('[data-markall]')) { markAll(!sel().marks.size); return; }
+    const bk = t.closest('[data-bulk]'); if (bk && !bk.disabled) { runBulk(bk.dataset.bulk); return; }
+    const so = t.closest('th[data-sort]'); if (so) { const s = SORT[cur] || {}; SORT[cur] = { k: so.dataset.sort, dir: s.k === so.dataset.sort ? -s.dir : -1 }; Sfx.tab(); render(); return; }
+    const g = t.closest('[data-go]'); if (g && !t.closest('[data-act]')) { e.preventDefault(); go(g.dataset.go); return; }
+    const a = t.closest('[data-act]'); if (a) { if (!a.disabled) runAct(a, e); return; }
+    const tr = t.closest('#main [data-row]'); if (tr && !t.closest('button,input,select,a,.btn')) {
+      if (e.shiftKey && SCREENS[cur].bulk) { toggleMark(tr.dataset.id, true); return; }
+      setCursor(tr.dataset.id); if (window.innerWidth <= 960) document.documentElement.classList.add('insp-open');
+    }
+  });
+  document.addEventListener('dblclick', (e) => { const tr = e.target.closest('#main [data-row]'); if (tr && !e.target.closest('button,input,select') && SCREENS[cur].enter) SCREENS[cur].enter(tr.dataset.id); });
+
+  // ======================================================================
+  // Neu zeichnen bei Spiel-Ereignissen
+  // ======================================================================
+  let rq = false;
+  function soon() { if (rq) return; rq = true; requestAnimationFrame(() => { rq = false; if (cur === 'galaxy' || (Flow.sigOpen && Flow.sigOpen())) { bind(); return; } const a = document.activeElement; if (a && a.matches('input,select') && ($('#main').contains(a) || $('#insp').contains(a))) { bind(); return; } render(); }); }
+  Game.on((ev) => {
+    if (ev.t === 'tick') { bind(); return; }
+    if (ev.t === 'post') { bind(); if (!Flow.busy()) { Sfx.unlock(); toast(ev.n > 1 ? ev.n + ' neue Signal-Karten · oben abholen' : 'Neue Signal-Karte · oben abholen', 'gold', IC.sigcard, null, { label: 'Abholen', run: () => runAction('claim') }); } const c = $('.claim'); if (c) { c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); } }
+    if (ev.t === 'claim' && ['home', 'planets'].includes(cur)) soon();
+    if (['inv', 'slots', 'reset', 'skip'].includes(ev.t)) soon();
+    if (ev.t === 'tut' || ev.t === 'reset') { renderTut(); if (ev.t === 'tut' && S().tut.step >= TUT.length) { Sfx.unlock(); toast('Start geschafft! Ab jetzt kommt alle 3 h eine Signal-Karte, solange du online bist.', 'gold', IC.check); } }
+    
+    if (ev.t === 'mkt') { bind($('.side')); if (cur === 'smarket' && sTab === 'buy') mktLive(ev); return; }
+    if (ev.t === 'bag') { bind(); if (['smarket', 'planets'].includes(cur)) soon(); }
+  });
+  // ======================================================================
+  // Truhen öffnen: jede Truhe einzeln aufdecken, oben zählt der Staub mit
+  // ======================================================================
+  // Oben in der Leiste nichts verraten, bis aufgedeckt ist
+  function lootHold() {
+    const pills = $$('#wallet [data-b^="bag:"]'), old = pills.map((b) => [b, b.dataset.b, b.textContent]);
+    pills.forEach((b) => { b.dataset.hold = b.dataset.b; b.removeAttribute('data-b'); });
+    return { release: () => { old.forEach(([b, k]) => { b.dataset.b = k; delete b.dataset.hold; }); bind(); } };
+  }
+  let lootOpen = null;
+  function gotChests(el, gain) {
+    const n = Object.values(gain).reduce((x, y) => x + y, 0); Sfx.coin(2); flyGain(el, gain); Object.keys(gain).forEach((k) => popTile('i:' + k));
+    toast(n + (n > 1 ? ' Truhen' : ' Truhe') + ' im Inventar', 'gold', IC.chest('currentColor'), null, { label: 'Öffnen', run: () => runAction('openChests', { k: 'all' }) });
+  }
+  function lootShow(r, hold) {
+    const rows = r.rows, N = rows.length, total = { staub: 0 };
+    const ov = document.createElement('div'); ov.className = 'lootov';
+    const ttl = N > 1 ? N + ' Truhen öffnen' : 'Truhe öffnen';
+    const cnt = {}; rows.forEach((x) => { cnt[x.rarity] = (cnt[x.rarity] || 0) + 1; }); const sub = RAR.filter((x) => cnt[x]).map((x) => cnt[x] + '× ' + RAR_LABEL[x]).join(' · ');
+    ov.innerHTML = `<div class="lootbox" role="dialog" aria-label="Ausbeute"><div class="lh"><div><b>${ttl}</b><span>${sub}</span></div><span class="lp" id="lootProg">0 / ${N}</span></div>
+      <div class="lsum one"><div class="ls s"><span class="ic">${IC.staub}</span><b id="lsS">0</b><small>Sternenstaub</small></div></div>
+      <div class="llist" id="lootList">${rows.map((x, i) => `<div class="lr ch" data-i="${i}" style="--rc:${RAR_COLOR[x.rarity]}"><span class="lt"><span class="cic">${IC.chest(RAR_COLOR[x.rarity])}</span>${RAR_LABEL[x.rarity]}-Truhe</span><span class="lv">+${de(x.staub)} Staub</span><span class="lx"></span><span class="cover"></span></div>`).join('')}</div>
+      <div class="lf"><button class="btn ghost" data-l="skip">Alles aufdecken<kbd>Leertaste</kbd></button><span class="sp"></span><button class="btn primary" data-l="done" disabled>Fertig<kbd>Enter</kbd></button></div></div>`;
+    document.body.append(ov); requestAnimationFrame(() => ov.classList.add('on'));
+    const list = $('#lootList', ov), prog = $('#lootProg', ov), done = $('[data-l=done]', ov), skipB = $('[data-l=skip]', ov);
+    const bump = (id, v) => { const e = $('#' + id, ov); e.textContent = de(v); const p = e.parentElement; p.classList.remove('bump'); void p.offsetWidth; p.classList.add('bump'); };
+    let i = 0, n = 0, timer = 0, fin = false;
+    const step = Math.max(45, Math.min(220, 2400 / Math.max(1, N)));
+    function reveal(r, el, fast) {
+      el.classList.add('open'); n++; prog.textContent = n + ' / ' + N;
+      total.staub += r.staub; bump('lsS', total.staub);
+      const hi = RAR.indexOf(r.rarity) >= 2; if (hi) el.classList.add('hitf');
+      if (!fast) { if (hi) Sfx.coin(1); else if (n % 2) Sfx.tick && Sfx.tick(); }
+      if (!fast) { const lt = el.offsetTop - list.clientHeight + el.offsetHeight + 8; if (lt > list.scrollTop) list.scrollTop = lt; }
+    }
+    function next() {
+      if (i >= rows.length) return finish();
+      const r = rows[i], el = $(`[data-i="${i}"]`, list); i++; reveal(r, el);
+      timer = setTimeout(next, RAR.indexOf(r.rarity) >= 3 ? 700 : RAR.indexOf(r.rarity) === 2 ? 380 : step);
+    }
+    function finish() { if (fin) return; fin = true; clearTimeout(timer);
+      for (; i < rows.length; i++) reveal(rows[i], $(`[data-i="${i}"]`, list), true);
+      hold.release(); done.disabled = false; skipB.disabled = true; done.focus({ preventScroll: true }); ov.classList.add('fin');
+      Sfx.coin && Sfx.coin(2); flyGain($('.lsum', ov), total);
+    }
+    function close() { if (!fin) { finish(); return; } ov.classList.remove('on'); ov.classList.add('out'); setTimeout(() => ov.remove(), 140); document.removeEventListener('keydown', key, true); lootOpen = null; }
+    function key(e) { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); close(); } else if (e.key === ' ') { e.preventDefault(); e.stopPropagation(); finish(); } }
+    document.addEventListener('keydown', key, true);
+    ov.addEventListener('click', (e) => { const b = e.target.closest('[data-l]'); if (b) { b.dataset.l === 'skip' ? finish() : close(); } else if (e.target === ov && fin) close(); });
+    lootOpen = { close };
+    timer = setTimeout(next, 320);
+  }
+
+  // Live-Markt: neue Zeilen an der richtigen Stelle einsetzen statt alles neu zu zeichnen (kein Springen)
+
+  function mktLive(ev) {
+    const tb = $('#mktT tbody'); if (!tb) return;
+    for (const id of ev.gone) { const r = tb.querySelector(`tr[data-id="${CSS.escape(id)}"]`); if (!r) continue; r.classList.add('gone'); const b = $('button', r); if (b) { b.disabled = true; b.textContent = 'Verkauft'; } if (MF.live) setTimeout(() => { r.classList.add('out'); setTimeout(() => r.remove(), 130); }, 900); }
+    if (!ev.add || !mktMatch(ev.add)) return;
+    if (!MF.live) { mktPend++; const p = $('#mktPend'); if (p) { p.hidden = false; p.innerHTML = `${IC.arrowR.replace('<svg', '<svg style="transform:rotate(-90deg)"')}${mktPend} neue${mktPend === 1 ? 's Angebot' : ' Angebote'}`; p.classList.remove('bump'); void p.offsetWidth; p.classList.add('bump'); } return; }
+    const L = mktList(), i = L.indexOf(ev.add); if (i < 0) return;
+    const nxt = L.slice(i + 1).map((x) => tb.querySelector(`tr[data-id="${CSS.escape(x.id)}"]`)).find(Boolean);
+    const tmp = document.createElement('tbody'); tmp.innerHTML = mktRow(ev.add, true); const row = tmp.firstElementChild;
+    const dim = tb.querySelector('tr.dim'); if (dim) dim.remove();
+    const body = $('#main .body'), keepTop = body && body.scrollTop > 4 && row && (!nxt || nxt.offsetTop < body.scrollTop + 40);
+    const before = body ? body.scrollHeight : 0;
+    tb.insertBefore(row, nxt || null); bind(row);
+    if (keepTop) body.scrollTop += body.scrollHeight - before; // Blick bleibt, wo er war
+    const n = $('#mktN'); if (n) n.textContent = L.length;
+    setTimeout(() => { const b = $('.new', row); if (b) { b.style.transition = 'opacity .3s'; b.style.opacity = '0'; setTimeout(() => b.remove(), 300); } row.classList.remove('livein'); }, 6000);
+  }
+  // Struktur ändert sich mit der Zeit (Suche fertig, Mieter): einmal pro Sekunde prüfen
+  let lastSig = '';
+  setInterval(() => { const s = S(); if (!s) return; if (Math.random() < 0.2) serverMs = 30 + Math.round(Math.random() * 18);
+    const sig = s.slots.map((x) => (x.pid || '-')).join('') + (cur === 'smarket' && s.steam ? s.steam.refreshAt : '');
+    if (sig !== lastSig) { const first = !lastSig; lastSig = sig; if (!first && ['home', 'slots', 'smarket', 'planets', 'history'].includes(cur)) soon(); } }, 1000);
+
+  function init() {
+    try { Sfx.setProfile && Sfx.setProfile(lsGet('wz-snd', 'sanft')); } catch (e) {}
+    applyFonts(); initFonts(); renderTop(); renderSide(); renderStatus(); renderPalBtn();
+    $('#testBody').innerHTML = `
+      <div><div class="tl">Spielzeit</div><div class="row"><span class="clock" data-b="clock"></span><span class="sp"></span><span class="muted small">vorgespult <b data-b="skipped"></b></span></div></div>
+      <div><div class="tl">Vorspulen</div><div class="tg">${[[10, '+10 min'], [60, '+1 h'], [180, '+3 h'], [600, '+10 h'], [1440, '+1 Tag'], [10080, '+7 Tage'], [43200, '+30 Tage']].map(([m, l]) => `<button class="btn sm" data-act="skip" data-ms="${m * 60e3}">${l}</button>`).join('')}</div></div>
+      <div><div class="tl">Zeitraffer</div><div class="seg" id="speedSeg">${[1, 60, 600, 3600].map((v) => `<button class="${(S().speed || 1) === v ? 'on' : ''}" data-act="speed" data-v="${v}">${v}×</button>`).join('')}</div></div>
+      <div><div class="tl">Öffnen-Effekt der Signal-Karte</div><div class="tg" id="fxSeg">${OPENFX.map(([k, l]) => `<button class="btn sm ${openFxCur() === k ? 'on' : ''}" data-act="openFx" data-v="${k}" title="${l[1]}">${l[0]}</button>`).join('')}</div><button class="btn sm primary wide" style="margin-top:6px" data-act="fxTry">Karte geben und öffnen</button></div>
+      <div><div class="tl">Nächstes Signal erzwingen</div><select class="input" id="forceSel" style="width:100%"><option value="">Zufall (echte Chancen)</option>${RAR.map((r) => `<option value="${r}">${RAR_LABEL[r]}</option>`).join('')}<option value="+sun">Zufall + Zusatz-Drop Sonne</option><option value="+blackhole">Zufall + Zusatz-Drop Schwarzes Loch</option></select></div>
+      <div><div class="tl">Geben</div><div class="tg">${[['post', '+1 Signal (Drop)'], ['sig', '+1 Signal-Karte'], ['staub', '+2.000 Staub'], ['key', '+1 Schlüssel'], ['chests', '+35 Truhen'], ['potUp', 'Schlüssel-Umlauf +30 %'], ['potDown', 'Schlüssel-Umlauf −30 %'], ['planets', '+5 Planeten'], ['age', 'Plätze +10 Tage altern'], ['wallet', '+50 € Steam']].map(([v, l]) => `<button class="btn sm" data-act="cheat" data-v="${v}">${l}</button>`).join('')}</div></div>
+      <div><button class="btn danger sm wide" data-act="resetGame">Spielstand zurücksetzen</button></div>`;
+    bind();
+    let last = 'home'; try { last = localStorage.getItem('planet-alpha-screen') || 'home'; } catch (e) {} if (last === 'post' || last === 'workshop') last = 'home';
+    go(SCREENS[last] && last !== 'galaxy' ? last : 'home'); renderTut();
+  }
+  // Controller (Steam Deck): Steuerkreuz = Zeilen/Drehen, A = Enter, B = Esc, X = markieren, Y = alles abholen, LB/RB = Bereich wechseln, Start = Befehle, Select = Tastenkürzel
+  const PADMAP = { 12: 'ArrowUp', 13: 'ArrowDown', 14: 'ArrowLeft', 15: 'ArrowRight', 0: 'Enter', 1: 'Escape', 2: 'x', 3: 'a', 8: '?' };
+  const padPrev = {};
+  function padKey(key, mod) { const fr = Flow.frame && Flow.frame(); if (fr && !fr.classList.contains('off')) { const d = fr.contentDocument; const ae = d.activeElement; if (key === 'Enter' && ae && ae.matches('button')) { ae.click(); return; } if (key === 'Enter') { const b = d.querySelector('#resActs .btn.pri, .corner [data-a=open], #noteBox [data-a=open]'); if (b && b.offsetParent) { b.click(); return; } } (ae || d).dispatchEvent(new KeyboardEvent('keydown', { key, code: key === ' ' ? 'Space' : key, bubbles: true })); return; }
+    const t = document.activeElement && document.activeElement !== document.body ? document.activeElement : document; const ev = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ctrlKey: !!mod }); if (key === 'Enter' && t.matches && t.matches('button')) { t.click(); return; } (t.dispatchEvent ? t : document).dispatchEvent(ev); }
+  function padStep(d) { const i = NAVKEYS.indexOf(cur), n = NAVKEYS[(Math.max(0, i) + d + NAVKEYS.length) % NAVKEYS.length]; go(n); Sfx.tab(); }
+  (function padLoop() {
+    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    for (const p of pads) { if (!p) continue; const prev = padPrev[p.index] || (padPrev[p.index] = {});
+      p.buttons.forEach((b, i) => { const on = b.pressed, was = prev[i]; prev[i] = on; if (!on || was) return;
+        if (PADMAP[i]) padKey(PADMAP[i]); else if (i === 4) padStep(-1); else if (i === 5) padStep(1); else if (i === 9) padKey('k', true); });
+      const ay = p.axes[1] || 0, dir = ay > 0.6 ? 1 : ay < -0.6 ? -1 : 0; if (dir && prev.ax !== dir) padKey(dir > 0 ? 'ArrowDown' : 'ArrowUp'); prev.ax = dir; }
+    requestAnimationFrame(padLoop);
+  })();
+  addEventListener('gamepadconnected', () => toast('Controller verbunden · A bestätigen, B zurück, LB/RB Bereiche', 'ok'));
+  const OPENFX = [['whole', ['Ganz', 'Karte fliegt auf, alles ist sofort fertig']], ['flash', ['Blitz', 'Lichtblitz, darunter steht alles fertig']], ['flip', ['Drehen', 'Karte dreht sich einmal um']], ['unfold', ['Aufklappen', 'Werte klappen in einer Bewegung auf']], ['zoom', ['Zoom', 'Fenster fertig, Planet kommt aus der Tiefe']], ['steps', ['Schritt für Schritt', 'Bisherige Version: alles nacheinander']], ['i1', ['Feder · Blatt', 'Gleitet von unten hoch, Spiel verschwimmt']], ['i2', ['Feder · App-Start', 'Wächst aus der Karte heraus, Ecken runden sich ab']], ['i3', ['Feder · Federnd', 'Springt mit spürbarem Nachfedern auf']], ['i4', ['Feder · Hinweis', 'Schrumpft weich ein wie ein Systemhinweis']], ['i5', ['Feder · Gummiband', 'Fällt von oben und federt aus']], ['i6', ['Feder · Weiche Linse', 'Wird aus der Unschärfe scharf']], ['i7', ['Feder · Insel', 'Öffnet sich aus einer Pille oben']], ['i8', ['Feder · Karte kippt', 'Kippt nach vorn wie eine Karte im Fach']], ['i9', ['Feder · Tiefe', 'Spiel weicht zurück, Fenster legt sich darüber']], ['i10', ['Feder · Puls', 'Federt auf und pulsiert beim Fund einmal']]];
+  const openFxCur = () => { try { return localStorage.getItem('planet-alpha-openfx') || 'i3'; } catch (e) { return 'i3'; } };
+  function forceOpt() { const v = $('#forceSel') ? $('#forceSel').value : ''; if (!v) return null; if (v[0] === '+') return { bonus: v.slice(1) }; return { rarity: v }; }
+
+  return { init, go, render, bind, toast, modal, closeModal, confirmBox, flyGain, gIcon, IC, rb, rr, esc, de, dur, ser, rname, forceOpt, rnameH, WZ, setWz, PALS, setPal, palNow, get cur() { return cur; }, res, SCREENS, ACT, B, renderInsp, kb, plCell, sel, runAction, nope, rankBadge };
+})();

@@ -1,0 +1,94 @@
+<title>Planeten-Baukasten 3.0</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/*@@CSS@@*/
+</style>
+<div class="app">
+  <section class="view" id="view">
+    <canvas id="cv" tabindex="0" aria-label="Planet. Ziehen dreht die Kamera, Mausrad zoomt."></canvas>
+    <div class="hud">
+      <div class="title">
+        <input id="name" aria-label="Name des Planeten" spellcheck="false">
+        <div class="badge" id="rarityBadge" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5 17.5 7 10 18.5 2.5 7Z"/><path d="M2.5 7h15M10 1.5 7 7l3 11.5L13 7Z" fill="none"/></svg><span></span></div>
+        <div class="stats" id="stats">Baue Planet …</div>
+      </div>
+    </div>
+    <div class="bar">
+      <div class="grp" role="group" aria-label="Ansichten">
+        <button class="btn" data-view="standard">Standard</button>
+        <button class="btn" data-view="nah" title="Nah an der Oberfläche">Nahaufnahme</button>
+        <button class="btn" data-view="oben" title="Von oben, später für Ringe">Draufsicht</button>
+        <button class="btn" data-view="spiel" title="Annahme: etwa 9 Radien Abstand, bis die echte Spielentfernung feststeht">Wie im Spiel</button>
+      </div>
+      <div class="grp" role="group" aria-label="Anzeige">
+        <button class="btn" id="spinBtn">Eigendrehung</button>
+        <button class="btn" id="soundBtn" title="Hintergrundklang des Planeten">Klang ▶</button>
+        <button class="btn" id="fsBtn" title="Vollbild (Esc beendet)">Vollbild</button>
+        <button class="btn" id="edgeBtn" title="Dreieckskanten einblenden, um die Facettengröße zu prüfen">Kanten</button>
+        <button class="btn" id="shotBtn" hidden>PNG</button>
+      </div>
+    </div>
+    <div class="drop" id="drop" hidden>JSON-Datei hier ablegen</div>
+  </section>
+  <aside class="panel" aria-label="Regler">
+    <div class="phead">
+      <div class="roll">
+        <select id="rarity" aria-label="Seltenheit">
+          <option value="common">Common</option><option value="rare">Rare</option><option value="epic" selected>Epic</option><option value="legendary">Legendary</option><option value="mythic">Mythic</option><option value="sun">Sonne</option><option value="blackhole">Schwarzes Loch</option>
+        </select>
+        <button class="btn prim" id="rollBtn">Zufallsplanet</button>
+      </div>
+      <div class="roll">
+        <select id="colorMode" aria-label="Farben für Zufallsplaneten">
+          <option value="random" selected>Farben: zufällig mit Kontrast-Regel</option>
+          <option value="harmonic">Farben: abgestimmte Palette</option>
+          <option value="wild">Farben: völlig wild (ohne Regel)</option>
+        </select>
+      </div>
+      <select id="preset" aria-label="Beispiel laden">
+        <option value="">Beispiel laden …</option>
+        <option value="marmor">Marmor mit Rillen + Ring</option>
+        <option value="mond">Kratermond</option>
+        <option value="kristall">Kristallwelt</option>
+        <option value="zacken">Zackenwelt</option>
+        <option value="baender">Bänder-Riese + 3 Monde</option>
+        <option value="kontinente">Kontinente + Trümmer</option>
+        <option value="lava">Lavawelt (tiefe Risse)</option>
+        <option value="stachel">Stachelball</option>
+        <option value="splitter">Zersplittert</option>
+        <option value="hart">Grünwelt (hart, alter Stil)</option>
+      </select>
+      <button class="btn solid" id="resetBtn" title="Alle Werte auf Standard, Name und Seed bleiben">Zurücksetzen</button>
+    </div>
+    <div id="secs"></div>
+    <details class="sec json" open>
+      <summary><span>Planeten-JSON</span><span class="sp"></span></summary>
+      <div class="rows">
+        <p class="hint">Alle Werte des Planeten stehen hier. Bearbeiten und übernehmen, oder eine .json-Datei laden oder auf die Ansicht ziehen.</p>
+        <textarea id="jsonBox" spellcheck="false" aria-label="Planeten-JSON"></textarea>
+        <div class="inline">
+          <button class="btn prim" id="applyBtn">Übernehmen</button>
+          <button class="btn solid" id="copyBtn">Kopieren</button>
+          <button class="btn solid" id="saveBtn" hidden>Als Datei speichern</button>
+          <label class="btn solid" for="fileIn" style="cursor:pointer">Datei laden</label>
+          <input type="file" id="fileIn" accept=".json,application/json" hidden>
+        </div>
+        <div class="msg" id="jsonMsg" role="status"></div>
+      </div>
+    </details>
+  </aside>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+/*@@KIT@@*/
+</script>
+<script>
+/*@@SND@@*/
+</script>
+<script>
+/*@@APP@@*/
+</script>

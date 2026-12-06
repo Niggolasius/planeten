@@ -1,0 +1,84 @@
+html,body{background:transparent!important;color-scheme:dark}
+.app,.test,.tbtools{display:none!important}
+.dlg h2 .mono{font-family:"IBM Plex Mono",monospace}
+.stats.q{margin-top:-1px;border-top-left-radius:0;border-top-right-radius:0}
+.stats.rk{border-bottom-left-radius:0;border-bottom-right-radius:0}
+.stats.q>div{position:relative;padding-bottom:14px}
+.stats.q>div>i{position:absolute;left:12px;right:12px;bottom:7px;height:3px;background:var(--line2);border-radius:1px;overflow:hidden}
+.stats.q>div>i>b{position:absolute;left:0;top:0;bottom:0;width:calc(var(--qp)*100%);background:linear-gradient(90deg,#f0a020,#ffd27a);transform-origin:left center;border-radius:1px}
+.stats .rank{display:inline-block}
+.stats .rank small{color:var(--mute);font-weight:500}
+@media (max-height:860px){.dlg:not(.viewing) .vp{height:min(300px,40vh)}}
+.acts .btn{white-space:nowrap}
+.res .bonus{margin-top:10px;padding:8px 10px;border:1px solid #ffd27a;border-radius:4px;color:#ffe7b0;font-weight:700;font-size:13px;background:rgba(240,160,32,.12)}
+.ghostcard{position:fixed;z-index:30;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;overflow:hidden;pointer-events:none;color:#fff3d6;
+  background:radial-gradient(90% 60% at 30% 15%,rgba(138,76,255,.75),transparent 60%),radial-gradient(90% 60% at 80% 100%,rgba(240,160,32,.65),transparent 65%),#140c26;
+  border:1px solid rgba(255,210,122,.8);box-shadow:0 0 0 1px rgba(0,0,0,.4),0 18px 40px rgba(110,60,220,.45),0 0 34px rgba(240,160,32,.35)}
+.ghostcard .sc-in{width:64px;height:64px;border-radius:50%;border:1.5px solid rgba(255,210,122,.85);box-shadow:0 0 18px rgba(240,160,32,.5),inset 0 0 14px rgba(138,76,255,.6)}
+.ghostcard .sc-t{font:700 11px/1 "IBM Plex Mono",monospace;letter-spacing:.2em;color:#ffd9a0}
+
+.cardback{position:absolute;inset:0;z-index:45;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(90% 60% at 30% 15%,rgba(138,76,255,.85),transparent 60%),radial-gradient(90% 60% at 80% 100%,rgba(240,160,32,.7),transparent 65%),#140c26;color:#ffd9a0}
+.cardback .sc-in{width:96px;height:96px;border-radius:50%;border:2px solid rgba(255,210,122,.8);box-shadow:0 0 30px rgba(240,160,32,.5),inset 0 0 20px rgba(138,76,255,.7)}
+.cardback .sc-t{font:700 14px/1 'IBM Plex Mono',monospace;letter-spacing:.24em}
+.kdrop{display:inline-flex;align-items:center;height:22px;padding:0 10px 1px;background:#f4efe8;color:#b0141f;border:1.5px solid #b0141f;box-shadow:0 0 0 1px rgba(0,0,0,.6),0 0 16px rgba(224,40,60,.45);font:700 14px/1 Georgia,'Times New Roman',serif;font-variant:small-caps;letter-spacing:.06em;margin-right:6px}
+
+
+/* Rahmen in Seltenheits-Farbe nach dem Aufdecken (Nebel färbt sich per --n*) */
+.dlg[data-rar]{transition:border-color .5s,box-shadow .6s}
+.dlg[data-rar]{border-color:color-mix(in srgb,var(--rc) 70%,transparent)!important;box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 0 1px color-mix(in srgb,var(--rc) 45%,transparent),0 0 46px color-mix(in srgb,var(--rc) 35%,transparent)!important}
+.dlg[data-rar=common]{box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.14)!important}
+
+/* Nicolas 21:43: kein Regenbogen-Rahmen mehr. Vorher ruhiger Silber-Lauf, nach dem Aufdecken Rahmen in Seltenheitsfarbe */
+.dlg[data-rim=aura],.corner[data-rim=aura]{animation:none!important}
+.dlg[data-skin=nebel][data-rim=aura],.corner[data-skin=nebel][data-rim=aura]{animation:nebula var(--nt,18s) ease-in-out infinite alternate!important}
+html[data-nstill] [data-skin=nebel][data-rim=aura]{animation:none!important}
+[data-rim=aura]>.rim{background:conic-gradient(from var(--ang),rgba(207,214,228,.08) 0 62%,rgba(207,214,228,.55) 82%,#e8edf6 90%,rgba(207,214,228,.08) 97%)!important;animation:spinAng 4s linear infinite!important;opacity:.8}
+[data-rim=aura][data-rar]>.rim{padding:2.5px;background:conic-gradient(from var(--ang),var(--rarc),color-mix(in srgb,var(--rarc) 35%,transparent) 25%,var(--rarc) 50%,color-mix(in srgb,var(--rarc) 35%,transparent) 75%,var(--rarc))!important;opacity:1}
+/* Mythic-Schrift im Drop (html[data-myth] vom Spiel) – ersetzt das weiße Schild */
+.tag.r-mythic{background:none!important;border:0!important;box-shadow:none!important;font:600 12px 'IBM Plex Mono',monospace!important;letter-spacing:.08em!important;text-transform:uppercase!important}
+.tag.r-mythic i{display:inline-block!important}
+html[data-myth="1"] .tag.r-mythic,html[data-myth="1"] #hdR .myth{color:#ff3d6e!important;text-shadow:none!important}
+html[data-myth="2"] .tag.r-mythic,html[data-myth="2"] #hdR .myth{color:#ff3d6e!important;text-shadow:-1px 0px 0 #ffcf5a,1px 0px 0 #ffcf5a,0px -1px 0 #ffcf5a,0px 1px 0 #ffcf5a,-1px -1px 0 #ffcf5a,1px -1px 0 #ffcf5a,-1px 1px 0 #ffcf5a,1px 1px 0 #ffcf5a,0 0 8px rgba(255,190,60,.45)!important}
+html[data-myth="3"] .tag.r-mythic,html[data-myth="3"] #hdR .myth{color:#ff5a7e!important;text-shadow:-1px 0px 0 #5a0016,1px 0px 0 #5a0016,0px -1px 0 #5a0016,0px 1px 0 #5a0016,-1px -1px 0 #5a0016,1px -1px 0 #5a0016,-1px 1px 0 #5a0016,1px 1px 0 #5a0016,0 0 10px rgba(255,61,110,.7)!important}
+html[data-myth="4"] .tag.r-mythic,html[data-myth="4"] #hdR .myth{color:#ff3d6e!important;text-shadow:-1px 0 0 #ffe14d,1px 0 0 #4dd8ff,0 -1px 0 #5dff8a,0 1px 0 #c05cff,0 0 8px rgba(255,61,110,.5)!important}
+html[data-myth="5"] .tag.r-mythic,html[data-myth="5"] #hdR .myth{background:linear-gradient(90deg,#ff2d55,#ff5fa2 50%,#ff8a3d)!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;text-shadow:none!important;filter:drop-shadow(0 0 1px #5a0016) drop-shadow(0 0 6px rgba(255,61,110,.45))!important}
+html[data-myth="6"] .tag.r-mythic,html[data-myth="6"] #hdR .myth{color:#ff3d6e!important;text-shadow:-1px 0px 0 #b35cff,1px 0px 0 #b35cff,0px -1px 0 #b35cff,0px 1px 0 #b35cff,-1px -1px 0 #b35cff,1px -1px 0 #b35cff,-1px 1px 0 #b35cff,1px 1px 0 #b35cff,0 0 9px rgba(179,92,255,.5)!important}
+/* Karten-Hintergrund nach Seltenheit (html[data-cbg], 0 = aus) */
+html[data-cbg="1"] .dlg[data-rar]{background:linear-gradient(180deg,var(--surf) 45%,color-mix(in srgb,var(--rarc) 16%,var(--surf)))!important;animation:none!important}
+html[data-cbg="2"] .dlg[data-rar]{background:radial-gradient(90% 55% at 50% 100%,color-mix(in srgb,var(--rarc) 34%,transparent),transparent 70%),var(--surf)!important;animation:none!important}
+html[data-cbg="3"] .dlg[data-rar]{background:linear-gradient(160deg,color-mix(in srgb,var(--rarc) 26%,#0b0c10),#0b0c10 70%)!important;animation:none!important}
+html[data-cbg="4"] .dlg[data-rar]{background:radial-gradient(60% 50% at 15% 10%,color-mix(in srgb,var(--rarc) 40%,transparent),transparent 70%),radial-gradient(60% 60% at 100% 100%,color-mix(in srgb,var(--rarc) 30%,#000),transparent 70%),color-mix(in srgb,var(--rarc) 10%,#08090d)!important;animation:none!important}
+html[data-cbg="5"] .dlg[data-rar]{background:color-mix(in srgb,var(--rarc) 15%,#0b0c10)!important;animation:none!important}
+/* Handy-Gefühl (06.12.): Knöpfe federn beim Drücken */
+html[data-ios^="i"] .dlg .btn{transition:transform .42s cubic-bezier(.34,1.56,.64,1),background-color .2s,filter .2s}
+html[data-ios^="i"] .dlg .btn:active{transform:scale(.95);transition-duration:.07s;filter:brightness(1.1)}
+html[data-ios^="i"] .dlg{will-change:transform,opacity}
+/* Schlüssel-Fund im Fenster-Stil (06.12.): neutrale Fläche, Gold nur am Symbol und an der Zahl */
+.res .kgot{margin-top:10px;display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:10px;padding:8px 12px 8px 8px;border:1px solid var(--line);border-radius:4px;background:linear-gradient(90deg,rgba(255,90,110,.10),rgba(255,90,110,0) 60%),var(--surf)}
+.res .kgot .ki{width:34px;height:34px;border-radius:4px;display:grid;place-items:center;color:#ff5a6e;background:rgba(255,90,110,.12);box-shadow:inset 0 0 0 1px rgba(255,90,110,.35)}
+.res .kgot .ki svg{width:24px;height:24px;filter:drop-shadow(0 0 6px rgba(255,90,110,.6))}
+.res .kgot .kt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.res .kgot b{font-size:14px;font-weight:650;color:var(--ink,#e9edf3)}
+.res .kgot small{font-size:12px;color:var(--mute,#9aa3b2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.res .kgot .kn{font:700 18px/1 ui-monospace,Menlo,Consolas,monospace;color:#ff5a6e;font-variant-numeric:tabular-nums}
+.res .kgot .ki svg{animation:kspin .9s cubic-bezier(.34,1.56,.64,1) .45s both}
+.res .kgot .kn{animation:kpop .6s cubic-bezier(.34,1.56,.64,1) .55s both}
+@keyframes kspin{from{transform:rotate(-70deg) scale(.4);opacity:0}to{transform:none;opacity:1}}
+@keyframes kpop{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
+
+/* Antimatter (06.12.): dritte Zelle in den Werten, 1 pro Drop */
+.res .stats:has(.amc){grid-template-columns:1fr 1.25fr .9fr}
+.res .stats .amc .v{display:flex;align-items:center;gap:6px;color:#ff8fe0;font-variant-numeric:tabular-nums}
+.res .stats .amc .ami{display:inline-grid;width:22px;height:22px;animation:ampop .7s cubic-bezier(.34,1.56,.64,1) .4s both}
+.res .stats .amc .ami svg{width:22px;height:22px}
+@keyframes ampop{from{transform:scale(.2) rotate(-90deg);opacity:0}to{transform:none;opacity:1}}
+/* Schlüssel-Fund besonders (06.12.): goldener Lauf-Rahmen, weiches Pulsieren, einmaliger Lichtstreifen beim Erscheinen */
+@property --ka{syntax:'<angle>';inherits:false;initial-value:0deg}
+.res .kgot{position:relative;overflow:hidden;isolation:isolate;border-color:rgba(255,90,110,.28);animation:kin .6s cubic-bezier(.34,1.56,.64,1) .35s both,kglow 2.4s ease-in-out 1s infinite}
+.res .kgot::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:2px;pointer-events:none;z-index:2;background:conic-gradient(from var(--ka),rgba(255,90,110,0) 0deg,#ffd3da 35deg,#ff5a6e 70deg,rgba(255,90,110,0) 130deg,rgba(255,90,110,0) 200deg,#ffb8c3 235deg,rgba(255,90,110,0) 300deg);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:kring 2.8s linear infinite}
+.res .kgot::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;background:linear-gradient(105deg,transparent 30%,rgba(255,205,215,.28) 48%,rgba(255,255,255,.4) 50%,rgba(255,205,215,.28) 52%,transparent 70%);transform:translateX(-110%);animation:ksweep .9s cubic-bezier(.3,.7,.2,1) .7s both}
+@keyframes kring{to{--ka:360deg}}
+@keyframes kglow{0%,100%{box-shadow:0 0 0 0 rgba(255,90,110,0),0 0 14px rgba(255,90,110,.18)}50%{box-shadow:0 0 0 1px rgba(255,90,110,.35),0 0 30px rgba(255,90,110,.5)}}
+@keyframes kin{from{transform:scale(.92);opacity:0;filter:brightness(1.8)}60%{filter:brightness(1.25)}to{transform:none;opacity:1;filter:none}}
+@keyframes ksweep{to{transform:translateX(110%)}}
+@media (prefers-reduced-motion:reduce){.res .kgot,.res .kgot::before,.res .kgot::after{animation:none}}

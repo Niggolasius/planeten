@@ -1,0 +1,513 @@
+<title>Planet verbrennen</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE Spiel-Oberfläche, ernst wenn es endgültig wird
+   IDEA das Hangar-Pult einer Raumstation: Inventar unten, Planet in der Mitte, Verbrennen rechts
+   PICTURE der gewählte Planet live, dann seine Explosion vor Publikum
+   COLOUR All #04050c, Pult #0e1222, Schrift #e6ebf7, Glut #ff5a3c nur für das Endgültige, Seltenheitsfarben aus dem Spiel
+   TYPE Hanken Grotesk, Zahlen tabellarisch
+   LAYOUT Laptop: Bild + Inventarleiste links, Verbrennen-Pult 340px rechts; Telefon: Bild, Inventar, Pult untereinander */
+:root{color-scheme:dark;--bg:#070914;--panel:#0e1222;--panel2:#141a30;--line:#232b47;--ink:#e6ebf7;--muted:#9aa5c6;--fire:#ff5a3c}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+button,select{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 340px;height:100%}
+.main{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
+.view{position:relative;overflow:hidden;background:#04050c;touch-action:none}
+.view canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.top{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;gap:10px;align-items:flex-start;padding:14px max(16px,env(safe-area-inset-left,0px)) 0;pointer-events:none}
+.top>*{pointer-events:auto}
+.loc{font-size:13px;color:var(--muted)}
+.loc b{color:var(--ink);font-size:20px;display:block;letter-spacing:-.01em}
+.live{display:inline-flex;gap:6px;align-items:center;background:rgba(255,90,60,.16);color:#ffb3a3;border:1px solid rgba(255,90,60,.45);border-radius:99px;padding:3px 10px;font-size:13px;font-weight:600;margin-top:6px}
+.live i{width:8px;height:8px;border-radius:50%;background:var(--fire)}
+.btn{background:rgba(14,18,34,.85);border:1px solid var(--line);border-radius:9px;padding:7px 12px;min-height:38px;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--panel2)}
+.btn:focus-visible,.card:focus-visible,.chip:focus-visible,.hold:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.steps{background:rgba(7,9,20,.86);border:1px solid var(--line);border-radius:14px;padding:16px 18px;min-width:min(340px,86%);pointer-events:auto}
+.steps h3{margin:0 0 8px;font-size:16px}
+.steps ol{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.steps li{display:flex;gap:10px;align-items:center;color:var(--muted)}
+.steps li.done{color:var(--ink)}
+.steps li span{width:18px;text-align:center}
+.steps small{display:block;color:var(--muted);margin-top:10px}
+.count{font-size:min(28vw,180px);font-weight:800;line-height:1;color:#fff;text-shadow:0 0 40px rgba(255,90,60,.8)}
+.result{background:rgba(7,9,20,.9);border:1px solid var(--line);border-radius:16px;padding:20px 22px;width:min(380px,90%);pointer-events:auto;text-align:left}
+.result h3{margin:0 0 4px;font-size:22px;letter-spacing:-.01em}
+.result .big{font-size:28px;font-weight:800;margin:10px 0 2px;color:#ffd27a;font-variant-numeric:tabular-nums}
+.result p{margin:4px 0;color:var(--muted)}
+.result .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.chat{position:absolute;left:max(16px,env(safe-area-inset-left,0px));bottom:14px;display:grid;gap:4px;max-width:min(320px,60%);pointer-events:none}
+.chat div{background:rgba(7,9,20,.7);border-radius:8px;padding:4px 9px;font-size:13px;animation:in .3s ease-out}
+.chat b{font-weight:600}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+.inv{background:var(--panel);border-top:1px solid var(--line);padding:10px max(16px,env(safe-area-inset-left,0px)) 12px}
+.invhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 10px;margin-bottom:8px}
+.invhead h2{margin:0;font-size:15px}
+.invhead span{color:var(--muted);font-size:13px}
+.cards{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.card{flex:0 0 112px;background:var(--panel2);border:2px solid var(--line);border-radius:12px;padding:6px;cursor:pointer;text-align:left;transition:opacity .4s,transform .4s}
+.card img{width:100%;aspect-ratio:1;display:block;border-radius:8px;background:#04050c}
+.card b{display:block;font-size:12px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card small{display:block;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.card.sel{box-shadow:0 0 0 2px #fff inset}
+.card.gone{opacity:0;transform:scale(.8)}
+.empty{color:var(--muted);padding:20px 0}
+.tabs{display:flex;gap:4px}
+.tab{white-space:nowrap;background:transparent;border:1px solid transparent;border-radius:9px;padding:6px 12px;min-height:38px;cursor:pointer;font-weight:700;font-size:15px;color:var(--muted)}
+.tab.on{background:var(--panel2);border-color:var(--line);color:var(--ink)}
+.card.grave img{filter:grayscale(.85) brightness(.75)}
+.card.grave{border-style:dashed}
+.gone-tag{display:inline-block;margin-top:6px;font-size:13px;color:#ffb3a3}
+.mem{color:var(--muted);font-size:13px;margin:10px 0 0}
+.watch{width:100%;margin-top:14px;min-height:52px;border-radius:14px;border:1px solid var(--line);background:var(--panel2);font-weight:700;font-size:16px;cursor:pointer}
+.watch:hover{background:#1b2340}
+.rec{position:absolute;top:60px;left:max(16px,env(safe-area-inset-left,0px));background:rgba(7,9,20,.8);border:1px solid var(--line);border-radius:99px;padding:3px 10px;font-size:13px;color:var(--muted)}
+.panel{background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding:16px 16px max(24px,env(safe-area-inset-bottom,0px))}
+.panel h2{font-size:15px;margin:18px 0 8px}
+.panel h2:first-child{margin-top:0}
+.pname{font-size:24px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.badge{display:inline-flex;margin-top:6px;padding:2px 10px;border-radius:99px;font-weight:600;font-size:13px;border:1px solid currentColor}
+.facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin-top:10px;font-size:13px}
+.facts dt{color:var(--muted)}
+.facts dd{margin:0;font-variant-numeric:tabular-nums}
+.styles{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+.chip{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-height:44px;cursor:pointer;text-align:left;font-weight:600}
+.chip.on{background:#e6ebf7;color:#0b0f1e;border-color:#e6ebf7}
+.desc{color:var(--muted);font-size:13px;margin:8px 0 0}
+select{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:7px 10px;min-height:38px;width:100%;margin-top:8px}
+.reward{display:flex;justify-content:space-between;align-items:baseline;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:6px}
+.reward b{font-size:18px;color:#ffd27a;font-variant-numeric:tabular-nums}
+.hold{position:relative;width:100%;margin-top:14px;border:0;border-radius:14px;background:#3a1610;color:#fff;font-weight:800;font-size:17px;min-height:58px;cursor:pointer;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+.hold i{position:absolute;inset:0;width:0;background:var(--fire)}
+.hold span{position:relative}
+.hold:disabled{opacity:.4;cursor:default}
+.warn{color:#ffb3a3;font-size:13px;margin:8px 0 0}
+details{margin-top:16px;border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;color:var(--muted)}
+pre{background:#04050c;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:12px;overflow-x:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.note{color:var(--muted);font-size:12px;margin-top:12px}
+@media(max-width:760px){
+ body{overflow:auto}
+ .app{grid-template-columns:1fr;height:auto}
+ .main{grid-template-rows:auto auto}
+ .view{height:56svh;min-height:360px}
+ .panel{border-left:0;border-top:1px solid var(--line)}
+}
+</style>
+<div class="app">
+  <div class="main">
+    <section class="view" id="view">
+      <canvas id="cv" aria-label="Hangar mit dem gewählten Planeten"></canvas>
+      <div class="top">
+        <div class="loc"><b id="locName">Hangar</b><span id="locSub">Station Aurora · Andockring 3</span><div class="live" id="live" hidden><i></i><span id="liveTxt">Live auf der Station</span></div></div>
+        <button class="btn" id="soundBtn" aria-pressed="true">Ton an</button>
+      </div>
+      <div class="chat" id="chat" aria-live="polite"></div>
+      <div class="rec" id="recTag" hidden></div>
+      <div class="overlay" id="ovSteps" hidden><div class="steps"><h3>Verbrennen wird ausgeführt</h3><ol id="stepList"></ol><small>Server und Steam sind in dieser Demo simuliert.</small></div></div>
+      <div class="overlay" id="ovCount" hidden><div class="count" id="countNum">3</div></div>
+      <div class="overlay" id="ovResult" hidden><div class="result">
+        <h3 id="resTitle">Planet verbrannt</h3>
+        <p id="resSub"></p>
+        <div class="big" id="resReward"></div>
+        <p id="resLeft"></p>
+        <div class="row"><button class="btn" id="replayBtn">Explosion nochmal ansehen</button><button class="btn" id="backBtn">Zurück zum Inventar</button></div>
+      </div></div>
+    </section>
+    <section class="inv" aria-label="Inventar">
+      <div class="invhead"><div class="tabs" role="tablist"><button class="tab on" id="tabInv" role="tab">Inventar</button><button class="tab" id="tabGrave" role="tab">Friedhof</button></div><span id="invCount"></span><button class="btn" id="resetInv">Demo zurücksetzen</button></div>
+      <div class="cards" id="cards"></div>
+    </section>
+  </div>
+  <aside class="panel" aria-label="Verbrennen">
+    <div id="pInfo">
+      <div class="pname" id="pName">–</div>
+      <div class="badge" id="pBadge"></div>
+      <dl class="facts">
+        <dt>Seriennummer</dt><dd id="pSerial"></dd>
+        <dt>Ressource</dt><dd id="pRes"></dd>
+        <dt>Bestand</dt><dd id="pLeft"></dd>
+      </dl>
+    </div>
+    <div id="graveBox" hidden>
+      <div class="gone-tag" id="gWhen"></div>
+      <dl class="facts">
+        <dt>Explosion</dt><dd id="gStyle"></dd>
+        <dt>Zuschauer</dt><dd id="gViewers"></dd>
+        <dt>Belohnung</dt><dd id="gReward"></dd>
+        <dt>Bestand danach</dt><dd id="gLeft"></dd>
+        <dt>Seed</dt><dd id="gSeed"></dd>
+      </dl>
+      <button class="watch" id="watchBtn">Verbrennung ansehen</button>
+      <p class="mem">Der Planet ist für immer weg. Hier bleibt nur die Erinnerung: die Ansicht von damals, seine Werte und die Aufnahme der Verbrennung. Die Aufnahme ist kein Video, sondern die gespeicherten Daten, aus denen die Explosion jedes Mal genau gleich neu entsteht.</p>
+    </div>
+    <div id="burnBox">
+    <h2>Explosionsart</h2>
+    <div class="styles" id="styles" role="group" aria-label="Explosionsart"></div>
+    <p class="desc" id="styleDesc"></p>
+    <select id="crackle" aria-label="Knistern bei Asche" hidden></select>
+    <h2>Belohnung</h2>
+    <div class="reward"><span>Sternenstaub</span><b id="reward">0</b></div>
+    <button class="hold" id="holdBtn"><i id="holdFill"></i><span id="holdTxt">Gedrückt halten: Verbrennen</span></button>
+    <p class="warn">Endgültig. Der Planet verschwindet aus deinem Inventar und aus deinem Steam-Inventar. Im Friedhof bleiben seine Werte und die Aufnahme.</p>
+    </div>
+    <details>
+      <summary>Was der Server an alle Spieler schickt</summary>
+      <pre id="msg">{}</pre>
+    </details>
+    <p class="note">Demo: Inventar, Bestandszahlen, Sternenstaub, Zuschauer und Chat sind Beispielwerte.</p>
+  </aside>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/GammaCorrectionShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/Pass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script>
+/*@@KIT@@*/
+</script>
+<script>
+/*@@EXPLODE@@*/
+</script>
+<script>
+/*@@XSND@@*/
+</script>
+<script>
+{
+  const $ = (s) => document.querySelector(s);
+  THREE.ColorManagement.legacyMode = false;
+  const kit = createPlanetKit(THREE);
+  const ex = createExploder(THREE, kit);
+  const xs = createExplodeSound();
+  const player = xs.createPlayer();
+  const RAR = kit.RARITIES;
+
+  // ---------- Beispiel-Inventar ----------
+  const SUPPLY = { common: 10000, rare: 2500, epic: 600, legendary: 150, mythic: 50 };      // Beispiel: bisher gedroppt je Seltenheit (kein Gesamtlimit, wächst weiter)
+  const REWARD = { common: 20, rare: 60, epic: 150, legendary: 400, mythic: 1200 };         // Beispiel: Sternenstaub
+  const RES = ['Eisen', 'Kristall', 'Plasma', 'Eis', 'Gold', 'Helium-3'];
+  const START = [[7311, 'common'], [1207, 'rare'], [5590, 'rare'], [883, 'epic'], [4242, 'epic'], [31337, 'legendary'], [9001, 'mythic'], [2718, 'mythic']];
+  function makeItem([seed, rar]) {
+    const r = kit._noise.rng(seed * 7 + 3), sup = SUPPLY[rar];
+    const serial = 1 + Math.floor(r() * sup), left = Math.floor(sup * (0.55 + r() * 0.35));
+    return { id: 'itm_' + seed, seed, rarity: rar, serial, supply: sup, left, res: RES[Math.floor(r() * RES.length)], rate: 1 + Math.floor(r() * 3) + RAR.indexOf(rar) * 2 };
+  }
+  let items;
+  const loadInv = () => { try { const s = JSON.parse(localStorage.getItem('burn-flow-inv') || 'null'); if (Array.isArray(s)) return s; } catch (e) {} return START.map(makeItem); };
+  const saveInv = () => { try { localStorage.setItem('burn-flow-inv', JSON.stringify(items)); } catch (e) {} };
+  items = loadInv();
+  let staub = 0; try { staub = +localStorage.getItem('burn-flow-staub') || 0; } catch (e) {}
+  let graves = []; try { const g = JSON.parse(localStorage.getItem('burn-flow-grave') || '[]'); if (Array.isArray(g)) graves = g; } catch (e) {}
+  const saveGraves = () => { try { localStorage.setItem('burn-flow-grave', JSON.stringify(graves)); } catch (e) {} };
+  let tab = 'inv', selGrave = null, replayOf = null;
+  const fmtDate = (iso) => { try { return new Date(iso).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return iso; } };
+
+  // ---------- Szene ----------
+  const canvas = $('#cv'), viewEl = $('#view');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#04050c');
+  const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 4000); scene.add(camera);
+  kit.attachStyleLights(camera);
+  const controls = new THREE.OrbitControls(camera, canvas); controls.enableDamping = true; controls.enablePan = false;
+  {
+    const r = kit._noise.rng(77), n = 1500, P = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { const z = r() * 2 - 1, ph = r() * 6.283, q = Math.sqrt(1 - z * z); P.set([q * Math.cos(ph) * 1500, z * 1500, q * Math.sin(ph) * 1500], i * 3); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+    scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0x8890b0, size: 1.4, sizeAttenuation: false })));
+  }
+  const composer = new THREE.EffectComposer(renderer);
+  composer.addPass(new THREE.RenderPass(scene, camera));
+  composer.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(512, 512), 0.8, 0.4, 0.96));
+  composer.addPass(new THREE.ShaderPass(THREE.GammaCorrectionShader));
+
+  // Vorschaubilder einmal rendern
+  const thumbs = {};
+  function makeThumbs() {
+    const tr = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: false });
+    tr.setSize(160, 160); tr.outputEncoding = THREE.sRGBEncoding;
+    const sc = new THREE.Scene(); sc.background = new THREE.Color('#04050c');
+    const cam = new THREE.PerspectiveCamera(40, 1, 0.1, 500); sc.add(cam); kit.attachStyleLights(cam);
+    for (const it of START.map(makeItem)) {
+      const pj = kit.randomPlanet(it.seed, it.rarity), g = kit.buildPlanet(pj);
+      sc.add(g);
+      const d = pj.debris ? 6.4 : pj.rings.length ? 5.2 : 3.6;
+      cam.position.set(-0.35, 0.28, 1).normalize().multiplyScalar(pj.shape.radius * d); cam.lookAt(0, 0, 0);
+      tr.render(sc, cam); thumbs[it.id] = tr.domElement.toDataURL('image/png');
+      sc.remove(g); kit.disposePlanet(g);
+    }
+    tr.dispose(); try { tr.forceContextLoss(); } catch (e) {}
+  }
+
+  // ---------- Zustand ----------
+  let sel = null, planet = null, group = null, boom = null, t = 0, mode = 'idle', style = 'supernova', crackle = 'standard', camFrom = 25, spinA = 0;
+  try { const s = localStorage.getItem('burn-flow-style'); if (ex.STYLES[s]) style = s; } catch (e) {}
+
+  function renderCards() {
+    const host = $('#cards'); host.textContent = '';
+    $('#tabInv').textContent = `Inventar (${items.length})`; $('#tabGrave').textContent = `Friedhof (${graves.length})`;
+    $('#tabInv').classList.toggle('on', tab === 'inv'); $('#tabGrave').classList.toggle('on', tab === 'grave');
+    $('#invCount').textContent = `${staub.toLocaleString('de-DE')} Sternenstaub`;
+    if (tab === 'grave') {
+      if (!graves.length) { const e = document.createElement('div'); e.className = 'empty'; e.textContent = 'Noch kein Planet verbrannt. Verbrannte Planeten erscheinen hier, mit Werten und Aufnahme.'; host.appendChild(e); return; }
+      for (const g of graves.slice().reverse()) {
+        const info = kit.RARITY_INFO[g.rarity];
+        const b = document.createElement('button'); b.className = 'card grave' + (selGrave && selGrave.key === g.key ? ' sel' : ''); b.style.borderColor = info.color;
+        const img = document.createElement('img'); img.alt = ''; img.src = thumbs[g.id] || ''; b.appendChild(img);
+        const n = document.createElement('b'); n.textContent = info.label + ' #' + String(g.serial).padStart(4, '0'); b.appendChild(n);
+        const sm = document.createElement('small'); sm.textContent = '✝ ' + new Date(g.burnedAt).toLocaleDateString('de-DE'); b.appendChild(sm);
+        b.onclick = () => { if (mode === 'idle') selectGrave(g); };
+        host.appendChild(b);
+      }
+      return;
+    }
+    if (!items.length) { const e = document.createElement('div'); e.className = 'empty'; e.textContent = 'Keine Planeten mehr. Inventar zurücksetzen, um die Demo neu zu starten.'; host.appendChild(e); return; }
+    for (const it of items) {
+      const info = kit.RARITY_INFO[it.rarity];
+      const b = document.createElement('button'); b.className = 'card' + (sel && sel.id === it.id ? ' sel' : ''); b.dataset.id = it.id;
+      b.style.borderColor = info.color;
+      const img = document.createElement('img'); img.alt = ''; img.src = thumbs[it.id] || ''; b.appendChild(img);
+      const n = document.createElement('b'); n.textContent = info.label + ' #' + String(it.serial).padStart(4, '0'); b.appendChild(n);
+      const s = document.createElement('small'); s.textContent = `${it.res} ${it.rate}/h`; b.appendChild(s);
+      b.onclick = () => { if (mode === 'idle') select(it); };
+      host.appendChild(b);
+    }
+  }
+
+  function showPlanet(pj) {
+    planet = pj;
+    if (group) { scene.remove(group); kit.disposePlanet(group); }
+    group = kit.buildPlanet(planet); scene.add(group);
+    const R = planet.shape.radius, far = (planet.debris ? 6.4 : planet.rings.length ? 5.4 : 4) * (camera.aspect < 1 ? 1.5 : 1);
+    camera.position.set(-0.35, 0.28, 1).normalize().multiplyScalar(R * far); controls.target.set(0, 0, 0);
+  }
+  function selectGrave(g) {
+    selGrave = g; sel = null;
+    showPlanet(kit.randomPlanet(g.seed, g.rarity));
+    const info = kit.RARITY_INFO[g.rarity];
+    $('#pName').textContent = planet.name;
+    $('#pBadge').textContent = info.label; $('#pBadge').style.color = info.color;
+    $('#pSerial').textContent = 'Nr. ' + g.serial.toLocaleString('de-DE');
+    $('#pRes').textContent = `${g.res}, ${g.rate} pro Stunde (nicht mehr aktiv)`;
+    $('#pLeft').textContent = `verbrannt`;
+    $('#gWhen').textContent = 'Verbrannt am ' + fmtDate(g.burnedAt);
+    $('#gStyle').textContent = ex.STYLES[g.style].label + (g.style === 'asche' && g.crackle ? ' · ' + xs.CRACKLES[g.crackle] : '');
+    $('#gViewers').textContent = g.viewers + ' Spieler auf der Station';
+    $('#gReward').textContent = '+' + g.reward.toLocaleString('de-DE') + ' Sternenstaub';
+    $('#gLeft').textContent = `${g.leftAfter.toLocaleString('de-DE')} im Umlauf`;
+    $('#gSeed').textContent = g.seed;
+    $('#graveBox').hidden = false; $('#burnBox').hidden = true;
+    $('#locName').textContent = 'Friedhof'; $('#locSub').textContent = 'Erinnerung an ' + planet.name;
+    renderCards();
+  }
+  function select(it) {
+    $('#graveBox').hidden = true; $('#burnBox').hidden = false; selGrave = null;
+    $('#locName').textContent = 'Hangar'; $('#locSub').textContent = 'Station Aurora · Andockring 3';
+    sel = it;
+    showPlanet(kit.randomPlanet(it.seed, it.rarity));
+    const info = kit.RARITY_INFO[it.rarity];
+    $('#pName').textContent = planet.name;
+    $('#pBadge').textContent = info.label; $('#pBadge').style.color = info.color;
+    $('#pSerial').textContent = 'Nr. ' + it.serial.toLocaleString('de-DE') + ' · bisher ' + it.supply.toLocaleString('de-DE') + ' gedroppt';
+    $('#pRes').textContent = `${it.res}, ${it.rate} pro Stunde`;
+    $('#pLeft').textContent = `${it.left.toLocaleString('de-DE')} im Umlauf · ${(it.supply - it.left).toLocaleString('de-DE')} verbrannt`;
+    $('#reward').textContent = '+' + REWARD[it.rarity].toLocaleString('de-DE');
+    $('#holdBtn').disabled = false;
+    renderCards(); updateMsg();
+  }
+
+  // Explosionsart
+  ex.STYLE_KEYS.forEach((k) => {
+    const b = document.createElement('button'); b.className = 'chip'; b.dataset.style = k; b.textContent = ex.STYLES[k].label;
+    b.onclick = () => setStyle(k); $('#styles').appendChild(b);
+  });
+  Object.entries(xs.CRACKLES).forEach(([k, l]) => { if (k === 'standard') return; const o = document.createElement('option'); o.value = k; o.textContent = 'Knistern: ' + l; $('#crackle').appendChild(o); });
+  $('#crackle').onchange = () => { crackle = $('#crackle').value; updateMsg(); };
+  function setStyle(k) {
+    style = k; try { localStorage.setItem('burn-flow-style', k); } catch (e) {}
+    [...document.querySelectorAll('.chip')].forEach((b) => { const on = b.dataset.style === k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    $('#styleDesc').textContent = ex.STYLES[k].desc;
+    $('#crackle').hidden = true; $('#crackle').value = crackle;
+    updateMsg();
+  }
+  function burnOpts() { return Object.assign(ex.styleDefaults(style), { crackle }); }
+  function updateMsg(startIso) {
+    if (!sel) return;
+    const m = { type: 'planet_burn', itemId: sel.id, seed: sel.seed, rarity: sel.rarity, serial: sel.serial, style, crackle: style === 'asche' ? crackle : undefined, startAt: startIso || 'Serverzeit + 6 s' };
+    $('#msg').textContent = JSON.stringify(m, null, 2);
+  }
+
+  // Halten zum Verbrennen
+  const HOLD = 1.6;
+  let holdStart = 0, holdRaf = 0;
+  function holdTick() {
+    const k = Math.min(1, (performance.now() - holdStart) / 1000 / HOLD);
+    $('#holdFill').style.width = (k * 100) + '%';
+    if (k >= 1) { holdEnd(true); return; }
+    holdRaf = requestAnimationFrame(holdTick);
+  }
+  function holdBegin(e) {
+    if (mode !== 'idle' || !sel) return;
+    e.preventDefault(); player.unlock();
+    holdStart = performance.now(); $('#holdTxt').textContent = 'Weiter halten …'; holdRaf = requestAnimationFrame(holdTick);
+  }
+  function holdEnd(done) {
+    cancelAnimationFrame(holdRaf); holdStart = 0;
+    $('#holdFill').style.width = '0'; $('#holdTxt').textContent = 'Gedrückt halten: Verbrennen';
+    if (done === true) runBurn();
+  }
+  const hb = $('#holdBtn');
+  hb.addEventListener('pointerdown', holdBegin);
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => hb.addEventListener(ev, () => { if (holdStart) holdEnd(false); }));
+  hb.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !holdStart && !e.repeat) holdBegin(e); });
+  hb.addEventListener('keyup', (e) => { if ((e.key === ' ' || e.key === 'Enter') && holdStart) holdEnd(false); });
+
+  // ---------- Ablauf ----------
+  const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+  const NAMES = ['Kaito', 'Mira', 'Juno', 'Rasmus', 'Ada', 'Tobi', 'Nova', 'Lio'];
+  const LINES = { before: ['Was wird das?', 'Er macht es wirklich', 'Nicht der!', 'Countdown läuft'], after: ['Wahnsinn', 'RIP', 'Das war es wert', 'Nochmal!', 'Krasse Farben'] };
+  function chat(kind) {
+    const r = kit._noise.rng((sel.seed + chatN * 31) | 0); chatN++;
+    const d = document.createElement('div');
+    const b = document.createElement('b'); b.textContent = NAMES[Math.floor(r() * NAMES.length)] + ': ';
+    d.appendChild(b); d.appendChild(document.createTextNode(LINES[kind][Math.floor(r() * LINES[kind].length)]));
+    const host = $('#chat'); host.appendChild(d); while (host.children.length > 4) host.firstChild.remove();
+  }
+  let chatN = 0, burnItem = null;
+
+  async function runBurn() {
+    if (mode !== 'idle' || !sel) return;
+    mode = 'server'; burnItem = sel; $('#holdBtn').disabled = true;
+    const steps = [
+      ['Anfrage an den Spielserver gesendet', 500],
+      ['Steam: Planet aus dem Inventar entfernt (ConsumeItem)', 700],
+      ['Belohnung gutgeschrieben', 400],
+      ['Station informiert: 14 Spieler schauen zu', 500]
+    ];
+    const ol = $('#stepList'); ol.textContent = '';
+    const lis = steps.map(([txt]) => { const li = document.createElement('li'); const s = document.createElement('span'); s.textContent = '○'; li.appendChild(s); li.appendChild(document.createTextNode(txt)); ol.appendChild(li); return li; });
+    $('#ovSteps').hidden = false;
+    for (let i = 0; i < steps.length; i++) { lis[i].firstChild.textContent = '…'; await wait(steps[i][1]); lis[i].firstChild.textContent = '✓'; lis[i].classList.add('done'); }
+    updateMsg(new Date(Date.now() + 3000).toISOString());
+    await wait(350);
+    $('#ovSteps').hidden = true;
+    // Planet ist jetzt weg (Inventar + Steam), Belohnung gutgeschrieben
+    items = items.filter((x) => x.id !== burnItem.id); staub += REWARD[burnItem.rarity]; burnItem.left -= 1;
+    graves.push({ key: burnItem.id + '_' + Date.now(), id: burnItem.id, seed: burnItem.seed, rarity: burnItem.rarity, serial: burnItem.serial, supply: burnItem.supply,
+      leftAfter: burnItem.left, res: burnItem.res, rate: burnItem.rate, style, crackle: style === 'asche' ? crackle : null, burnedAt: new Date().toISOString(), reward: REWARD[burnItem.rarity], viewers: 14 });
+    saveGraves(); replayOf = null;
+    saveInv(); try { localStorage.setItem('burn-flow-staub', staub); } catch (e) {}
+    const card = document.querySelector(`.card[data-id="${burnItem.id}"]`); if (card) card.classList.add('gone'); setTimeout(renderCards, 450);
+    $('#live').hidden = false; $('#locName').textContent = 'Raumstation Aurora'; $('#locSub').textContent = 'Zentraler Ring';
+    mode = 'count'; chat('before');
+    for (const n of [3, 2, 1]) { $('#countNum').textContent = n; $('#ovCount').hidden = false; if (n === 2) chat('before'); await wait(800); }
+    $('#ovCount').hidden = true;
+    startExplosion();
+  }
+
+  function startExplosion() {
+    if (boom) { scene.remove(boom.object); boom.dispose(); }
+    group.visible = true; group.updateMatrixWorld(true);
+    boom = ex.explodePlanet(planet, group, replayOf ? Object.assign(ex.styleDefaults(replayOf.style), { crackle: replayOf.crackle || 'standard' }) : burnOpts());
+    $('#recTag').hidden = !replayOf; if (replayOf) $('#recTag').textContent = 'Aufnahme vom ' + fmtDate(replayOf.burnedAt);
+    scene.add(boom.object); group.visible = false;
+    t = 0; mode = 'boom'; camFrom = camera.position.length();
+    player.play(boom.plan, 0, 1);
+    if (!replayOf) {
+      setTimeout(() => { if (mode === 'boom') chat('after'); }, (boom.tMain + 0.8) * 1000);
+      setTimeout(() => { if (mode === 'boom') chat('after'); }, (boom.tMain + 2.2) * 1000);
+    }
+  }
+  function showResult() {
+    mode = 'result';
+    if (replayOf) {
+      const info = kit.RARITY_INFO[replayOf.rarity];
+      $('#resTitle').textContent = `Aufnahme: ${info.label} #${String(replayOf.serial).padStart(4, '0')}`;
+      $('#resSub').textContent = 'Verbrannt am ' + fmtDate(replayOf.burnedAt) + ' · ' + ex.STYLES[replayOf.style].label;
+      $('#resReward').textContent = '+' + replayOf.reward.toLocaleString('de-DE') + ' Sternenstaub (damals)';
+      $('#resLeft').textContent = `Danach waren noch ${replayOf.leftAfter.toLocaleString('de-DE')} im Umlauf.`;
+      $('#replayBtn').textContent = 'Nochmal ansehen'; $('#backBtn').textContent = 'Zurück zum Friedhof';
+      $('#ovResult').hidden = false; return;
+    }
+    $('#replayBtn').textContent = 'Explosion nochmal ansehen'; $('#backBtn').textContent = 'Zurück zum Inventar';
+    const info = kit.RARITY_INFO[burnItem.rarity];
+    $('#resTitle').textContent = `${info.label} #${String(burnItem.serial).padStart(4, '0')} ist verbrannt`;
+    $('#resSub').textContent = planet.name + ' · ' + ex.STYLES[style].label;
+    $('#resReward').textContent = '+' + REWARD[burnItem.rarity].toLocaleString('de-DE') + ' Sternenstaub';
+    $('#resLeft').textContent = `Jetzt noch ${burnItem.left.toLocaleString('de-DE')} ${info.label}-Planeten im Umlauf.`;
+    $('#ovResult').hidden = false;
+  }
+  $('#replayBtn').onclick = () => { $('#ovResult').hidden = true; startExplosion(); };
+  $('#backBtn').onclick = () => {
+    $('#ovResult').hidden = true; $('#live').hidden = true; $('#chat').textContent = ''; $('#recTag').hidden = true;
+    if (replayOf) { const g = replayOf; replayOf = null; if (boom) { scene.remove(boom.object); boom.dispose(); boom = null; } player.stop(); mode = 'idle'; selectGrave(g); return; }
+    $('#locName').textContent = 'Hangar'; $('#locSub').textContent = 'Station Aurora · Andockring 3';
+    if (boom) { scene.remove(boom.object); boom.dispose(); boom = null; }
+    player.stop(); mode = 'idle'; sel = null;
+    renderCards();
+    if (items.length) select(items[0]); else { if (group) { scene.remove(group); kit.disposePlanet(group); group = null; } $('#holdBtn').disabled = true; $('#pName').textContent = 'Kein Planet gewählt'; }
+  };
+  $('#resetInv').onclick = () => {
+    if (mode !== 'idle' && mode !== 'result') return;
+    items = START.map(makeItem); staub = 0; graves = []; saveGraves(); tab = 'inv'; saveInv(); try { localStorage.setItem('burn-flow-staub', 0); } catch (e) {}
+    $('#ovResult').hidden = true; $('#backBtn').onclick();
+  };
+  $('#watchBtn').onclick = () => { if (mode !== 'idle' || !selGrave) return; player.unlock(); replayOf = selGrave; startExplosion(); };
+  $('#tabInv').onclick = () => { if (mode !== 'idle') return; tab = 'inv'; if (items.length) select(sel && items.includes(sel) ? sel : items[0]); else renderCards(); };
+  $('#tabGrave').onclick = () => { if (mode !== 'idle') return; tab = 'grave'; if (graves.length) selectGrave(graves[graves.length - 1]); else renderCards(); };
+  $('#soundBtn').onclick = () => {
+    const m = !player.muted; player.setMuted(m);
+    $('#soundBtn').textContent = m ? 'Ton aus' : 'Ton an'; $('#soundBtn').setAttribute('aria-pressed', !m);
+  };
+
+  // ---------- Schleife ----------
+  let last = performance.now();
+  const shakeOff = new THREE.Vector3();
+  function frame(now) {
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    camera.position.sub(shakeOff); shakeOff.set(0, 0, 0);
+    if (mode === 'boom' || (mode === 'result' && boom)) {
+      if (mode === 'boom') t = Math.min(boom.duration, t + dt);
+      boom.setView(renderer.domElement.height, camera.fov);
+      boom.update(t);
+      const want = Math.max(camFrom, boom.extent * 1.6);
+      const k = Math.min(1, Math.max(0, (t - boom.tDet + 0.3) / 1.6)), e = k * k * (3 - 2 * k);
+      const L = camera.position.length(), target = camFrom + (want - camFrom) * e;
+      camera.position.multiplyScalar((L + (target - L) * Math.min(1, dt * 6)) / L);
+      const sh = boom.shake(t); shakeOff.set(sh.x, sh.y, sh.z);
+      if (mode === 'boom' && t >= boom.duration - 1.2) showResult();
+    } else if (group) {
+      spinA += (planet.motion.spin || 0) * dt; group.rotation.y = spinA;
+      kit.updatePlanet(group, now / 1000);
+    }
+    controls.update();
+    camera.position.add(shakeOff);
+    composer.render();
+    requestAnimationFrame(frame);
+  }
+  function resize() {
+    const w = viewEl.clientWidth, h = viewEl.clientHeight; if (!w || !h) return;
+    renderer.setSize(w, h, false); composer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+  }
+  new ResizeObserver(resize).observe(viewEl); resize();
+
+  makeThumbs();
+  setStyle(style);
+  if (items.length) select(items.find((x) => x.rarity === 'mythic') || items[0]); else renderCards();
+  window.__flow = { runBurn, openGrave: () => $('#tabGrave').onclick(), watch: () => $('#watchBtn').onclick(), get mode() { return mode; }, get t() { return t; }, setT: (x) => { t = x; }, select, items: () => items };
+  requestAnimationFrame(frame);
+}
+</script>

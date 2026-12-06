@@ -1,0 +1,24 @@
+# Uploads aus dem Chat (Screenshots usw.)
+uploads/
+
+# Gebaute Dateien: entstehen aus den Quellen per build.py
+dist/
+**/dist/
+
+# Alte Sicherungskopien: ersetzt durch den Git-Verlauf
+alpha/backup-*/
+*.bak
+*.bak.*
+*.r[0-9]*.js
+*.r[0-9]*.css
+*.r-*.js
+*.r-*.css
+*.r-am
+*.r3.*
+
+# System / Werkzeuge
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

@@ -1,0 +1,73 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Cockpit</title>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+/* D · COCKPIT — du sitzt im Schiff. Fenster oben zeigt den gewählten Planeten, darunter ein echtes Pult: Schalter, Röhren-Ziffern, ein großer Signal-Knopf. */
+:root{--metal:#2a2d33;--metal2:#1d1f24;--edge:#43474f;--txt:#d9dde4;--mute:#8a909a;--nix:#ff8a3d;--grn:#5dff8a;--red:#ff4d4d}
+*{box-sizing:border-box;margin:0}
+body{width:1280px;height:800px;overflow:hidden;background:#040509;color:var(--txt);font:600 14px Chakra Petch,sans-serif}
+.space{position:absolute;inset:0 0 300px 0;background:radial-gradient(1px 1px at 20% 30%,#fff 50%,#0000 51%),radial-gradient(1px 1px at 70% 20%,#fffa 50%,#0000 51%),radial-gradient(1.5px 1.5px at 85% 60%,#fff 50%,#0000 51%),radial-gradient(1px 1px at 40% 70%,#fff8 50%,#0000 51%),radial-gradient(1px 1px at 10% 80%,#fff 50%,#0000 51%),radial-gradient(60% 80% at 60% 40%,#3a1a10 0,#0000 70%),#05060b}
+.space.drop img{content:url(img/c3.png)}
+.space img{position:absolute;left:50%;top:50%;width:440px;transform:translate(-50%,-46%);filter:drop-shadow(0 0 40px #ffb02e44)}
+.frame{position:absolute;inset:0;pointer-events:none;background:
+ linear-gradient(115deg,var(--metal2) 0 9%,#0000 9.1%),linear-gradient(245deg,var(--metal2) 0 9%,#0000 9.1%),
+ linear-gradient(180deg,var(--metal2) 0 54px,#0000 54px)}
+.hudl{position:absolute;left:150px;top:72px;font:400 13px "Share Tech Mono";color:#ffb02ecc;line-height:1.6}
+.hudl b{display:block;font:700 26px Chakra Petch;color:#fff}
+.reti{position:absolute;left:50%;top:calc(50% - 150px + 20px);width:300px;height:300px;margin-left:-150px;border:1px solid #ffb02e55;border-radius:50%}
+.reti::before,.reti::after{content:"";position:absolute;background:#ffb02e88}.reti::before{left:-20px;right:-20px;top:50%;height:1px;clip-path:polygon(0 0,12% 0,12% 100%,0 100%,0 0,88% 0,100% 0,100% 100%,88% 100%)}
+.reti::after{top:-20px;bottom:-20px;left:50%;width:1px;clip-path:polygon(0 0,100% 0,100% 12%,0 12%,0 88%,100% 88%,100% 100%,0 100%)}
+.topbar{position:absolute;left:0;right:0;top:0;height:54px;display:flex;align-items:center;gap:26px;padding:0 26px;border-bottom:2px solid var(--edge)}
+.topbar .lbl{color:var(--mute);font-size:11px;letter-spacing:.14em}.topbar b{font:400 22px "Share Tech Mono";color:var(--nix);text-shadow:0 0 10px #ff8a3d99}
+.topbar nav{margin-left:auto;display:flex;gap:4px}
+.topbar nav button{all:unset;cursor:pointer;padding:7px 14px;background:var(--metal);border:1px solid var(--edge);border-radius:2px;color:var(--mute);letter-spacing:.08em;font-size:12px}
+.topbar nav button.on{color:#fff;border-color:#ffb02e;box-shadow:inset 0 -2px 0 #ffb02e}
+.pult{position:absolute;left:0;right:0;bottom:0;height:300px;background:linear-gradient(180deg,#34373e,#202227 30%,#18191d);border-top:3px solid #4d525b;box-shadow:0 -20px 40px #000c;display:grid;grid-template-columns:1fr 290px;gap:18px;padding:18px 22px}
+.pult::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:#ffffff22}
+.mods{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+.mod{background:linear-gradient(180deg,#2b2e35,#232529);border:1px solid #11131a;border-radius:4px;box-shadow:inset 0 1px 0 #ffffff14,0 3px 0 #0007;padding:10px;display:flex;flex-direction:column;gap:8px;position:relative}
+.mod.sel{outline:2px solid #ffb02e;outline-offset:2px}
+.screw{position:absolute;width:6px;height:6px;border-radius:50%;background:#555a63;box-shadow:inset 1px 1px 0 #0008}.screw.a{left:4px;top:4px}.screw.b{right:4px;top:4px}
+.mod .t{font-size:11px;letter-spacing:.12em;color:var(--mute);display:flex;justify-content:space-between}
+.led{width:9px;height:9px;border-radius:50%;background:var(--grn);box-shadow:0 0 8px var(--grn)}.led.r{background:var(--red);box-shadow:0 0 10px var(--red);animation:bl .7s steps(2) infinite}.led.o{background:#333;box-shadow:none}
+@keyframes bl{50%{opacity:.25}}
+.nix{display:flex;gap:3px;justify-content:center;background:#0b0b0d;border-radius:3px;padding:6px;box-shadow:inset 0 2px 6px #000}
+.nix span{font:400 36px/1 "Share Tech Mono";color:var(--nix);text-shadow:0 0 6px #ff8a3d,0 0 16px #ff5a1d88;width:26px;text-align:center;background:radial-gradient(#ff8a3d10,#0000 70%)}
+.nix span.off{color:#2a1a10;text-shadow:none}
+.mod .nm{font-size:12px;color:var(--txt)}.mod .nm small{display:block;color:var(--mute);font-size:11px}
+.sw{all:unset;cursor:pointer;height:34px;border-radius:3px;background:linear-gradient(180deg,#4a4e57,#363940);border:1px solid #0d0e12;box-shadow:inset 0 1px 0 #ffffff26,0 3px 0 #0009;text-align:center;letter-spacing:.1em;font-size:12px;transition:transform .06s,box-shadow .06s}
+.sw:active{transform:translateY(3px);box-shadow:inset 0 1px 0 #ffffff26,0 0 0 #0009}
+.sw.hot{background:linear-gradient(180deg,#ffb02e,#d98a0f);color:#1a1000}
+.mod.lock{opacity:.6}.mod.lock .nix span{color:#2a1a10;text-shadow:none}
+.ctl{display:flex;flex-direction:column;gap:12px}
+.bigbtn{all:unset;cursor:pointer;align-self:center;width:142px;height:142px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ff9b5a,#ff5a1d 45%,#a32d05);box-shadow:0 0 0 8px #2a2c31,0 0 0 10px #0c0d10,0 8px 0 10px #000,0 0 40px #ff5a1d88;display:grid;place-items:center;text-align:center;color:#1a0700;font:700 16px/1.1 Chakra Petch;letter-spacing:.06em;transition:transform .08s,box-shadow .08s;animation:glow 1.6s ease-in-out infinite}
+.bigbtn:active{transform:translateY(5px) scale(.98);box-shadow:0 0 0 8px #2a2c31,0 0 0 10px #0c0d10,0 2px 0 10px #000,0 0 60px #ff5a1d}
+@keyframes glow{50%{box-shadow:0 0 0 8px #2a2c31,0 0 0 10px #0c0d10,0 8px 0 10px #000,0 0 70px #ff5a1dcc}}
+.row2{display:flex;justify-content:space-between;align-items:center}
+.cht{display:flex;gap:6px}.cht div{flex:1;text-align:center;background:#0b0b0d;border-radius:3px;padding:4px 0;box-shadow:inset 0 2px 5px #000}.cht b{display:block;font:400 22px "Share Tech Mono"}.cht small{font-size:10px;color:var(--mute);letter-spacing:.1em}
+
+.ov{position:fixed;inset:0 0 300px 0;display:none;z-index:5;pointer-events:none}.ov.on{display:block}
+.newc{position:absolute;left:50%;top:70px;transform:translateX(-50%);text-align:center}
+.newc .k{font:700 13px Chakra Petch;letter-spacing:.3em;color:#4da3ff}
+.newc h2{font:700 46px/1 Chakra Petch;color:#fff;letter-spacing:.04em;text-shadow:0 0 30px #4da3ff}
+.lockbox{position:absolute;left:50%;top:50%;width:330px;height:330px;margin:-150px 0 0 -165px;border:2px solid #4da3ff;clip-path:polygon(0 0,22% 0,22% 3px,3px 3px,3px 22%,0 22%,0 78%,3px 78%,3px calc(100% - 3px),22% calc(100% - 3px),22% 100%,78% 100%,78% calc(100% - 3px),calc(100% - 3px) calc(100% - 3px),calc(100% - 3px) 78%,100% 78%,100% 22%,calc(100% - 3px) 22%,calc(100% - 3px) 3px,78% 3px,78% 0,100% 0,100% 100%,0 100%)}
+.tag2{position:absolute;right:120px;top:200px;font:400 14px "Share Tech Mono";color:#5dff8a;line-height:1.7}
+.big8{position:absolute;left:50%;top:60px;transform:translateX(-50%);display:flex;gap:6px;background:#0b0b0d;padding:14px 18px;border-radius:6px;box-shadow:inset 0 3px 10px #000,0 0 0 3px #2a2c31}
+.big8 span{font:400 120px/1 "Share Tech Mono";color:var(--nix);text-shadow:0 0 10px #ff8a3d,0 0 34px #ff5a1d}
+</style></head><body>
+<div class="space"><img src="img/c4.png"><div class="reti"></div>
+ <div class="hudl">ZIEL ERFASST · PLATZ 01<b>LEGENDARY #00509</b>STUFE 4 · 17,5 STAUB/H<br>TRUHEN 06/10 · VOLL IN 4 H</div></div>
+<div class="frame"></div>
+<div class="topbar"><span class="lbl">STAUB</span><b id="st"></b><span class="lbl">SCHLÜSSEL</span><b id="ky"></b><span class="lbl">NÄCHSTES SIGNAL</span><b id="cd"></b>
+ <nav><button class="on">PULT</button><button>LADERAUM</button><button>BRENNKAMMER</button><button>MARKT</button></nav></div>
+<div class="pult"><div class="mods" id="mods"></div>
+ <div class="ctl"><div class="row2"><span style="font-size:11px;letter-spacing:.14em;color:var(--mute)">SIGNAL · 1 WARTET</span><span class="led r"></span></div>
+  <button class="bigbtn">SIGNAL<br>ÖFFNEN</button>
+  <div class="cht" id="ch"></div><button class="sw hot">ALLE TRUHEN ÖFFNEN</button></div></div>
+
+<div class="ov" id="ovDrop"><div class="newc"><div class="k">● NEUER KONTAKT · SIGNAL 17:00</div><h2>RARE #07054</h2></div><div class="lockbox"></div><div class="tag2">ERFASST ✓<br>2,0 STAUB/H<br>STEAM-ITEM ✓<br>+1 SCHLÜSSEL IM SIGNAL</div></div>
+<div class="ov" id="ovTruhe"><div class="big8"><span>+</span><span>1</span><span>0</span><span>1</span></div><div style="position:absolute;left:0;right:0;top:205px;text-align:center;font:700 14px Chakra Petch;letter-spacing:.3em;color:#8a909a">23 TRUHEN ENTLADEN · STAUB 1.385</div></div>
+<script src="data.js"></script><script>
+st.textContent=fmt(S.staub);ky.textContent=S.keys;cd.textContent=S.signal.next;
+mods.innerHTML=S.slots.map((s,i)=>{const d=s.locked?"--":String(s.ch).padStart(2,"0");return `<div class="mod ${i===0?"sel ":""}${s.locked?"lock":""}"><i class="screw a"></i><i class="screw b"></i><div class="t"><span>PLATZ ${String(i+1).padStart(2,"0")}</span><span class="led ${s.locked?"o":s.ch>=10?"r":""}"></span></div><div class="nix"><span>${d[0]}</span><span>${d[1]}</span><span class="off" style="width:auto;font-size:22px;align-self:flex-end">/10</span></div><div class="nm">${s.locked?"GESPERRT<small>1 SCHLÜSSEL</small>":RL[s.rar].toUpperCase()+`<small>LV ${s.lvl} · ${rate(s).toFixed(1).replace(".",",")}/H</small>`}</div><button class="sw ${!s.locked&&s.ch>=10?"hot":""}">${s.locked?"ENTRIEGELN":"ABHOLEN"}</button></div>`}).join("");
+ch.innerHTML=["common","rare","epic","legendary"].map(r=>`<div><b style="color:${RC[r]}">${S.chests[r]}</b><small>${RL[r].slice(0,3).toUpperCase()}</small></div>`).join("");
+</script><script>const ovh=location.hash.slice(1);if(ovh==="drop"&&document.querySelector(".space"))document.querySelector(".space").classList.add("drop"),document.querySelector(".hudl").style.display="none";if(ovh){const e=document.getElementById(ovh==="drop"?"ovDrop":"ovTruhe");if(e)e.classList.add("on")}</script></body></html>

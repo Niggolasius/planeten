@@ -1,0 +1,84 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Knetwerk</title>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+/* B · KNETWERK — Werkbank aus Knete. Harte Versatz-Schatten statt Blur, Sockel, Stapel, alles fühlt sich drückbar an. */
+:root{--bg:#23395b;--bg2:#1b2d49;--cream:#fff3dc;--ink:#1a1423;--tomato:#ff5a3c;--mus:#ffc23a;--teal:#2ec4b6;--sh:#11192b}
+*{box-sizing:border-box;margin:0}
+body{width:1280px;height:800px;overflow:hidden;background:radial-gradient(circle at 30% 20%,#2c4a75,var(--bg) 55%,var(--bg2));color:var(--cream);font:800 15px/1.3 Nunito,sans-serif}
+.top{display:flex;align-items:center;gap:14px;padding:18px 28px}
+.logo{font:400 34px Lilita One;color:var(--mus);text-shadow:0 4px 0 var(--sh);transform:rotate(-3deg)}
+.pill{display:flex;align-items:center;gap:8px;background:var(--cream);color:var(--ink);padding:6px 16px 6px 8px;border-radius:999px;box-shadow:0 4px 0 var(--sh);font-weight:900;font-size:18px}
+.pill i{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:15px}
+.tabs{margin-left:auto;display:flex;gap:8px}
+.tab{all:unset;cursor:pointer;padding:9px 16px;border-radius:12px 12px 12px 4px;background:var(--bg2);box-shadow:0 4px 0 var(--sh);transition:transform .1s}
+.tab.on{background:var(--mus);color:var(--ink);transform:rotate(-2deg)}
+.stage{display:grid;grid-template-columns:1fr 330px;gap:22px;padding:6px 28px 0}
+.bench{background:#2f4c78;border-radius:26px;box-shadow:inset 0 -10px 0 #26406a,0 8px 0 var(--sh);padding:22px 22px 0;height:620px;position:relative}
+.bench h2{font:400 24px Lilita One;color:var(--cream);text-shadow:0 3px 0 var(--sh)}
+.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 18px;margin-top:12px}
+.slot{position:relative;height:270px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+.slot img{width:150px;position:absolute;top:8px;filter:drop-shadow(0 8px 0 #0003);animation:bob 4s ease-in-out infinite}
+.slot:nth-child(2) img{animation-delay:-1s}.slot:nth-child(3) img{animation-delay:-2s}
+@keyframes bob{50%{transform:translateY(-6px) rotate(2deg)}}
+.ped{width:200px;height:58px;border-radius:14px 14px 22px 22px;background:var(--cream);color:var(--ink);box-shadow:inset 0 -8px 0 #e9d5b0,0 6px 0 var(--sh);display:flex;align-items:center;justify-content:space-between;padding:0 14px 6px;position:relative;z-index:2}
+.ped b{font:400 17px Lilita One}.ped small{display:block;font-size:11px;color:#7a6a58}
+.lv{background:var(--teal);color:var(--ink);border-radius:9px;padding:2px 8px;font-size:13px;box-shadow:0 3px 0 #1a7c73}
+.pile{position:absolute;left:4px;bottom:62px;display:flex;flex-direction:column-reverse;z-index:3}
+.pile i{width:30px;height:13px;margin-top:-2px;border-radius:4px;background:var(--rc);box-shadow:inset 0 -3px 0 #0003,0 2px 0 var(--sh)}
+.cnt{position:absolute;right:2px;bottom:66px;z-index:3;background:var(--ink);color:var(--cream);border-radius:10px;padding:3px 9px;font-size:13px}
+.full .cnt{background:var(--tomato);animation:wob .6s ease-in-out infinite alternate}
+@keyframes wob{to{transform:rotate(6deg) scale(1.08)}}
+.slot.lock .ped{background:#4a6491;color:#c9d6ef;box-shadow:inset 0 -8px 0 #3d5580,0 6px 0 var(--sh)}
+.slot.lock .q{position:absolute;top:50px;width:120px;height:120px;border-radius:50%;border:5px dashed #ffffff40;display:grid;place-items:center;font:400 52px Lilita One;color:#ffffff40}
+.btn{all:unset;cursor:pointer;font:400 20px Lilita One;letter-spacing:.02em;border-radius:16px;padding:12px 22px;background:var(--tomato);color:#fff;box-shadow:inset 0 -6px 0 #c7371f,0 6px 0 var(--sh);transition:transform .08s,box-shadow .08s;display:inline-flex;align-items:center;gap:10px}
+.btn:hover{transform:translateY(-2px) rotate(-1deg)}
+.btn:active{transform:translateY(5px);box-shadow:inset 0 -2px 0 #c7371f,0 1px 0 var(--sh)}
+.btn.y{background:var(--mus);color:var(--ink);box-shadow:inset 0 -6px 0 #d69a16,0 6px 0 var(--sh)}
+.btn.s{font-size:15px;padding:8px 14px;border-radius:12px}
+.side{display:flex;flex-direction:column;gap:18px}
+.card{background:var(--cream);color:var(--ink);border-radius:22px;padding:18px;box-shadow:0 8px 0 var(--sh)}
+.card h3{font:400 22px Lilita One}
+.sig{background:var(--mus);position:relative;overflow:hidden}
+.sig .big{font:400 60px/1 Lilita One;margin:4px 0 12px}
+.sig::after{content:"";position:absolute;right:-30px;top:-30px;width:130px;height:130px;border-radius:50%;border:14px solid #0000001a;box-shadow:0 0 0 22px #0000000d}
+.badge{position:absolute;right:16px;top:16px;z-index:2;background:var(--tomato);color:#fff;border-radius:50%;width:34px;height:34px;display:grid;place-items:center;font:400 20px Lilita One;box-shadow:0 3px 0 #0003;animation:wob .5s infinite alternate}
+.chests{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 14px}
+.chest{text-align:center}.chest .bx{height:44px;border-radius:9px 9px 6px 6px;background:var(--rc);box-shadow:inset 0 -6px 0 #0003,inset 0 10px 0 #ffffff30,0 4px 0 #0004;position:relative}
+.chest .bx::after{content:"";position:absolute;left:44%;top:12px;width:12%;height:14px;border-radius:3px;background:#fff8}
+.chest b{font:400 18px Lilita One;display:block;margin-top:6px}.chest small{font-size:11px;color:#7a6a58}
+
+.ov{position:fixed;inset:0;background:#0d1525cc;display:none;place-items:center;z-index:50;overflow:hidden}.ov.on{display:grid}
+.pop{position:relative;text-align:center}
+.pop img{width:330px;animation:boing .7s cubic-bezier(.3,1.7,.5,1) both;filter:drop-shadow(0 14px 0 #0005)}
+@keyframes boing{from{transform:scale(.2) rotate(-30deg)}}
+.ban{display:inline-block;font:400 64px Lilita One;color:#fff;background:#4da3ff;padding:4px 30px 10px;border-radius:20px;box-shadow:inset 0 -8px 0 #2e78c9,0 8px 0 #11192b;transform:rotate(-4deg);margin-top:-30px;position:relative}
+.conf{position:absolute;width:18px;height:18px;border-radius:5px;box-shadow:0 3px 0 #0004}
+.pop .sub2{font:800 18px Nunito;color:#fff3dc;margin:16px 0 18px}
+.keyb{position:absolute;right:-150px;top:30px;background:#2ec4b6;color:#1a1423;border-radius:18px;padding:10px 16px;font:400 22px Lilita One;box-shadow:inset 0 -6px 0 #1a7c73,0 6px 0 #11192b;transform:rotate(8deg);animation:boing .6s .3s both}
+.boxes{display:flex;gap:26px;justify-content:center}
+.ob{width:110px;text-align:center}.ob .lid{height:22px;border-radius:9px 9px 4px 4px;background:var(--rc);box-shadow:inset 0 -4px 0 #0003;transform:translateY(-34px) rotate(-18deg)}
+.ob .bdy{height:60px;border-radius:6px 6px 12px 12px;background:var(--rc);box-shadow:inset 0 -8px 0 #0003,0 6px 0 #11192b;position:relative}
+.ob .plus{position:absolute;left:0;right:0;top:-74px;font:400 30px Lilita One;color:#ffc23a;text-shadow:0 3px 0 #11192b}
+.ob small{display:block;margin-top:12px;font:800 14px Nunito;color:#fff3dc}
+.tot{font:400 92px/1 Lilita One;color:#ffc23a;text-shadow:0 7px 0 #11192b;margin:40px 0 6px}
+</style></head><body>
+<div class="top"><span class="logo">PLANETEN!</span>
+ <span class="pill"><i style="background:var(--mus)">✦</i><span id="st"></span></span><span class="pill"><i style="background:var(--teal)">⚿</i><span id="ky"></span></span>
+ <nav class="tabs"><button class="tab on">Werkbank</button><button class="tab">Sammlung</button><button class="tab">Verbrennen</button><button class="tab">Markt</button></nav></div>
+<div class="stage">
+ <section class="bench"><h2>Deine Förder-Sockel <span style="font:800 14px Nunito;opacity:.7">· 4 von 100</span></h2><div class="slots" id="slots"></div></section>
+ <aside class="side">
+  <div class="card sig"><span class="badge">1</span><h3>Signal da!</h3><div class="big" id="cd"></div><div style="font-size:13px;margin:-6px 0 14px">bis zum nächsten · nur online</div><button class="btn">Aufknacken! <span style="font:800 12px Nunito;opacity:.8">Enter</span></button></div>
+  <div class="card"><h3>Truhen-Stapel</h3><div class="chests" id="ch"></div><button class="btn y" style="width:100%;justify-content:center;box-sizing:border-box">Alle aufmachen</button></div>
+ </aside></div>
+
+<div class="ov" id="ovDrop"><div class="pop"><img src="img/c3.png"><br><span class="ban">RARE!</span><span class="keyb">+1 Schlüssel ⚿</span><div class="sub2">#07054 · 2,0 Staub/h · landet in deinem Steam-Inventar</div>
+<div style="display:flex;gap:14px;justify-content:center"><button class="btn">Auf Sockel stellen</button><button class="btn y">Ins Regal</button><button class="btn y" style="background:#fff3dc;box-shadow:inset 0 -6px 0 #e9d5b0,0 6px 0 #11192b">Verbrennen</button></div></div></div>
+<div class="ov" id="ovTruhe"><div class="pop"><div class="boxes"><div class="ob" style="--rc:#b8c0cc"><div class="lid"></div><div class="bdy"><span class="plus">+31</span></div><small>14 Common</small></div><div class="ob" style="--rc:#4da3ff"><div class="lid"></div><div class="bdy"><span class="plus">+27</span></div><small>6 Rare</small></div><div class="ob" style="--rc:#b05cff"><div class="lid"></div><div class="bdy"><span class="plus">+19</span></div><small>2 Epic</small></div><div class="ob" style="--rc:#ffb02e"><div class="lid"></div><div class="bdy"><span class="plus">+24</span></div><small>1 Legendary</small></div></div>
+<div class="tot">+101 ✦</div><div class="sub2" style="font:800 18px Nunito;color:#fff3dc;margin-bottom:18px">Staub jetzt 1.385</div><button class="btn">Juhu, weiter!</button></div></div>
+<script src="data.js"></script><script>
+st.textContent=fmt(S.staub);ky.textContent=S.keys;cd.textContent=S.signal.next;
+slots.innerHTML=S.slots.map(s=>s.locked?`<div class="slot lock"><div class="q">?</div><div class="ped"><span><b>Leerer Sockel</b><small>1 Schlüssel</small></span><button class="btn s y">Öffnen</button></div></div>`
+:`<div class="slot ${s.ch>=10?"full":""}" style="--rc:${RC[s.rar]}"><img src="${s.img}"><div class="pile">${"<i></i>".repeat(s.ch)}</div><span class="cnt">${s.ch}/10</span><div class="ped"><span><b>${RL[s.rar]}</b><small>#${s.ser} · ${rate(s).toFixed(1).replace(".",",")}/h</small></span><span class="lv">Lv ${s.lvl}</span></div></div>`).join("");
+ch.innerHTML=["common","rare","epic","legendary"].map(r=>`<div class="chest" style="--rc:${RC[r]}"><div class="bx"></div><b>×${S.chests[r]}</b><small>${RL[r]}</small></div>`).join("");
+</script><script>const ovh=location.hash.slice(1);if(ovh){const e=document.getElementById(ovh==="drop"?"ovDrop":"ovTruhe");if(e)e.classList.add("on")}</script></body></html>

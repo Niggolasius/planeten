@@ -1,0 +1,103 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* Konzept 3 – Station: kein Menü, du stehst in deinem Raum. Jedes Objekt ist eine Funktion. */
+*{box-sizing:border-box}html,body{margin:0}
+body{width:1280px;height:800px;overflow:hidden;background:#1b2a2e;font:500 14px/1.3 'Bricolage Grotesque',sans-serif;color:#f3ead8;position:relative}
+svg{position:absolute;inset:0}
+.pl{position:absolute;object-fit:contain}
+.tip{position:absolute;background:#f3ead8;color:#1b2a2e;padding:8px 12px 9px;border-radius:6px;font-weight:600;font-size:14px;box-shadow:0 8px 0 -2px #0003}
+.tip small{display:block;font:400 11.5px 'Space Mono',monospace;color:#5a6a6c;margin-top:2px}
+.tip:after{content:'';position:absolute;left:22px;bottom:-7px;border:7px solid transparent;border-bottom:0;border-top-color:#f3ead8}
+.lbl{position:absolute;font:700 11px 'Space Mono',monospace;letter-spacing:.12em;color:#f3ead8aa;text-transform:uppercase}
+.hud{position:absolute;right:18px;top:16px;display:flex;gap:6px}
+.chip{display:flex;align-items:center;gap:6px;height:30px;padding:0 10px;background:#0f1a1ccc;border:1px solid #f3ead833;border-radius:6px;font:700 12.5px 'Space Mono',monospace}
+.chip i{width:10px;height:10px;border-radius:50%}
+.title{position:absolute;left:22px;top:16px;font:800 22px 'Bricolage Grotesque';letter-spacing:-.01em}
+.title small{display:block;font:400 11.5px 'Space Mono',monospace;color:#f3ead899;letter-spacing:.06em}
+.foot{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);font:400 12px 'Space Mono',monospace;color:#f3ead8aa}
+</style></head><body>
+<svg viewBox="0 0 1280 800" width="1280" height="800">
+ <defs>
+  <radialGradient id="space" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#2b1f5c"/><stop offset="1" stop-color="#07060f"/></radialGradient>
+  <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f4a4f"/><stop offset="1" stop-color="#25393d"/></linearGradient>
+  <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b2d27"/><stop offset="1" stop-color="#2a201c"/></linearGradient>
+  <radialGradient id="lamp" cx="50%" cy="0%" r="80%"><stop offset="0" stop-color="#ffcf80" stop-opacity=".16"/><stop offset="1" stop-color="#ffcf80" stop-opacity="0"/></radialGradient>
+  <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffb347" stop-opacity=".55"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>
+ </defs>
+ <rect width="1280" height="800" fill="url(#wall)"/>
+ <!-- Wandpaneele -->
+ <g stroke="#1f3135" stroke-width="3"><path d="M0 120H1280M0 560H1280"/><path d="M200 120V560M1080 120V560"/></g>
+ <g fill="#1f3135"><circle cx="214" cy="134" r="3"/><circle cx="1066" cy="134" r="3"/><circle cx="214" cy="546" r="3"/><circle cx="1066" cy="546" r="3"/></g>
+ <!-- Fenster -->
+ <rect x="430" y="110" width="420" height="330" rx="40" fill="#162426"/>
+ <rect x="446" y="126" width="388" height="298" rx="28" fill="url(#space)"/>
+ <g fill="#fff"><circle cx="490" cy="170" r="1.2"/><circle cx="560" cy="380" r="1"/><circle cx="800" cy="160" r="1.4"/><circle cx="760" cy="350" r="1"/><circle cx="520" cy="270" r="1"/><circle cx="700" cy="200" r=".9"/><circle cx="805" cy="300" r="1.1"/></g>
+ <path d="M446 300 C540 260 700 340 834 280 V424 H446Z" fill="#ffffff06"/>
+ <g stroke="#162426" stroke-width="10"><path d="M640 126V424"/></g>
+ <rect x="430" y="110" width="420" height="330" rx="40" fill="none" stroke="#5d7b80" stroke-width="6"/>
+ <!-- Boden -->
+ <rect y="560" width="1280" height="240" fill="url(#floor)"/>
+ <g stroke="#00000033" stroke-width="2"><path d="M0 620H1280M0 700H1280"/><path d="M160 560L60 800M420 560L380 800M680 560V800M940 560L980 800M1180 560L1260 800"/></g>
+ <ellipse cx="640" cy="120" rx="520" ry="380" fill="url(#lamp)"/>
+ <!-- Funkgerät links -->
+ <g>
+  <rect x="70" y="330" width="250" height="250" rx="8" fill="#c8b48a"/>
+  <rect x="70" y="330" width="250" height="26" rx="8" fill="#b29d74"/>
+  <rect x="92" y="372" width="130" height="78" rx="6" fill="#0f1a1c"/>
+  <rect x="92" y="372" width="130" height="78" rx="6" fill="url(#glow)"/>
+  <text x="157" y="410" text-anchor="middle" font-family="Space Mono" font-weight="700" font-size="30" fill="#ffb347">2</text>
+  <text x="157" y="434" text-anchor="middle" font-family="Space Mono" font-size="10" fill="#ffb347" letter-spacing="2">SIGNALE</text>
+  <circle cx="268" cy="390" r="26" fill="#2b2620"/><circle cx="268" cy="390" r="20" fill="#3b342b"/><path d="M268 390L282 378" stroke="#ffcf80" stroke-width="4" stroke-linecap="round"/>
+  <g fill="#2b2620"><rect x="98" y="470" width="30" height="16" rx="3"/><rect x="138" y="470" width="30" height="16" rx="3"/><rect x="178" y="470" width="30" height="16" rx="3" fill="#d9532b"/></g>
+  <g stroke="#8a7a58" stroke-width="3"><path d="M100 512H290M100 528H290M100 544H290"/></g>
+  <path d="M280 330 L300 190" stroke="#8a7a58" stroke-width="5" stroke-linecap="round"/><circle cx="301" cy="186" r="7" fill="#ffb347"/>
+  <circle cx="301" cy="186" r="22" fill="none" stroke="#ffb347" stroke-opacity=".5" stroke-width="2"/><circle cx="301" cy="186" r="38" fill="none" stroke="#ffb347" stroke-opacity=".25" stroke-width="2"/>
+  <rect x="86" y="580" width="20" height="40" fill="#8a7a58"/><rect x="284" y="580" width="20" height="40" fill="#8a7a58"/>
+ </g>
+ <!-- Werkbank Mitte -->
+ <g>
+  <rect x="440" y="500" width="400" height="26" rx="4" fill="#9a6a45"/>
+  <rect x="440" y="526" width="400" height="10" fill="#6e4a30"/>
+  <rect x="460" y="536" width="18" height="110" fill="#6e4a30"/><rect x="802" y="536" width="18" height="110" fill="#6e4a30"/>
+  <rect x="478" y="600" width="324" height="12" fill="#5a3d28"/>
+  <!-- Schraubstock + Key -->
+  <rect x="490" y="470" width="70" height="30" rx="3" fill="#5d7b80"/><rect x="500" y="450" width="50" height="22" rx="3" fill="#7d9ba0"/>
+  <g fill="#ffd36b" transform="translate(600 470)"><circle cx="14" cy="14" r="12" fill="none" stroke="#ffd36b" stroke-width="7"/><rect x="24" y="10" width="44" height="8"/><rect x="54" y="18" width="8" height="10"/><rect x="42" y="18" width="7" height="8"/></g>
+  <g fill="#ffb02e"><path d="M700 480l10-18 8 10 6-16 10 24z"/><path d="M745 488l8-14 6 8 4-10 8 16z" opacity=".8"/></g>
+  <text x="640" y="660" text-anchor="middle" font-family="Space Mono" font-size="12" fill="#f3ead8aa" letter-spacing="2">5 / 8 FRAGMENTE</text>
+ </g>
+ <!-- Regal rechts -->
+ <g>
+  <rect x="930" y="200" width="290" height="380" fill="#3a2a22"/>
+  <rect x="940" y="210" width="270" height="360" fill="#2a1f19"/>
+  <g fill="#7a5638"><rect x="930" y="320" width="290" height="10"/><rect x="930" y="440" width="290" height="10"/><rect x="930" y="560" width="290" height="10"/></g>
+  <rect x="930" y="200" width="290" height="10" fill="#7a5638"/>
+ </g>
+ <!-- Hangar-Tür ganz rechts unten angedeutet: Bodenluke -->
+ <g><ellipse cx="1090" cy="730" rx="130" ry="34" fill="#1a1412"/><ellipse cx="1090" cy="726" rx="118" ry="28" fill="#2c3f43"/><path d="M972 726h236" stroke="#ffcf4a" stroke-width="3" stroke-dasharray="14 10"/></g>
+ <g transform="translate(336 430)"><rect x="0" y="0" width="92" height="150" rx="6" fill="#3d3f44"/><rect x="10" y="12" width="72" height="8" rx="2" fill="#2a2c30"/><rect x="12" y="40" width="68" height="60" rx="30" fill="#1a1412"/><rect x="18" y="46" width="56" height="48" rx="24" fill="#ff7a2e"/><rect x="18" y="46" width="56" height="48" rx="24" fill="url(#glow)"/><path d="M30 92c4-16 10-10 12-24 6 10 10 4 12-6 6 12 10 18 4 30z" fill="#ffd36b"/><rect x="8" y="112" width="76" height="6" rx="2" fill="#2a2c30"/><rect x="16" y="150" width="12" height="20" fill="#2a2c30"/><rect x="64" y="150" width="12" height="20" fill="#2a2c30"/></g>
+ <!-- Pflanze -->
+ <g transform="translate(856 450)"><rect x="0" y="60" width="44" height="50" rx="4" fill="#c8623a"/><path d="M22 60C10 30 -10 30 -6 10 10 14 18 30 22 60ZM22 60C30 20 50 10 56 0 58 26 40 40 22 60ZM22 60C20 30 26 12 24 -10 34 10 32 40 22 60Z" fill="#5f9a6a"/></g>
+</svg>
+<!-- echte Planeten im Fenster und im Regal -->
+<img class="pl" src="img/hi/c2.png" style="left:560px;top:180px;width:190px;height:190px">
+<img class="pl" src="img/hi/c6.png" style="left:948px;top:212px;width:108px;height:108px">
+<img class="pl" src="img/hi/c0.png" style="left:1060px;top:216px;width:104px;height:104px">
+<img class="pl" src="img/hi/c5.png" style="left:948px;top:336px;width:100px;height:100px">
+<img class="pl" src="img/hi/c8.png" style="left:1050px;top:340px;width:92px;height:92px">
+<img class="pl" src="img/hi/c4.png" style="left:1140px;top:346px;width:78px;height:78px">
+<img class="pl" src="img/hi/c1.png" style="left:952px;top:464px;width:88px;height:88px">
+<img class="pl" src="img/hi/c3.png" style="left:1040px;top:462px;width:90px;height:90px">
+<img class="pl" src="img/hi/c7.png" style="left:1128px;top:464px;width:88px;height:88px">
+<img class="pl" src="img/ufo.png" style="left:1025px;top:672px;width:130px;height:90px;opacity:.95">
+<div class="title">Andockring 3<small>DEINE STATION · KLICK AUF EIN OBJEKT</small></div>
+<div class="hud"><span class="chip"><i style="background:#c9b8ff"></i>2.100</span><span class="chip"><i style="background:#ffe08a"></i>3 Keys</span><span class="chip"><i style="background:#b8c4d6"></i>224</span><span class="chip"><i style="background:#ffcf4a"></i>204</span><span class="chip"><i style="background:#e4e8f0"></i>200</span><span class="chip"><i style="background:#7fe3ff"></i>200</span><span class="chip"><i style="background:#7dff7a"></i>12</span></div>
+<div class="tip" style="left:130px;top:262px">Funkgerät · 2 Signale<small>klicken zum Aufdecken · nächstes in 2:41:09</small></div>
+<div class="tip" style="left:560px;top:404px">Werkbank · Key schmieden<small>noch 3 Fragmente</small></div>
+<div class="lbl" style="left:938px;top:180px">Regal · 9 Planeten</div>
+<div class="lbl" style="left:500px;top:90px">Fenster · Mining &amp; Suche läuft draußen</div>
+<div class="lbl" style="left:330px;top:612px">Ofen · Verbrennen</div><div class="lbl" style="left:990px;top:772px">Luke · Werft &amp; Galaxie</div>
+
+<div class="foot">Planet aus dem Regal ziehen → ans Fenster = Mining oder Suche · in den Ofen = Verbrennen</div>
+</body></html>

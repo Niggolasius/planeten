@@ -1,0 +1,88 @@
+/*
+ * Alpha – Spielregeln und Zahlen (Economy v3 „extrem simpel“, Nicolas 05.12.2026 17:45/18:01). Alles hier ist ein Regler.
+ * Quelle: Projekt-Memory economy-v3. Drop-Chancen und Traits NICHT ohne Nicolas ändern.
+ * "OFFEN" = Startwert von mir, ohne ausdrückliches Okay von Nicolas, frei änderbar.
+ */
+const RULES = {
+  // Drop-Chancen (Nicolas 01.12.2026) – unverändert
+  ODDS: { mythic: 0.002, legendary: 0.018, epic: 0.08, rare: 0.25, common: 0.65 },
+  BONUS: { sun: 1 / 1e6, blackhole: 1 / 4e6 },
+  DROP_MIN: 60,                  // ENTSCHIEDEN: jede Stunde 1 Signal-Karte, nur online
+
+  // ---------- Mining: Truhen ----------
+  // Jede volle Mining-Stunde legt der Platz 1 Truhe in der Seltenheit des Planeten ab. Truhen stapeln im Inventar, dort öffnen.
+  DUST_H: { common: 1, rare: 2, epic: 4, legendary: 10, mythic: 25 },   // Common 1 = Nicolas, Rest mein Vorschlag (05.12.)
+  CHEST_ROLL: [0.75, 1.25],      // OFFEN: Staub je Truhe = DUST_H × Wurf (gerundet, mind. 1)
+  CHEST_CAP: 10,                 // ENTSCHIEDEN: max 10 Truhen pro Platz, dann Pause bis Abholen
+
+  // ---------- Plätze ----------
+  START_SLOTS: 1,                // 06.12. Nicolas: Platz 2 + 3 schaltet das Tutorial mit 2 gebundenen Schlüsseln frei (Drop + Übungs-Burn)
+  SLOT_CAP: 100,                 // ENTSCHIEDEN: max 100 Plätze pro Account
+  slotKeys: () => 1,             // ENTSCHIEDEN: jeder weitere Platz = 1 Schlüssel
+  SLOT_LVL_MAX: 10,              // ENTSCHIEDEN: Platz-Level bis 10
+  SLOT_LVL_COST: [40, 100, 200, 400, 700, 1100, 1700, 2500, 3500], // OFFEN: Staub für Lvl 2..10 (Lvl 2 = 40 fürs Tutorial)
+  SLOT_LVL_STEP: 0.1,            // alt, nur noch Anzeige-Rest
+  SLOT_LVL_MIN: [60, 55, 50, 46, 43, 40, 37, 35, 32, 30], // Nicolas 06.12.: ganze Minuten je Truhe, Lvl 10 = genau 2 Truhen/h (Zwischenwerte von mir, OFFEN)
+
+  // ---------- Schlüssel ----------
+  KEY_SIG: 10,                   // ENTSCHIEDEN Startwert: 10 % je eingelöster Signal-Karte (vor Topf-Faktor)
+  KEY_BURN: { common: 2, rare: 5, epic: 12, legendary: 35, mythic: 100 },  // OFFEN: % je verbranntem Planeten (vor Topf-Faktor)
+  // Schlüssel-Umlauf-Topf (Prinzip Nicolas, Zahlen OFFEN, Simulation folgt): Faktor = (Ziel / Umlauf)², begrenzt
+  POT: { perPlayer: 2, min: 0.1, max: 1.5 },
+
+  // ---------- Verbrennen ----------
+  BURN_STAUB: { common: 5, rare: 15, epic: 50, legendary: 200, mythic: 1000 }, // OFFEN
+  START_BURN_STAUB: 2,           // 06.12. Nicolas: erster Planet verbrennbar, wenig Staub, keine Schlüssel-Chance (Wert 2 von mir, OFFEN)
+  TUT_BURN_STAUB: 40,            // Übungs-Planet gibt genau ein Platz-Level 2
+
+  // ---------- Steam-Markt (simuliert, Preise = Vermutung) ----------
+  STEAM_FEE: 0.15,
+  STEAM_PRICE: { planet: { common: 0.08, rare: 0.25, epic: 1.2, legendary: 9.5, mythic: 60, sun: 2500, blackhole: 8000 }, key: 0.95 },
+  WALLET_START: 25,
+  // Saugstrahl in der Galaxie (Idee Nicolas 05.12.): jeder fremde Planet 1x pro Spieler. PLATZHALTER, Loot wird noch festgelegt.
+  SUCK: { staub: { common: 3, rare: 6, epic: 12, legendary: 25, mythic: 50 } },
+  GALAXY_START: 2400
+};
+
+const RAR = ['common', 'rare', 'epic', 'legendary', 'mythic'];
+const RAR_LABEL = { common: 'Common', rare: 'Rare', epic: 'Epic', legendary: 'Legendary', mythic: 'Mythic', sun: 'Sonne', blackhole: 'Schwarzes Loch' };
+const RAR_COLOR = { common: '#b8c0cc', rare: '#4da3ff', epic: '#b05cff', legendary: '#ffb02e', mythic: '#ff3d6e', sun: '#ffd23f', blackhole: '#b06bff' };
+const CHESTS = RAR.map((r) => 'ch_' + r);
+const GOODS = {
+  staub: { label: 'Sternenstaub', short: 'Staub', color: '#c9b8ff', icon: 'staub' },
+  key: { label: 'Schlüssel', short: 'Schlüssel', color: '#ff5a5a', icon: 'key', steam: true },
+  sig: { label: 'Signal-Karte', short: 'Signale', color: '#f0a020', icon: 'sigcard' },
+  am: { label: 'Antimatter', short: 'Antimatter', color: '#ff6ad5', icon: 'am' } // Nicolas 06.12.: genau 1 pro Planeten-Drop, egal welche Seltenheit; Verwendung kommt später
+};
+RAR.forEach((r) => { GOODS['ch_' + r] = { label: RAR_LABEL[r] + '-Truhe', short: RAR_LABEL[r], color: RAR_COLOR[r], icon: 'chest', chest: r }; });
+const EXPLODE_STYLES = ['supernova', 'asche', 'kristall', 'feuerwerk', 'schwarzloch', 'kette'];
+
+function mulberry(a) { a = a >>> 0; return function () { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const irange = (a, b, r) => a + Math.floor(r() * (b - a + 1));
+const lerp = (ab, q) => ab[0] + (ab[1] - ab[0]) * q;
+
+function rollRarity(r) { let x = r(); for (const k of Object.keys(RULES.ODDS)) if ((x -= RULES.ODDS[k]) < 0) return k; return 'common'; }
+function rollBonus(r) { for (const k of Object.keys(RULES.BONUS)) if (r() < RULES.BONUS[k]) return k; return null; }
+// Truhen-Tempo eines Platzes (Truhen pro Stunde)
+const slotMin = (lvl) => RULES.SLOT_LVL_MIN[Math.min(RULES.SLOT_LVL_MAX, Math.max(1, lvl || 1)) - 1];
+const slotRate = (lvl) => 60 / slotMin(lvl);
+// Werte eines Planeten: hängen nur von der Seltenheit (und dem Platz-Level) ab
+function pstats(it, lvl) {
+  if (!it || !RAR.includes(it.rarity)) return null;
+  const rate = slotRate(lvl), dust = RULES.DUST_H[it.rarity];
+  return { dust, rate, dustH: dust * rate, chestMin: 60 / rate };
+}
+
+// Planeten-Seeds über 32 Bit (Nicolas 05.12. 21:57 abgesegnet). Baukasten B2 rechnet mit 32-Bit-Seeds (≈4,3 Mrd. Planeten).
+// Ab Seed 2^32 gilt kv 'B3': Parameter (Form, Farben, Traits) aus dem unteren Teil, Oberflächen-/Mond-/Rausch-Seeds aus beiden Teilen.
+// (lo, hi) -> (lo, lo ^ hi*φ) ist umkehrbar, also bleibt jeder Planet eindeutig. Seeds < 2^32 sind unverändert (B2).
+const SEED32 = 4294967296;
+const kvOf = (seed) => seed >= SEED32 ? 'B3' : 'B2';
+function wrapB3(fn) {
+  return function (seed, rarity, opts) {
+    if (!(seed >= SEED32)) return fn(seed, rarity, opts);
+    const lo = seed % SEED32, hi = Math.floor(seed / SEED32), j = fn(lo, rarity, opts);
+    if (j && typeof j === 'object') { j.seed = (lo ^ Math.imul(hi, 0x9E3779B1)) | 0; j.kv = 'B3'; if (typeof j.name === 'string') j.name = j.name.replace(/\S+$/, seed.toString(36).toUpperCase()); }
+    return j;
+  };
+}

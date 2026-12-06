@@ -1,0 +1,79 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Konzept 1 – Brücke: das Spiel ist der Bildschirm, Bedienung nur am Rand, Tasten statt Menüs */
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{width:1280px;height:800px;overflow:hidden;background:#020308;color:#dfe6f2;font:500 15px/1.3 'Saira Condensed',sans-serif;position:relative}
+.sky{position:absolute;inset:0;background:
+ radial-gradient(1px 1px at 8% 12%,#fff8,transparent),radial-gradient(1px 1px at 22% 68%,#fff6,transparent),radial-gradient(1.5px 1.5px at 35% 30%,#fff9,transparent),radial-gradient(1px 1px at 48% 88%,#fff5,transparent),radial-gradient(1px 1px at 62% 8%,#fff7,transparent),radial-gradient(1px 1px at 78% 40%,#fff5,transparent),radial-gradient(1.5px 1.5px at 91% 75%,#fff8,transparent),radial-gradient(1px 1px at 15% 45%,#fff4,transparent),radial-gradient(1px 1px at 70% 62%,#fff4,transparent),
+ radial-gradient(60% 70% at 55% 48%,#1a1440 0%,transparent 70%),#020308}
+.planet{position:absolute;left:390px;top:120px;width:500px;height:500px;object-fit:contain;filter:drop-shadow(0 30px 60px #000)}
+.mono{font-family:'JetBrains Mono',monospace}
+.res{position:absolute;left:28px;top:26px;display:grid;grid-template-columns:auto auto;gap:5px 14px;font-size:13px}
+.res b{font:600 13px 'JetBrains Mono',monospace;text-align:right;color:#fff}.res span{color:#7f8aa6;text-transform:uppercase;letter-spacing:.12em;font-size:11.5px;padding-top:1px}
+.res .h{grid-column:1/-1;color:#fff;font:700 20px 'Saira Condensed';letter-spacing:.24em;margin-bottom:8px}
+.sig{position:absolute;left:50%;top:26px;transform:translateX(-50%);width:420px;text-align:center}
+.sig .l{display:flex;justify-content:space-between;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#7f8aa6}
+.sig .bar{height:2px;background:#ffffff1a;margin-top:6px}.sig .bar i{display:block;height:100%;width:11%;background:#ffcf4a}
+.sig .t{font:600 13px 'JetBrains Mono';color:#fff}
+.post{position:absolute;left:28px;bottom:150px;display:flex;align-items:center;gap:14px}
+.post .n{font:700 64px/0.9 'Saira Condensed';color:#ffcf4a}
+.post .x{font-size:14px;color:#cbd3e4;letter-spacing:.06em;text-transform:uppercase;line-height:1.5}
+kbd{display:inline-grid;place-items:center;min-width:24px;height:22px;padding:0 6px;border:1px solid #ffffff55;border-bottom-width:2px;border-radius:3px;font:600 11.5px 'JetBrains Mono';color:#fff;background:#ffffff0d;margin-right:6px}
+kbd.y{border-color:#ffcf4a;color:#ffcf4a}
+.side{position:absolute;right:28px;top:110px;width:300px}
+.side .rar{display:inline-block;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:#ff5c8a;border-left:3px solid #ff5c8a;padding-left:8px}
+.side h1{margin:6px 0 2px;font:700 44px/1 'Saira Condensed';letter-spacing:.02em}
+.side .ser{color:#7f8aa6;font:400 12px 'JetBrains Mono'}
+.stats{margin:22px 0;border-top:1px solid #ffffff1f}
+.stats div{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #ffffff14;font-size:15px}
+.stats div span{color:#8b96b3}.stats div b{font:600 14px 'JetBrains Mono';color:#fff}
+.charges{display:flex;gap:3px}.charges i{width:16px;height:8px;background:#ff5c8a}.charges i.o{background:#ffffff22}
+.acts{display:flex;flex-direction:column;gap:2px}
+.act{display:flex;align-items:center;padding:9px 10px;font-size:17px;letter-spacing:.04em;border-left:2px solid transparent;color:#cbd3e4}
+.act.on{background:linear-gradient(90deg,#ffcf4a22,transparent);border-left-color:#ffcf4a;color:#fff}
+.act small{margin-left:auto;color:#6d7794;font-size:12px;letter-spacing:.1em;text-transform:uppercase}
+.act.burn{color:#ff7a6b}
+.bar9{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);display:flex;gap:8px}
+.slot{position:relative;width:86px;height:86px;border:1px solid #ffffff26;border-radius:4px;background:#ffffff08;display:grid;place-items:center}
+.slot img{width:74px;height:74px;object-fit:contain}
+.slot .k{position:absolute;left:5px;top:3px;font:600 11px 'JetBrains Mono';color:#7f8aa6}
+.slot .d{position:absolute;left:6px;right:6px;bottom:5px;height:3px}
+.slot.sel{border-color:#ffcf4a;background:#ffcf4a14;box-shadow:0 0 0 1px #ffcf4a,0 -8px 24px -10px #ffcf4a}
+.slot.sel .k{color:#ffcf4a}
+.tag{position:absolute;right:4px;top:3px;font:600 9.5px 'JetBrains Mono';letter-spacing:.06em;color:#8fe3b0}
+.hint{position:absolute;right:28px;bottom:130px;font-size:12px;color:#6d7794;letter-spacing:.1em;text-transform:uppercase;text-align:right;line-height:2}
+.ring{position:absolute;left:340px;top:70px;width:600px;height:600px;border-radius:50%;border:1px dashed #ffffff14}
+.callout{position:absolute;left:200px;top:470px;font-size:12px;letter-spacing:.14em;color:#8fe3b0;text-transform:uppercase}
+.callout:before{content:'';position:absolute;right:-70px;top:8px;width:52px;height:1px;background:#8fe3b0}
+</style></head><body>
+<div class="sky"></div><div class="ring"></div>
+<img class="planet" src="img/hi/c2.png">
+<div class="callout">Ring · Streifen · Kristalle</div>
+<div class="res"><div class="h">PLANETEN</div><span>Sternenstaub</span><b>2.100</b><span>Keys</span><b>3</b><span>Fragmente</span><b>5 / 8</b><span>Titan</span><b>224</b><span>Gold</span><b>204</b><span>Platin</span><b>200</b><span>Diamant</span><b>200</b><span>Uran</span><b>12</b></div>
+<div class="sig"><div class="l"><span>Nächstes Signal</span><span class="t">2:41:09</span></div><div class="bar"><i></i></div></div>
+<div class="post"><div class="n">2</div><div class="x">Signale empfangen<br><kbd class="y">Leertaste</kbd>aufdecken</div></div>
+<div class="side">
+ <span class="rar">Mythic</span><h1>Mythic #00058</h1><div class="ser">Seed 1052907 · 1 von 31 im Umlauf</div>
+ <div class="stats"><div><span>Mining</span><b>8 Uran / h</b></div><div><span>Ladungen</span><b class="charges"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="o"></i></b></div><div><span>Steam-Wert</span><b>≈ 412 €</b></div></div>
+ <div class="acts">
+  <div class="act on"><kbd>M</kbd>In Mining-Platz<small>Platz 2 frei</small></div>
+  <div class="act"><kbd>S</kbd>Schatzsuche<small>8 Titan + 3 Gold</small></div>
+  <div class="act"><kbd>F</kbd>Hinfliegen<small>Galaxie</small></div>
+  <div class="act"><kbd>V</kbd>Auf Steam verkaufen</div>
+  <div class="act burn"><kbd>B</kbd>Verbrennen<small>+6.000 Staub</small></div>
+ </div>
+</div>
+<div class="bar9">
+ <div class="slot"><span class="k">1</span><img src="img/hi/c7.png"><span class="tag">MIN</span></div>
+ <div class="slot"><span class="k">2</span><img src="img/hi/c4.png"><span class="tag">MIN</span></div>
+ <div class="slot"><span class="k">3</span><img src="img/hi/c0.png"><span class="tag" style="color:#7fc8ff">34m</span></div>
+ <div class="slot"><span class="k">4</span><img src="img/hi/c6.png"></div>
+ <div class="slot sel"><span class="k">5</span><img src="img/hi/c2.png"></div>
+ <div class="slot"><span class="k">6</span><img src="img/hi/c5.png"></div>
+ <div class="slot"><span class="k">7</span><img src="img/hi/c8.png"></div>
+ <div class="slot"><span class="k">8</span><img src="img/hi/c1.png"></div>
+ <div class="slot"><span class="k">9</span><img src="img/hi/c3.png"></div>
+</div>
+<div class="hint"><kbd>1</kbd>–<kbd>9</kbd> Planet wählen<br><kbd>Tab</kbd> Alle Planeten · <kbd>G</kbd> Galaxie · <kbd>Esc</kbd> Menü</div>
+</body></html>

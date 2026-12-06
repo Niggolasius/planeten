@@ -1,0 +1,64 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Zeitband</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* E · ZEITBAND — das Spiel ist Zeit. Jede Zeile ist ein Platz, jede Spalte eine Stunde. Links liegt, was schon gefördert ist; rechts, was kommt. Eine Jetzt-Linie. */
+:root{--bg:#0e0f12;--bg2:#15171c;--ink:#f1efe9;--mute:#7d8089;--line:#24272e;--act:#c6f432;--onact:#141a00}
+*{box-sizing:border-box;margin:0}
+body{width:1280px;height:800px;overflow:hidden;background:var(--bg);color:var(--ink);font:500 14px/1.35 "Instrument Sans",sans-serif}
+.mono{font:400 12px "JetBrains Mono",monospace}
+.top{display:flex;align-items:center;gap:32px;padding:18px 28px;border-bottom:1px solid var(--line)}
+.top h1{font:700 20px "Instrument Sans";letter-spacing:-.01em}
+.top .v b{font:600 22px "Instrument Sans";margin-left:8px}.top .v{color:var(--mute)}
+.top nav{margin-left:auto;display:flex;gap:18px;color:var(--mute)}.top nav .on{color:var(--ink)}
+.band{position:relative;margin:0 28px;height:560px}
+.hours{display:grid;grid-template-columns:230px repeat(16,1fr);height:34px;align-items:end;border-bottom:1px solid var(--line);color:var(--mute)}
+.hours span{text-align:left;padding-left:4px}
+.lane{display:grid;grid-template-columns:230px repeat(16,1fr);height:78px;border-bottom:1px solid var(--line);align-items:center;position:relative}
+.lane .who{display:flex;align-items:center;gap:12px}.lane .who img{width:52px}
+.lane .who b{display:block;font-size:15px}.lane .who small{color:var(--mute)}
+.cell{height:100%;border-left:1px solid #ffffff08;display:flex;align-items:center;justify-content:center}
+.ch{width:22px;height:22px;border-radius:3px;background:var(--rc);box-shadow:inset 0 -4px 0 #0004;transition:transform .15s}
+.ch:hover{transform:translateY(-3px)}
+.fut .ch{background:none;border:1.5px dashed #ffffff30;box-shadow:none}
+.stop{font-size:11px;color:#ff6b5a;white-space:nowrap}
+.sig .ch{border-radius:50%;width:14px;height:14px;background:var(--ink)}
+.sig .fut .ch{background:none;border:1.5px solid #ffffff40}
+.now{position:absolute;top:0;bottom:-20px;width:2px;background:var(--act);box-shadow:0 0 14px var(--act);pointer-events:none}
+.now span{position:absolute;bottom:-4px;left:6px;color:var(--act);white-space:nowrap}
+.lock .who{color:var(--mute)}
+.bar{position:absolute;left:0;right:0;bottom:0;height:120px;border-top:1px solid var(--line);background:var(--bg2);display:grid;grid-template-columns:1.2fr 1fr auto;gap:28px;align-items:center;padding:0 28px}
+.chests{display:flex;gap:22px}.chests div{display:flex;align-items:center;gap:10px}.chests i{width:26px;height:26px;border-radius:4px;background:var(--rc);box-shadow:inset 0 -4px 0 #0004}.chests b{font:600 24px "Instrument Sans"}
+.btn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:10px;height:46px;padding:0 20px;border-radius:4px;font:600 15px "Instrument Sans";transition:transform .15s cubic-bezier(.2,.9,.3,1.4),filter .1s}
+.btn.act{background:var(--act);color:var(--onact)}.btn.act:hover{transform:translateY(-2px)}.btn.act:active{transform:scale(.96)}
+.btn.gh{border:1px solid var(--line);color:var(--ink)}.btn.gh:hover{border-color:var(--mute)}
+.btn kbd{font:500 11px "JetBrains Mono";opacity:.6}
+
+.ov{position:fixed;inset:0;display:none;z-index:50}.ov.on{display:block}
+.card2{position:absolute;left:50%;top:120px;transform:translateX(-50%);width:620px;background:var(--bg2);border:1px solid var(--line);box-shadow:0 30px 80px #000c;padding:26px 28px;display:grid;grid-template-columns:220px 1fr;gap:24px;align-items:center;animation:cin .35s cubic-bezier(.2,.9,.3,1)}
+@keyframes cin{from{opacity:0;transform:translate(-50%,16px)}}
+.card2 img{width:220px}.card2 h2{font:700 34px/1.05 "Instrument Sans";letter-spacing:-.02em}
+.dim{position:fixed;inset:0;background:#0e0f12c0}
+.flow{position:absolute;left:258px;right:28px;top:96px;height:330px}
+.sumbox{position:absolute;left:50%;top:220px;transform:translateX(-50%);text-align:center}
+.sumbox b{font:700 110px/1 "Instrument Sans";letter-spacing:-.04em;color:var(--act);text-shadow:0 0 40px #c6f43266}
+</style></head><body>
+<div class="top"><h1>Planeten</h1><span class="v">Staub<b id="st"></b></span><span class="v">Schlüssel<b id="ky"></b></span><span class="v">Förderung<b id="tot"></b> /h</span>
+<nav><span class="on">Zeitband</span><span>Inventar</span><span>Verbrennen</span><span>Steam-Markt</span></nav></div>
+<div class="band"><div class="hours mono" id="hrs"></div><div id="lanes"></div><div class="now mono" id="now"><span>JETZT · nächstes Signal in <b id="cd"></b></span></div></div>
+<div class="bar"><div><div class="mono" style="color:var(--mute);margin-bottom:8px">TRUHEN IM INVENTAR · STAPELN</div><div class="chests" id="chs"></div></div>
+ <div class="mono" style="color:var(--mute);line-height:1.6">Links der Linie ist gefördert und wartet aufs Abholen.<br>Rechts ist Vorschau. Bei 10 Truhen steht ein Platz still.</div>
+ <div style="display:flex;gap:10px"><button class="btn gh">Alles abholen <kbd>E</kbd></button><button class="btn act">Signal öffnen <kbd>⏎</kbd></button></div></div>
+
+<div class="ov" id="ovDrop"><div class="dim"></div><div class="card2"><img src="img/c3.png"><div><div class="mono" style="color:var(--mute)">SIGNAL 17:00 · NEUER PLANET</div><h2>Rare #07054</h2><p style="color:var(--mute);margin:6px 0 12px">Bekommt eine eigene Zeile. Ab der nächsten vollen Stunde eine Rare-Truhe pro Stunde.</p><div class="mono" style="color:var(--act);margin-bottom:16px">+1 SCHLÜSSEL IM SIGNAL</div><div style="display:flex;gap:8px"><button class="btn act">Zeile anlegen ⏎</button><button class="btn gh">Inventar</button><button class="btn gh">Verbrennen</button></div></div></div></div>
+<div class="ov" id="ovTruhe"><div class="dim"></div><div class="sumbox"><div class="mono" style="color:var(--mute)">23 TRUHEN AUS 4 ZEILEN · ALLE GEÖFFNET</div><b>+101</b><div style="font-size:18px;margin-top:6px">Staub · neuer Stand 1.385</div><button class="btn act" style="margin-top:22px">Weiter ⏎</button></div></div>
+<script src="data.js"></script><script>
+st.textContent=fmt(S.staub);ky.textContent=S.keys;cd.textContent=S.signal.next;tot.textContent=S.slots.filter(s=>!s.locked).reduce((a,s)=>a+rate(s),0).toFixed(1).replace(".",",");
+const P=10,F=6,H=16;hrs.innerHTML="<span></span>"+Array.from({length:H},(_,i)=>{const h=(17-P+i+24)%24;return`<span>${String(h).padStart(2,"0")}:00</span>`}).join("");
+const cells=(fn)=>Array.from({length:H},(_,i)=>`<div class="cell ${i>=P?"fut":""}">${fn(i)}</div>`).join("");
+let html=`<div class="lane sig"><div class="who"><span style="width:52px;text-align:center;font-size:22px">◉</span><span><b>Signale</b><small>1 pro Stunde online</small></span></div>${cells(i=>i===P-1||i>=P?'<i class="ch"></i>':"")}</div>`;
+html+=S.slots.map(s=>s.locked?`<div class="lane lock"><div class="who"><span style="width:52px;height:52px;border:1.5px dashed var(--line);border-radius:50%"></span><span><b>Platz frei</b><small>1 Schlüssel</small></span></div><div style="grid-column:2/-1;display:flex;justify-content:flex-start;padding-left:8px"><button class="btn gh" style="height:34px">Aufschließen</button></div></div>`
+:`<div class="lane" style="--rc:${RC[s.rar]}"><div class="who"><img src="${s.img}"><span><b>${RL[s.rar]} #${s.ser}</b><small>Lv ${s.lvl} · ${rate(s).toFixed(1).replace(".",",")}/h</small></span></div>${cells(i=>{if(i<P)return i>=P-s.ch?'<i class="ch"></i>':"";const k=i-P;return s.ch+k+1<=10?'<i class="ch"></i>':(s.ch+k===10?'<span class="stop mono">VOLL</span>':"")})}</div>`).join("");
+lanes.innerHTML=html;
+requestAnimationFrame(()=>{const b=document.querySelector(".band").getBoundingClientRect(),c=document.querySelectorAll(".hours span")[P+1].getBoundingClientRect();now.style.left=(c.left-b.left-2)+"px"});
+chs.innerHTML=["common","rare","epic","legendary"].map(r=>`<div style="--rc:${RC[r]}"><i></i><span><b>${S.chests[r]}</b> <span class="mono" style="color:var(--mute)">${RL[r]}</span></span></div>`).join("");
+</script><script>const ovh=location.hash.slice(1);if(ovh){const e=document.getElementById(ovh==="drop"?"ovDrop":"ovTruhe");if(e)e.classList.add("on")}</script></body></html>

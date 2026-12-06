@@ -1,0 +1,237 @@
+<!doctype html><html><head><meta charset=utf8></head><body style="margin:0;background:#05060d">
+<canvas id=out></canvas>
+<script src="three.min.js"></script>
+<script src="planetkit.js"></script>
+<script src="explode.js"></script>
+<script>
+// Vorschaubilder Galaxie-Karte, 3 Zoomstufen. Alle Daten aus EINER Platzierungsregel (galaxyPos), deterministisch.
+const W = 1400, H = 820, S = 2;
+const RC = { common: '#9aa3b5', rare: '#4fa3ff', epic: '#b45cff', legendary: '#ffb02e', mythic: '#ff4fa0' };
+const RL = { common: 'Common', rare: 'Rare', epic: 'Epic', legendary: 'Legendary', mythic: 'Mythic' };
+const RES = { common: 'Titan', rare: 'Gold', epic: 'Platin', legendary: 'Diamant', mythic: 'Uran' };
+function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const gauss = (r) => { let u = 0, v = 0; while (!u) u = r(); v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(6.2832 * v); };
+const de = (n) => n.toLocaleString('de-DE');
+
+// ---------- Platzierung: n-ter Drop -> Position. Radius ~ sqrt(n) => gleiche Dichte, Galaxie wächst außen ----------
+const N = 150000, K = 10 / Math.sqrt(N), ARMS = 4;
+function galaxyPos(n) {
+  const r = mulberry(n * 2654435761 ^ 0x9e37);
+  const base = K * Math.sqrt(n + 40);
+  let rad = base + gauss(r) * 0.22, th;
+  const arm = n % ARMS;
+  if (n < 2500) { th = r() * 6.2832; rad = Math.abs(gauss(r)) * 0.9; }           // Kern: die allerersten Planeten
+  else { const loose = r() < 0.14; th = arm * 6.2832 / ARMS + base * 0.46 + gauss(r) * (loose ? 0.55 : 0.2) / (0.6 + base * 0.08); }
+  const rr = r(); const rarity = rr < 0.65 ? 'common' : rr < 0.90 ? 'rare' : rr < 0.98 ? 'epic' : rr < 0.998 ? 'legendary' : 'mythic';
+  const burned = r() < 0.06;
+  const hue = r();
+  return { n, x: rad * Math.cos(th), z: rad * Math.sin(th), y: gauss(r) * 0.05 * (1 + 2 / (1 + base)), rarity, burned, hue, seed: (n * 7919 + 13) | 0 };
+}
+const ALL = []; const serial = { common: 0, rare: 0, epic: 0, legendary: 0, mythic: 0 };
+for (let n = 0; n < N; n++) { const p = galaxyPos(n); p.serial = ++serial[p.rarity]; ALL.push(p); }
+
+// Ansicht 1: Projektion der Scheibe, gekippt
+const ROT = -0.5, TILT = 0.5;
+function proj1(p) { const c = Math.cos(ROT), s = Math.sin(ROT); const x = p.x * c - p.z * s, z = p.x * s + p.z * c; return [W * 0.5 + x * 44, H * 0.54 + z * 44 * TILT - p.y * 40]; }
+
+function newCanvas() { const c = document.createElement('canvas'); c.width = W * S; c.height = H * S; const g = c.getContext('2d'); g.scale(S, S); return [c, g]; }
+function sprite(col, size, hard) { const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'); const gr = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  gr.addColorStop(0, col); const a0 = parseFloat(col.match(/([\d.]+)\)$/)[1]); gr.addColorStop(hard || 0.25, col.replace(/[\d.]+\)$/, (a0 * 0.35) + ')')); gr.addColorStop(1, col.replace(/[\d.]+\)$/, '0)')); g.fillStyle = gr; g.fillRect(0, 0, size, size); return c; }
+const rgba = (hex, a) => { const v = parseInt(hex.slice(1), 16); return `rgba(${v >> 16},${v >> 8 & 255},${v & 255},${a})`; };
+function hslHex(h, s, l) { const c = new THREE.Color(); c.setHSL(h, s, l); return '#' + c.getHexString(); }
+function bgStars(g, seed, n) { const r = mulberry(seed); for (let i = 0; i < n; i++) { g.fillStyle = `rgba(200,210,255,${0.08 + r() * 0.35})`; const s = r() < 0.05 ? 1.6 : 0.9; g.fillRect(r() * W, r() * H, s, s); } }
+function title(g, t, sub) {
+  g.fillStyle = 'rgba(5,6,13,0.85)'; g.fillRect(0, 0, W, 64);
+  g.fillStyle = '#e6ebf7'; g.font = '600 24px system-ui'; g.fillText(t, 22, 34);
+  g.fillStyle = '#9aa5c6'; g.font = '14px system-ui'; g.fillText(sub, 22, 54);
+}
+function tag(g, x, y, lines, col, opts = {}) {
+  g.font = '600 13px system-ui'; let w = 0; lines.forEach((l, i) => { g.font = i ? '12px system-ui' : '600 13px system-ui'; w = Math.max(w, g.measureText(l).width); });
+  const h = 10 + lines.length * 17, bx = x + (opts.left ? -w - 34 : 14), by = Math.min(Math.max(y - h / 2, 80), H - 60 - h);
+  g.strokeStyle = rgba(col, 0.7); g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(opts.left ? bx + w + 20 : bx, by + h / 2); g.stroke();
+  g.fillStyle = 'rgba(8,10,22,0.82)'; g.beginPath(); g.roundRect(bx, by, w + 20, h, 6); g.fill(); g.strokeStyle = rgba(col, 0.55); g.stroke();
+  lines.forEach((l, i) => { g.font = i ? '12px system-ui' : '600 13px system-ui'; g.fillStyle = i ? '#aab3cf' : '#eef2fb'; g.fillText(l, bx + 10, by + 19 + i * 17); });
+}
+function ping(g, x, y, col, rings) { for (let i = 0; i < rings; i++) { g.strokeStyle = rgba(col, 0.9 - i * 0.28); g.lineWidth = 1.6; g.beginPath(); g.arc(x, y, 7 + i * 9, 0, 6.2832); g.stroke(); } }
+function flash(g, x, y, R, col) {
+  g.save(); g.globalCompositeOperation = 'lighter';
+  const gr = g.createRadialGradient(x, y, 0, x, y, R); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.12, rgba(col, 0.95)); gr.addColorStop(0.45, rgba(col, 0.25)); gr.addColorStop(1, rgba(col, 0));
+  g.fillStyle = gr; g.beginPath(); g.arc(x, y, R, 0, 6.2832); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,0.8)'; g.lineWidth = 1.2; for (let k = 0; k < 4; k++) { const a = k * Math.PI / 4 + 0.2, L = R * (k % 2 ? 0.8 : 1.3); g.beginPath(); g.moveTo(x - Math.cos(a) * L, y - Math.sin(a) * L); g.lineTo(x + Math.cos(a) * L, y + Math.sin(a) * L); g.stroke(); }
+  g.strokeStyle = rgba(col, 0.7); g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, R * 1.5, R * 1.5 * 0.6, 0, 0, 6.2832); g.stroke();
+  g.restore();
+}
+function legend(g, x, y) {
+  g.font = '12.5px system-ui'; let cx = x;
+  Object.keys(RC).forEach((k) => { g.fillStyle = RC[k]; g.beginPath(); g.arc(cx + 5, y - 4, 4.5, 0, 6.2832); g.fill(); g.fillStyle = '#c3cbe2'; g.fillText(RL[k], cx + 14, y); cx += g.measureText(RL[k]).width + 30; });
+  g.fillStyle = 'rgba(200,90,140,0.5)'; g.beginPath(); g.arc(cx + 6, y - 4, 6, 0, 6.2832); g.fill(); g.fillStyle = '#c3cbe2'; g.fillText('Nebel = verbrannter Planet', cx + 16, y);
+}
+
+// ---------- Zoomstufe 1 ----------
+const Z2 = { cx: 0, cy: 0, w: 38, h: 22.3 };  // Ausschnitt für Stufe 2 (Bildschirm-Koordinaten in Stufe 1), wird unten gesetzt
+function panel1() {
+  const [c, g] = newCanvas(); g.fillStyle = '#05060d'; g.fillRect(0, 0, W, H); bgStars(g, 7, 900);
+  g.globalCompositeOperation = 'lighter';
+  const core = g.createRadialGradient(W / 2, H * 0.54, 0, W / 2, H * 0.54, 200); core.addColorStop(0, 'rgba(255,236,200,0.5)'); core.addColorStop(0.25, 'rgba(255,190,140,0.12)'); core.addColorStop(1, 'rgba(120,100,200,0)');
+  g.fillStyle = core; g.fillRect(0, 0, W, H);
+  // Dichte-Karte statt Einzelpunkte: Licht aufsummieren, dann weich abbilden (wie eine Langzeitbelichtung)
+  const GW = W, GH = H, acc = new Float32Array(GW * GH * 3), acc2 = new Float32Array(GW * GH * 3);
+  const wt = { common: [0.55, 0.6, 0.78, 1], rare: [0.3, 0.6, 1, 1.4], epic: [0.7, 0.36, 1, 2], legendary: [1, 0.7, 0.2, 3], mythic: [1, 0.3, 0.6, 5] };
+  ALL.forEach((p) => { const [x, y] = proj1(p); const xi = x | 0, yi = y | 0; if (xi < 1 || yi < 1 || xi >= GW - 1 || yi >= GH - 1) return; const o = (yi * GW + xi) * 3;
+    if (p.burned) { const c = [0.9, 0.25, 0.55]; for (let k = 0; k < 3; k++) acc2[o + k] += c[k] * 2.2; return; }
+    const w = wt[p.rarity]; for (let k = 0; k < 3; k++) acc[o + k] += w[k] * w[3]; });
+  const blur = (a, rad) => { const t = new Float32Array(a.length); for (let pass = 0; pass < 2; pass++) {
+      for (let y = 0; y < GH; y++) for (let x = rad; x < GW - rad; x++) for (let k = 0; k < 3; k++) { let s2 = 0; for (let d = -rad; d <= rad; d++) s2 += a[(y * GW + x + d) * 3 + k]; t[(y * GW + x) * 3 + k] = s2 / (2 * rad + 1); }
+      for (let y = rad; y < GH - rad; y++) for (let x = 0; x < GW; x++) for (let k = 0; k < 3; k++) { let s2 = 0; for (let d = -rad; d <= rad; d++) s2 += t[((y + d) * GW + x) * 3 + k]; a[(y * GW + x) * 3 + k] = s2 / (2 * rad + 1); } } };
+  const sharp = acc.slice(); blur(acc, 3); blur(acc2, 4);
+    const lc = document.createElement('canvas'); lc.width = GW; lc.height = GH; const lg = lc.getContext('2d'); const id = lg.createImageData(GW, GH);
+  for (let i = 0; i < GW * GH; i++) for (let k = 0; k < 3; k++) { const v = acc[i * 3 + k] * 0.9 + sharp[i * 3 + k] * 0.12 + acc2[i * 3 + k] * 1.8; id.data[i * 4 + k] = 255 * (1 - Math.exp(-v * 0.55)); }
+  for (let i = 0; i < GW * GH; i++) id.data[i * 4 + 3] = 255;
+  lg.putImageData(id, 0, 0); g.globalCompositeOperation = 'lighter'; g.imageSmoothingEnabled = true; g.drawImage(lc, 0, 0, W, H);
+  // Legendary/Mythic einzeln als Funkeln obendrauf
+  const halo = { legendary: sprite(rgba(RC.legendary, 0.5), 32), mythic: sprite(rgba(RC.mythic, 0.8), 32) };
+  ALL.forEach((p) => { if (p.burned || !halo[p.rarity]) return; const [x, y] = proj1(p); const s = p.rarity === 'mythic' ? 6 : 4; g.drawImage(halo[p.rarity], x - s / 2, y - s / 2, s, s); });
+  g.globalCompositeOperation = 'source-over';
+  // neue Drops am Rand der Arme
+  [N - 1, N - 2, N - 3, N - 6].forEach((n, i) => { const [x, y] = proj1(ALL[n]); ping(g, x, y, RC[ALL[n].rarity], i === 0 ? 3 : 2); if (i === 0) tag(g, x, y, ['NEU · ' + RL[ALL[n].rarity] + ' #' + de(ALL[n].serial), 'vor 4 Sekunden gedroppt'], RC[ALL[n].rarity]); });
+  // Live-Explosion eines Mythic
+  const my = ALL.find((p) => p.rarity === 'mythic' && p.n > 60000 && !p.burned); const [ex, ey] = proj1(my);
+  flash(g, ex, ey, 26, RC.mythic);
+  tag(g, ex, ey, ['LIVE · Mythic #' + de(my.serial) + ' wird verbrannt', '8.214 Spieler schauen zu · Klick = hinfliegen'], RC.mythic, { left: true });
+  // Ausschnitt für Stufe 2: Außenbereich eines Arms
+  const tgt = ALL[N - 3 - ARMS * 2600]; const [tx, ty] = proj1(tgt); Z2.cx = tx; Z2.cy = ty;
+  g.setLineDash([5, 4]); g.strokeStyle = 'rgba(230,235,247,0.7)'; g.lineWidth = 1.2; g.strokeRect(tx - Z2.w / 2, ty - Z2.h / 2, Z2.w, Z2.h); g.setLineDash([]);
+  g.fillStyle = '#e6ebf7'; g.font = '600 12px system-ui'; g.fillText('→ Zoomstufe 2', tx - Z2.w / 2, ty + Z2.h / 2 + 15);
+  title(g, 'Zoomstufe 1 · Galaxie von ganz weit', 'Jeder Lichtpunkt ist ein echter Planet, Farbe = Seltenheit. Mitte = die ältesten Planeten, neue Drops wachsen außen an die Spiralarme.');
+  g.fillStyle = 'rgba(8,10,22,0.8)'; g.beginPath(); g.roundRect(W - 360, 80, 340, 92, 8); g.fill();
+  g.fillStyle = '#eef2fb'; g.font = '600 13px system-ui'; g.fillText(de(N - ALL.filter(p => p.burned).length) + ' Planeten', W - 346, 104);
+  g.fillStyle = '#aab3cf'; g.font = '12.5px system-ui'; g.fillText(de(ALL.filter(p => p.burned).length) + ' Nebel (verbrannt)', W - 346, 124);
+  g.fillText('3.412 Spieler online · 37 Drops in der letzten Minute', W - 346, 144); g.fillText('(Zahlen erfunden, nur Beispiel)', W - 346, 162);
+  legend(g, 22, H - 20);
+  return c;
+}
+
+// ---------- Zoomstufe 2: gleicher Datensatz, nur der Ausschnitt ----------
+const Z3 = {};
+function panel2() {
+  const [c, g] = newCanvas(); g.fillStyle = '#060714'; g.fillRect(0, 0, W, H); bgStars(g, 11, 500);
+  const sc = W / Z2.w; const to = (p) => { const [x, y] = proj1(p); return [(x - Z2.cx) * sc + W / 2, (y - Z2.cy) * sc + H / 2]; };
+  const vis = ALL.filter((p) => { const [x, y] = to(p); return x > -40 && x < W + 40 && y > -40 && y < H + 40; });
+  // Sektor-Raster
+  g.strokeStyle = 'rgba(120,140,200,0.08)'; g.lineWidth = 1; for (let x = 0; x < W; x += 140) { g.beginPath(); g.moveTo(x, 64); g.lineTo(x, H); g.stroke(); } for (let y = 64; y < H; y += 140) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+  // Arm-Dunst
+  g.globalCompositeOperation = 'lighter'; const dust = sprite('rgba(90,110,210,0.05)', 64); vis.forEach((p) => { const [x, y] = to(p); g.drawImage(dust, x - 70, y - 70, 140, 140); });
+  // Nebel
+  const nebs = vis.filter((p) => p.burned);
+  nebs.forEach((p) => { const [x, y] = to(p); const r = mulberry(p.seed); const col = hslHex(p.hue, 0.65, 0.55);
+    for (let i = 0; i < 14; i++) { const sp = sprite(rgba(i % 3 ? col : hslHex(p.hue + 0.12, 0.7, 0.6), 0.22), 64); const s = 40 + r() * 60; g.drawImage(sp, x + gauss(r) * 22 - s / 2, y + gauss(r) * 13 - s / 2, s, s); }
+    for (let i = 0; i < 40; i++) { g.fillStyle = rgba(col, 0.7); g.fillRect(x + gauss(r) * 20, y + gauss(r) * 12, 1.6, 1.6); } });
+  g.globalCompositeOperation = 'source-over';
+  // Planeten als kleine Kugeln, Licht oben links; Eigenfarbe + Seltenheits-Ring
+  const rad = { common: 5, rare: 6.5, epic: 8, legendary: 10, mythic: 12 };
+  vis.filter((p) => !p.burned).forEach((p) => { const [x, y] = to(p); const R = rad[p.rarity]; const base = hslHex(p.hue, 0.55, 0.5);
+    if (p.rarity !== 'common') { g.save(); g.globalCompositeOperation = 'lighter'; const hg = g.createRadialGradient(x, y, R, x, y, R * 3); hg.addColorStop(0, rgba(RC[p.rarity], p.rarity === 'rare' ? 0.18 : 0.38)); hg.addColorStop(1, rgba(RC[p.rarity], 0)); g.fillStyle = hg; g.beginPath(); g.arc(x, y, R * 3, 0, 6.2832); g.fill(); g.restore(); }
+    const gr = g.createRadialGradient(x - R * 0.4, y - R * 0.45, R * 0.1, x, y, R); gr.addColorStop(0, hslHex(p.hue, 0.6, 0.72)); gr.addColorStop(0.6, base); gr.addColorStop(1, hslHex(p.hue, 0.6, 0.25));
+    g.fillStyle = gr; g.beginPath(); g.arc(x, y, R, 0, 6.2832); g.fill();
+    if (p.rarity !== 'common') { g.strokeStyle = rgba(RC[p.rarity], 0.9); g.lineWidth = 1.3; g.beginPath(); g.arc(x, y, R + 2.5, 0, 6.2832); g.stroke(); } });
+  // Beschriftungen
+  const vn = nebs.slice().sort((a, b) => Math.hypot(to(a)[0] - W * 0.22, to(a)[1] - H * 0.3) - Math.hypot(to(b)[0] - W * 0.22, to(b)[1] - H * 0.3))[0];
+  if (vn) { const [x, y] = to(vn); tag(g, x, y - 4, ['† ' + RL[vn.rarity] + ' #' + de(vn.serial) + ' · verbrannt 02.12.2026', 'Nebel bleibt für immer · Klick = Friedhof-Replay'], '#d57ab0'); }
+  const newest = vis.reduce((a, b) => (a.n > b.n ? a : b)); { const [x, y] = to(newest); ping(g, x, y, RC[newest.rarity], 3); tag(g, x, y, ['NEU · ' + RL[newest.rarity] + ' #' + de(newest.serial), 'gerade gedroppt · Besitzer verborgen'], RC[newest.rarity], { left: x > W * 0.6 }); }
+  const mine = vis.filter((p) => p.rarity === 'epic' && !p.burned).sort((a, b) => Math.abs(to(a)[1] - H * 0.7) + Math.abs(to(a)[0] - W * 0.55) - Math.abs(to(b)[1] - H * 0.7) - Math.abs(to(b)[0] - W * 0.55))[0];
+  if (mine) { const [x, y] = to(mine); g.strokeStyle = '#7dffb5'; g.lineWidth = 2; g.setLineDash([3, 3]); g.beginPath(); g.arc(x, y, 16, 0, 6.2832); g.stroke(); g.setLineDash([]);
+    tag(g, x + 6, y, ['Dein Planet · Epic #' + de(mine.serial), 'Platin 6/h · aktiver Platz 2'], '#7dffb5'); }
+  const leg = vis.filter((p) => (p.rarity === 'legendary' || p.rarity === 'mythic') && !p.burned)[0];
+  if (leg) { const [x, y] = to(leg); tag(g, x, y, [RL[leg.rarity] + ' #' + de(leg.serial), 'Besitzer: Kosmo · ' + RES[leg.rarity] + ' 8/h'], RC[leg.rarity], { left: x > W * 0.5 }); }
+  // Explosion in der Ferne (Richtungspfeil am Rand)
+  g.save(); g.globalCompositeOperation = 'lighter'; const eg = g.createRadialGradient(W, 150, 0, W, 150, 180); eg.addColorStop(0, rgba(RC.mythic, 0.55)); eg.addColorStop(1, rgba(RC.mythic, 0)); g.fillStyle = eg; g.fillRect(W - 200, 0, 200, 340); g.restore();
+  tag(g, W - 26, 150, ['Aufblitzen am Himmel: Mythic wird verbrannt', '4,1 Sektoren entfernt · → hinfliegen'], RC.mythic, { left: true });
+  // Ausschnitt Stufe 3
+  Z3.x = W * 0.42; Z3.y = H * 0.46; g.setLineDash([5, 4]); g.strokeStyle = 'rgba(230,235,247,0.7)'; g.lineWidth = 1.2; g.strokeRect(Z3.x - 110, Z3.y - 68, 220, 136); g.setLineDash([]);
+  g.fillStyle = '#e6ebf7'; g.font = '600 12px system-ui'; g.fillText('→ Zoomstufe 3', Z3.x - 110, Z3.y + 84);
+  title(g, 'Zoomstufe 2 · Sektor im Spiralarm', 'Gleiche Daten wie Stufe 1, nur reingezoomt. Planeten als kleine Kugeln in Eigenfarbe, Ring = Seltenheit. Erst ab hier Namen und Beschriftungen.');
+  g.fillStyle = '#9aa5c6'; g.font = '12.5px system-ui'; g.fillText(de(vis.length) + ' Planeten in diesem Ausschnitt · nur dieser Ausschnitt wird vom Server geladen', 22, H - 20);
+  return c;
+}
+
+// ---------- Zoomstufe 3: echte 3D-Planeten aus dem Baukasten 2 ----------
+function panel3() {
+  const kit = createPlanetKit(THREE); const exr = createExploder(THREE, kit);
+  const rnd = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); rnd.outputEncoding = THREE.sRGBEncoding; rnd.setPixelRatio(S); rnd.setSize(W, H);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#060714');
+  const cam = new THREE.PerspectiveCamera(40, W / H, 0.5, 4000); scene.add(cam); kit.attachStyleLights(cam);
+  cam.position.set(0, 34, 118); cam.lookAt(0, -2, 0);
+  // Sternhintergrund
+  { const r = mulberry(3), pos = []; for (let i = 0; i < 2500; i++) { const v = new THREE.Vector3(gauss(r), gauss(r), gauss(r)).normalize().multiplyScalar(1500); pos.push(v.x, v.y, v.z); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); scene.add(new THREE.Points(geo, new THREE.PointsMaterial({ color: 0x8890b0, size: 1.6, sizeAttenuation: false }))); }
+  const soft = (() => { const c = sprite('rgba(255,255,255,1)', 64, 0.05); const t = new THREE.CanvasTexture(c); return t; })();
+  // Planeten aus dem Sektor (Seeds + Seltenheit aus dem Datensatz)
+  const pick = (rar, skip) => ALL.filter((p) => p.rarity === rar && !p.burned && p.n > 140000)[skip || 0];
+  const layout = [
+    { p: pick('rare', 3), pos: [-44, 0, -10], label: 1 },
+    { p: pick('common', 5), pos: [-16, -6, 22] },
+    { p: pick('epic', 1), pos: [14, 4, -26], label: 1, mine: 1 },
+    { p: pick('legendary', 0), pos: [44, -2, 10], label: 1 },
+    { p: pick('common', 9), pos: [-8, 12, -75] },
+    { p: pick('rare', 7), pos: [70, 8, -70] },
+    { p: pick('common', 14), pos: [26, -10, 46], fresh: 1 },
+  ];
+  const items = [];
+  layout.forEach((L) => { const json = kit.randomPlanet(L.p.seed, L.p.rarity); const grp = kit.buildPlanet(json); kit.updatePlanet(grp, 2 + L.p.n % 7); grp.position.set(...L.pos); grp.rotation.y = L.p.hue * 6; scene.add(grp); items.push({ L, json, grp }); });
+  // neuer Drop: Ankunftsring
+  const fr = items.find((i) => i.L.fresh); { const col = new THREE.Color(RC[fr.L.p.rarity]);
+    for (let k = 0; k < 3; k++) { const ring = new THREE.Mesh(new THREE.TorusGeometry(7.5 + k * 2.6, 0.12 - k * 0.03, 6, 96), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.85 - k * 0.25, blending: THREE.AdditiveBlending, depthWrite: false })); ring.rotation.x = Math.PI / 2 - 0.2; ring.position.copy(fr.grp.position); scene.add(ring); }
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 4.5, 40, 24, 1, true), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.07, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); beam.position.copy(fr.grp.position).add(new THREE.Vector3(0, 20, 0)); scene.add(beam); }
+  // Nebel eines verbrannten Planeten: Wolke + Trümmerbrocken in seinen Farben
+  const burnedP = ALL.filter((p) => p.burned && p.rarity === 'rare' && p.n > 140000)[2];
+  const bj = kit.randomPlanet(burnedP.seed, burnedP.rarity); const pal = bj.color.palette.map((h) => new THREE.Color(h));
+  const nebPos = new THREE.Vector3(-34, 4, 52);
+  { const r = mulberry(burnedP.seed), pos = [], col = [];
+    for (let i = 0; i < 900; i++) { const v = new THREE.Vector3(gauss(r) * 9, gauss(r) * 4, gauss(r) * 7); pos.push(v.x, v.y, v.z); const c = pal[i % pal.length].clone().lerp(new THREE.Color('#ff7ac0'), 0.3); col.push(c.r, c.g, c.b); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    const cloud = new THREE.Points(geo, new THREE.PointsMaterial({ size: 7, map: soft, vertexColors: true, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false })); cloud.position.copy(nebPos); scene.add(cloud);
+    const geo2 = geo.clone(); const dust = new THREE.Points(geo2, new THREE.PointsMaterial({ size: 0.35, vertexColors: true, transparent: true, opacity: 0.9 })); dust.position.copy(nebPos); scene.add(dust);
+    for (let i = 0; i < 26; i++) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.25 + r() * 0.7, 0), new THREE.MeshStandardMaterial({ color: pal[i % pal.length], flatShading: true, roughness: 0.9 }));
+      m.position.copy(nebPos).add(new THREE.Vector3(gauss(r) * 6, gauss(r) * 2.5, gauss(r) * 5)); m.rotation.set(r() * 6, r() * 6, r() * 6); scene.add(m); } }
+  // Live-Explosion eines Nachbarplaneten (explode.js, Supernova)
+  const exP = pick('epic', 6); const exJ = kit.randomPlanet(exP.seed, 'epic'); const exG = kit.buildPlanet(exJ); exG.position.set(-95, 24, -150); scene.add(exG);
+  const boom = exr.explodePlanet(exJ, exG, { style: 'supernova' }); boom.object.position.copy(exG.position); scene.add(boom.object); exG.visible = false; boom.update(boom.tMain + 0.55);
+  rnd.render(scene, cam);
+  const [c, g] = newCanvas(); g.drawImage(rnd.domElement, 0, 0, W, H);
+  const scr = (v) => { const p = v.clone().project(cam); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H]; };
+  items.forEach(({ L, json, grp }) => { if (!L.label && !L.fresh) return; const top = grp.position.clone().add(new THREE.Vector3(0, 6, 0)); const [x, y] = scr(top); const p = L.p;
+    const lines = L.fresh ? ['NEU · ' + RL[p.rarity] + ' #' + de(p.serial), 'gerade gedroppt · Ankunft-Effekt 10 s'] : L.mine ? ['Dein Planet · ' + RL[p.rarity] + ' #' + de(p.serial), RES[p.rarity] + ' 6/h · aktiver Platz 2'] : [RL[p.rarity] + ' #' + de(p.serial), (p.rarity === 'legendary' ? 'Besitzer: Kosmo' : 'Besitzer verborgen') + ' · ' + RES[p.rarity] + ' ' + (3 + p.n % 6) + '/h'];
+    tag(g, x, y, lines, L.mine ? '#7dffb5' : RC[p.rarity], { left: x > W * 0.6 }); });
+  { const [x, y] = scr(nebPos.clone().add(new THREE.Vector3(0, 6, 0))); tag(g, x, y, ['† Rare #' + de(burnedP.serial) + ' · verbrannt 02.12.2026, Supernova', 'Trümmer in seinen Farben bleiben für immer · Replay ansehen'], '#d57ab0', { left: x > W * 0.5 }); }
+  { const [x, y] = scr(exG.position.clone().add(new THREE.Vector3(10, 0, 0))); tag(g, x, y, ['LIVE · Epic #' + de(exP.serial) + ' wird verbrannt', 'Explosion läuft bei jedem Zuschauer lokal (explode.js + Seed)'], RC.epic); }
+  title(g, 'Zoomstufe 3 · Nahansicht mit echten 3D-Planeten (Baukasten 2)', 'Ab hier baut der Client die Planeten mit buildPlanet(json). Nur die ~20 nächsten echt in 3D, der Rest bleibt Kugel-Symbol wie in Stufe 2.');
+  g.fillStyle = '#9aa5c6'; g.font = '12.5px system-ui'; g.fillText('Licht oben links wie im Baukasten · Seeds, Seltenheiten und Seriennummern stammen aus demselben Datensatz wie Stufe 1 und 2', 22, H - 20);
+  return c;
+}
+
+// ---------- Startphase: dieselbe Regel mit 400 Planeten ----------
+function panelStart() {
+  const [c, g] = newCanvas(); const half = W / 2;
+  g.fillStyle = '#05060d'; g.fillRect(0, 0, W, H); bgStars(g, 21, 900);
+  const KK = 10 / Math.sqrt(N); const sc = 52;
+  const draw = (ox, pts, npc) => { g.save(); g.beginPath(); g.rect(ox, 64, half, H - 64); g.clip(); g.globalCompositeOperation = 'lighter';
+    pts.forEach((p) => { const x = ox + half / 2 + p.x * sc * 6.5, y = H * 0.55 + p.z * sc * 6.5 * TILT; const s = p.npc ? 1.6 : 2.6 + ['common', 'rare', 'epic', 'legendary', 'mythic'].indexOf(p.rarity) * 0.8;
+      g.fillStyle = p.npc ? 'rgba(150,160,190,0.35)' : rgba(RC[p.rarity], 0.95); g.beginPath(); g.arc(x, y, s / 2 + 0.6, 0, 6.2832); g.fill(); }); g.restore(); };
+  const few = ALL.slice(2500, 2900).map((p) => p); // Planeten nach den ersten 2500 = sichtbare Armstruktur
+  // links: nur 400 echte Planeten, weit verstreut => wirkt leer
+  draw(0, ALL.slice(0, 400).map((p) => ({ ...p, x: p.x * 0.55, z: p.z * 0.55 })));
+  // rechts: 400 echte Planeten + NPC-Füllung, die schon die Galaxieform vorgibt
+  const npc = []; for (let n = 0; n < 9000; n++) { const p = galaxyPos(2500 + n * 15); npc.push({ x: p.x * 0.085, z: p.z * 0.085, npc: 1 }); }
+  draw(half, npc.concat(ALL.slice(0, 400).map((p) => ({ ...p, x: p.x * 0.55, z: p.z * 0.55 }))));
+  g.strokeStyle = 'rgba(230,235,247,0.15)'; g.beginPath(); g.moveTo(half, 64); g.lineTo(half, H); g.stroke();
+  title(g, 'Startphase: die leere Karte', 'Links nur 400 echte Planeten (z. B. 50 Spieler nach ein paar Tagen). Rechts dieselben 400 plus graue NPC-Planeten als Kulisse in Galaxieform.');
+  g.fillStyle = '#c3cbe2'; g.font = '600 14px system-ui'; g.fillText('A · nur echte Planeten', 22, 96); g.fillText('B · echte Planeten + NPC-Kulisse (nicht besitzbar)', half + 22, 96);
+  g.fillStyle = '#9aa5c6'; g.font = '12.5px system-ui'; g.fillText('wirkt leer, Spirale noch nicht erkennbar', 22, 116); g.fillText('NPC-Planeten verschwinden nach und nach, wenn echte Drops kommen', half + 22, 116);
+  return c;
+}
+
+window.render = function (which) {
+  const c = which === 1 ? panel1() : which === 2 ? (panel1(), panel2()) : which === 3 ? panel3() : panelStart();
+  return c.toDataURL('image/png');
+};
+</script></body></html>

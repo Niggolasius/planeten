@@ -1,0 +1,447 @@
+<title>Planeten-Inventar</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE Spiel-Oberfläche, ruhig und sachlich, Zahlen zuerst
+   IDEA Hangar-Pult: oben Reiter Mining-Plätze / Inventar, darunter Filter, große Kachelfläche, rechts der gewählte Planet
+   COLOUR wie Verbrenn-Ablauf: All #070914, Pult #0e1222, Seltenheitsfarben aus dem Spiel, Akzent #6fd3ff für aktive Plätze
+   TYPE Hanken Grotesk, Zahlen tabellarisch
+   LAYOUT Laptop: Liste links, Detail 320px rechts; Telefon: Liste voll, Detail als Blatt von unten */
+:root{color-scheme:dark;--bg:#070914;--panel:#0e1222;--panel2:#141a30;--line:#232b47;--ink:#e6ebf7;--muted:#9aa5c6;--act:#6fd3ff;--warn:#ffb02e}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+button,select,input{font:inherit;color:inherit}
+.app{display:grid;grid-template-rows:auto auto auto minmax(0,1fr);height:100%}
+.bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:12px max(16px,env(safe-area-inset-left,0px)) 10px;border-bottom:1px solid var(--line);background:var(--panel)}
+.tabs{display:flex;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px}
+.tab{border:0;background:none;border-radius:8px;padding:7px 14px;cursor:pointer;color:var(--muted);font-weight:600;white-space:nowrap}
+.tab.on{background:var(--panel2);color:var(--ink)}
+.tab span{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:400;margin-left:4px}
+.stat{display:flex;gap:14px;align-items:center;font-variant-numeric:tabular-nums;color:var(--muted);flex-wrap:wrap}
+.stat b{color:var(--ink)}
+.key{display:inline-flex;align-items:center;gap:6px}
+.key i{width:10px;height:10px;border-radius:2px;background:var(--warn);transform:rotate(45deg);display:inline-block}
+.grow{flex:1}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:7px 12px;min-height:38px;cursor:pointer;white-space:nowrap}
+.btn:hover:not(:disabled){border-color:#3a4570}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.pri{background:#1d4a63;border-color:#2f7aa0}
+.btn:focus-visible,.tab:focus-visible,.chip:focus-visible,.card:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+details.demo{position:relative}
+details.demo summary{cursor:pointer;color:var(--muted);list-style:none;padding:7px 10px;border:1px dashed var(--line);border-radius:9px;white-space:nowrap}
+details.demo[open] summary{color:var(--ink)}
+.demobox{position:absolute;right:0;top:44px;z-index:20;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;width:280px;display:grid;gap:10px;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+.demobox label{display:grid;gap:4px;color:var(--muted);font-size:13px}
+.sum{display:flex;gap:8px;flex-wrap:wrap;padding:10px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line)}
+.pill{background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:4px 12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill b{font-weight:700}
+.pill.tot{border-color:#2f7aa0}
+.tools{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:10px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:5px 11px;cursor:pointer;white-space:nowrap;font-size:13px}
+.chip .n{color:var(--muted);font-variant-numeric:tabular-nums;margin-left:4px}
+.chip.on{background:var(--panel2);border-color:currentColor}
+select,input[type=search]{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:7px 10px;min-height:38px}
+input[type=search]{width:170px}
+.count{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.linkbtn{background:none;border:0;color:var(--act);cursor:pointer;padding:4px;text-decoration:underline}
+.body{display:grid;grid-template-columns:minmax(0,1fr) 320px;min-height:0}
+.list{overflow-y:auto;position:relative;padding:12px max(16px,env(safe-area-inset-left,0px));overscroll-behavior:contain}
+.sizer{position:relative}
+.card{position:absolute;background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:6px;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:2px;overflow:hidden}
+.card:hover{background:var(--panel2)}
+.card.sel{box-shadow:0 0 0 2px #fff inset}
+.card .th{width:100%;aspect-ratio:1;border-radius:8px;background:#04050c;display:block;position:relative;overflow:hidden}
+.card .th img{width:100%;height:100%;display:block}
+.card .ph{position:absolute;inset:18%;border-radius:50%;opacity:.55}
+.card b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
+.card small{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .tag{position:absolute;top:10px;left:10px;font-size:11px;font-weight:700;background:rgba(7,9,20,.8);border:1px solid var(--act);color:var(--act);border-radius:6px;padding:0 5px;font-variant-numeric:tabular-nums}
+.card .up{color:var(--act)}
+.card.free{border-style:dashed;align-items:center;justify-content:center;text-align:center;color:var(--muted);gap:6px}
+.card.free big{font-size:30px;color:var(--ink);font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+.card.lock{border-style:dashed;opacity:.8;align-items:center;justify-content:center;text-align:center;color:var(--muted);gap:6px}
+.empty{color:var(--muted);padding:40px 10px;text-align:center}
+.panel{border-left:1px solid var(--line);background:var(--panel);overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.panel .big{width:100%;aspect-ratio:1;border-radius:14px;background:#04050c;display:block}
+.pname{font-size:22px;font-weight:800;letter-spacing:-.01em;line-height:1.15}
+.badge{display:inline-block;border:1px solid currentColor;border-radius:99px;padding:1px 10px;font-size:13px;font-weight:600}
+dl{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;margin:0;font-variant-numeric:tabular-nums}
+dt{color:var(--muted)}dd{margin:0}
+.hint{color:var(--muted);font-size:13px;margin:0}
+.acts{display:grid;gap:8px}
+.close{display:none}
+.ftoggle{display:none}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 16px;z-index:50;box-shadow:0 8px 30px rgba(0,0,0,.5);max-width:calc(100% - 32px)}
+@media (max-width:820px){
+  .body{grid-template-columns:minmax(0,1fr)}
+  .panel{position:fixed;left:0;right:0;bottom:0;max-height:78vh;border-left:0;border-top:1px solid var(--line);border-radius:16px 16px 0 0;z-index:30;box-shadow:0 -12px 40px rgba(0,0,0,.6);transform:translateY(105%);transition:transform .25s}
+  .panel.open{transform:none}
+  .panel .big{width:150px;align-self:center}
+  .close{display:block;align-self:flex-end}
+  input[type=search]{width:100%}
+  .tools .grow{display:none}
+  .ftoggle{display:inline-block}
+  .demobox{left:0;right:auto;width:min(280px,calc(100vw - 32px))}
+  .tools.shut .fx{display:none}
+}
+</style>
+<div class="app">
+  <header class="bar">
+    <div class="tabs" role="tablist">
+      <button class="tab on" id="tabSlots" role="tab">Mining-Plätze<span id="nSlots"></span></button>
+      <button class="tab" id="tabInv" role="tab">Inventar<span id="nInv"></span></button>
+    </div>
+    <div class="stat">
+      <span class="key"><i></i><b id="nKeys">0</b> Keys</span>
+      <span><b id="nUsed">0</b> von <b id="nTotal">0</b> Plätzen belegt</span>
+    </div>
+    <div class="grow"></div>
+    <details class="demo" id="demo">
+      <summary>Testdaten</summary>
+      <div class="demobox">
+        <label>Planeten im Inventar
+          <select id="dPlanets"><option>12</option><option>200</option><option selected>2000</option><option>10000</option></select></label>
+        <label>Freigeschaltete Plätze
+          <select id="dSlots"><option value="3">3 (Start)</option><option value="25" selected>25</option><option value="200">200</option><option value="1000">1000</option></select></label>
+        <label>Keys
+          <select id="dKeys"><option>0</option><option selected>4</option><option>50</option></select></label>
+        <button class="btn pri" id="dGo">Neu erzeugen</button>
+        <p class="hint">Alles Beispielwerte. Im Spiel kommen Inventar und Plätze vom Server.</p>
+      </div>
+    </details>
+  </header>
+
+  <section class="sum" id="sum" aria-label="Mining pro Stunde"></section>
+  <div class="tools" id="tools"></div>
+
+  <div class="body">
+    <div class="list" id="list"><div class="sizer" id="sizer"></div></div>
+    <aside class="panel" id="panel" aria-label="Gewählter Planet">
+      <button class="btn close" id="pClose">Schließen</button>
+      <div id="pEmpty" class="hint">Wähle einen Planeten, um ihn anzusehen, auf einen Platz zu setzen oder herunterzunehmen.</div>
+      <div id="pBox" hidden style="display:flex;flex-direction:column;gap:12px">
+        <img class="big" id="pImg" alt="">
+        <div><div class="pname" id="pName"></div><span class="badge" id="pBadge"></span></div>
+        <dl>
+          <dt>Nummer</dt><dd id="pSerial"></dd>
+          <dt>Mining</dt><dd id="pRate"></dd>
+          <dt>Status</dt><dd id="pState"></dd>
+          <dt>Erhalten</dt><dd id="pGot"></dd>
+        </dl>
+        <div class="acts" id="pActs"></div>
+        <p class="hint" id="pHint"></p>
+      </div>
+    </aside>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script>
+/*@@KIT@@*/
+</script>
+<script>
+{
+  const $ = (s) => document.querySelector(s);
+  const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+  const fmt = (n) => n.toLocaleString('de-DE');
+  THREE.ColorManagement.legacyMode = false;
+  const kit = createPlanetKit(THREE);
+  const RAR = kit.RARITIES, INFO = kit.RARITY_INFO;
+
+  // ---------- Beispieldaten (Werte aus der Wirtschaftsrechnung) ----------
+  const ODDS = { common: 0.80, rare: 0.15, epic: 0.04, legendary: 0.009, mythic: 0.001 };
+  const RATES = { common: [[1, 35], [2, 35], [3, 20], [4, 10]], rare: [[2, 30], [3, 30], [4, 20], [5, 15], [6, 5]], epic: [[3, 25], [4, 25], [5, 25], [6, 15], [7, 10]],
+    legendary: [[5, 25], [6, 25], [7, 25], [8, 25]], mythic: [[6, 30], [7, 25], [8, 20], [9, 15], [10, 10]] };
+  const RES = ['Gold', 'Eisen', 'Kristall', 'Plasma', 'Eis', 'Helium-3'];
+  const CAP = 5; // Ausbau-Grenze
+  const pick = (r, list) => { let x = r() * list.reduce((s, e) => s + e[1], 0); for (const [v, w] of list) { if ((x -= w) < 0) return v; } return list.at(-1)[0]; };
+  const rarOf = (r) => { let x = r(); for (const k of RAR) { if ((x -= ODDS[k]) < 0) return k; } return 'common'; };
+
+  let items = [], slots = [], keys = 0, byId = new Map();
+  function generate(nPlanets, nSlots, nKeys) {
+    const r = kit._noise.rng(4711 + nPlanets);
+    const serialCount = { common: 0, rare: 0, epic: 0, legendary: 0, mythic: 0 };
+    items = [];
+    const now = Date.now();
+    for (let i = 0; i < nPlanets; i++) {
+      // die ersten Planeten absichtlich gemischt, damit auch kleine Mengen alle Seltenheiten zeigen
+      const rar = i < 10 ? RAR[[0, 0, 1, 0, 2, 1, 3, 0, 4, 2][i]] : rarOf(r);
+      const seed = 1000 + Math.floor(r() * 900000);
+      const nat = pick(r, RATES[rar]);
+      const rate = nat < CAP && r() < 0.3 ? Math.min(CAP, nat + 1 + Math.floor(r() * (CAP - nat))) : nat;
+      serialCount[rar] += 1 + Math.floor(r() * 40);
+      items.push({ id: 'p' + i, seed, rarity: rar, tier: RAR.indexOf(rar), serial: serialCount[rar], res: RES[Math.floor(r() * RES.length)], nat, rate, slot: null, got: now - i * 37 * 60000 - Math.floor(r() * 30 * 60000), _name: null });
+    }
+    byId = new Map(items.map((it) => [it.id, it]));
+    slots = new Array(nSlots).fill(null);
+    // beste Planeten belegen, ein paar Plätze frei lassen
+    const best = items.slice().sort((a, b) => b.rate - a.rate || b.tier - a.tier).slice(0, Math.max(0, nSlots - Math.min(3, Math.ceil(nSlots * 0.12))));
+    best.forEach((it, i) => { slots[i] = it.id; it.slot = i; });
+    keys = nKeys;
+    sel = null;
+  }
+  const nameOf = (it) => it._name || (it._name = kit.randomPlanet(it.seed, it.rarity).name);
+
+  // ---------- Vorschaubilder: nur sichtbare, nacheinander, mit Zwischenspeicher ----------
+  const TH = 128, cache = new Map(), CACHE_MAX = 1500;
+  let tr = null, tsc, tcam;
+  function thumbRig() {
+    if (tr) return;
+    tr = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    tr.setSize(TH, TH); tr.setPixelRatio(1); tr.outputEncoding = THREE.sRGBEncoding;
+    tsc = new THREE.Scene(); tsc.background = new THREE.Color('#04050c');
+    tcam = new THREE.PerspectiveCamera(40, 1, 0.1, 500); tsc.add(tcam); kit.attachStyleLights(tcam);
+  }
+  function renderPlanet(it, size, full) {
+    thumbRig();
+    const pj = kit.randomPlanet(it.seed, it.rarity);
+    if (!full) { pj.shape.detail = Math.min(pj.shape.detail, 20); if (pj.debris) pj.debris.count = Math.min(pj.debris.count, 220); }
+    const g = kit.buildPlanet(pj); tsc.add(g);
+    const d = pj.debris ? 6.4 : pj.rings.length ? 5.2 : 3.6;
+    tcam.position.set(-0.35, 0.28, 1).normalize().multiplyScalar(pj.shape.radius * d); tcam.lookAt(0, 0, 0);
+    if (size !== TH) tr.setSize(size, size);
+    tr.render(tsc, tcam);
+    const url = tr.domElement.toDataURL('image/jpeg', 0.86);
+    if (size !== TH) tr.setSize(TH, TH);
+    tsc.remove(g); kit.disposePlanet(g);
+    return url;
+  }
+  let wanted = [];
+  function pump() {
+    const t0 = performance.now();
+    while (wanted.length && performance.now() - t0 < 14) {
+      const it = wanted.shift();
+      if (cache.has(it.seed)) continue;
+      const url = renderPlanet(it, TH, false);
+      cache.set(it.seed, url);
+      if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value);
+      document.querySelectorAll(`.th[data-seed="${it.seed}"]`).forEach((th) => setThumb(th, url));
+    }
+    requestAnimationFrame(pump);
+  }
+  function setThumb(th, url) { th.textContent = ''; const img = el('img'); img.alt = ''; img.src = url; th.appendChild(img); }
+  function thumbEl(it) {
+    const th = el('div', 'th'); th.dataset.seed = it.seed;
+    const url = cache.get(it.seed);
+    if (url) { cache.delete(it.seed); cache.set(it.seed, url); setThumb(th, url); }
+    else { const ph = el('div', 'ph'); ph.style.background = INFO[it.rarity].color; th.appendChild(ph); wanted.push(it); }
+    return th;
+  }
+
+  // ---------- Zustand der Ansicht ----------
+  let tab = 'slots', sel = null;
+  const F = { q: '', rar: new Set(), res: '', min: 0, state: '', sort: 'rar' };
+  const S = { sort: 'slot', res: '' };
+  let rows = []; // was die Liste gerade zeigt
+  let fOpen = false;
+  const activeFilters = () => F.rar.size + (F.res ? 1 : 0) + (F.min ? 1 : 0) + (F.state ? 1 : 0);
+
+  const rateTxt = (it) => `${it.rate}/10 ${it.res}`;
+  const usedCount = () => slots.reduce((n, s) => n + (s ? 1 : 0), 0);
+  const freeIdx = () => slots.indexOf(null);
+
+  function cmp(sort) {
+    return {
+      rar: (a, b) => b.tier - a.tier || b.rate - a.rate || a.serial - b.serial,
+      rate: (a, b) => b.rate - a.rate || b.tier - a.tier || a.serial - b.serial,
+      new: (a, b) => b.got - a.got,
+      serial: (a, b) => a.serial - b.serial || b.tier - a.tier,
+      res: (a, b) => a.res.localeCompare(b.res, 'de') || b.rate - a.rate,
+      slot: (a, b) => a.slot - b.slot
+    }[sort];
+  }
+
+  function buildRows() {
+    if (tab === 'inv') {
+      const q = F.q.trim().toLowerCase();
+      let list = items.filter((it) =>
+        (!F.rar.size || F.rar.has(it.rarity)) && (!F.res || it.res === F.res) && it.rate >= F.min &&
+        (!F.state || (F.state === 'aktiv' ? it.slot !== null : it.slot === null)) &&
+        (!q || String(it.serial) === q.replace(/^#|^nr\.?\s*/, '') || nameOf(it).toLowerCase().includes(q)));
+      rows = list.sort(cmp(F.sort)).map((it) => ({ kind: 'planet', it }));
+    } else {
+      const free = slots.length - usedCount();
+      let list = slots.filter(Boolean).map((id) => byId.get(id)).filter((it) => !S.res || it.res === S.res);
+      rows = [];
+      if (free > 0) rows.push({ kind: 'free', n: free });
+      rows.push(...list.sort(cmp(S.sort)).map((it) => ({ kind: 'planet', it })));
+      rows.push({ kind: 'lock' });
+    }
+  }
+
+  // ---------- Kopfzeile, Summen, Filter ----------
+  function renderBar() {
+    $('#tabSlots').classList.toggle('on', tab === 'slots'); $('#tabInv').classList.toggle('on', tab === 'inv');
+    $('#tabSlots').setAttribute('aria-selected', tab === 'slots'); $('#tabInv').setAttribute('aria-selected', tab === 'inv');
+    $('#nSlots').textContent = fmt(slots.length); $('#nInv').textContent = fmt(items.length);
+    $('#nKeys').textContent = fmt(keys); $('#nUsed').textContent = fmt(usedCount()); $('#nTotal').textContent = fmt(slots.length);
+    const sum = $('#sum'); sum.textContent = ''; sum.hidden = tab !== 'slots';
+    if (tab === 'slots') {
+      const per = {}; let tot = 0;
+      for (const id of slots) if (id) { const it = byId.get(id); per[it.res] = (per[it.res] || 0) + it.rate; tot += it.rate; }
+      const p0 = el('span', 'pill tot'); p0.append('Mining gesamt ', el('b', null, fmt(tot)), ' pro Stunde'); sum.appendChild(p0);
+      RES.filter((r) => per[r]).sort((a, b) => per[b] - per[a]).forEach((r) => { const p = el('span', 'pill'); p.append(r + ' ', el('b', null, fmt(per[r])), '/h'); sum.appendChild(p); });
+    }
+  }
+  function selectEl(opts, val, on, label) {
+    const s = el('select'); s.setAttribute('aria-label', label);
+    for (const [v, t] of opts) { const o = el('option', null, t); o.value = v; if (String(v) === String(val)) o.selected = true; s.appendChild(o); }
+    s.onchange = () => on(s.value); return s;
+  }
+  function renderTools() {
+    const tl = $('#tools'); tl.textContent = ''; tl.classList.remove('shut');
+    if (tab === 'slots') {
+      tl.append(
+        selectEl([['slot', 'Sortieren: Platznummer'], ['rate', 'Sortieren: Rate'], ['rar', 'Sortieren: Seltenheit'], ['res', 'Sortieren: Ressource']], S.sort, (v) => { S.sort = v; refresh(true); }, 'Sortieren'),
+        selectEl([['', 'Alle Ressourcen'], ...RES.map((r) => [r, r])], S.res, (v) => { S.res = v; refresh(true); }, 'Ressource'));
+      tl.appendChild(el('div', 'grow'));
+      const fill = el('button', 'btn', 'Freie Plätze füllen'); fill.disabled = freeIdx() < 0; fill.onclick = autoFill;
+      const unlock = el('button', 'btn pri', 'Platz freischalten (1 Key)'); unlock.disabled = keys < 1; unlock.onclick = unlockSlot;
+      tl.append(fill, unlock);
+      return;
+    }
+    const q = el('input'); q.type = 'search'; q.placeholder = 'Name oder Nummer'; q.value = F.q; q.setAttribute('aria-label', 'Suchen');
+    q.oninput = () => { F.q = q.value; refresh(true, true); };
+    const counts = {}; for (const it of items) counts[it.rarity] = (counts[it.rarity] || 0) + 1;
+    const chips = el('div', 'chips');
+    const all = el('button', 'chip' + (F.rar.size ? '' : ' on'), 'Alle'); all.onclick = () => { F.rar.clear(); refresh(true); }; chips.appendChild(all);
+    for (const k of RAR) {
+      const c = el('button', 'chip' + (F.rar.has(k) ? ' on' : '')); c.style.color = INFO[k].color;
+      c.append(INFO[k].label, el('span', 'n', fmt(counts[k] || 0)));
+      c.setAttribute('aria-pressed', F.rar.has(k));
+      c.onclick = () => { F.rar.has(k) ? F.rar.delete(k) : F.rar.add(k); refresh(true); };
+      chips.appendChild(c);
+    }
+    chips.classList.add('fx');
+    const ft = el('button', 'btn ftoggle', fOpen ? 'Filter ausblenden' : 'Filter' + (activeFilters() ? ` (${activeFilters()})` : '')); ft.onclick = () => { fOpen = !fOpen; renderTools(); };
+    tl.classList.toggle('shut', !fOpen);
+    tl.append(q, ft, chips,
+      selectEl([['', 'Alle Ressourcen'], ...RES.map((r) => [r, r])], F.res, (v) => { F.res = v; refresh(true); }, 'Ressource'),
+      selectEl([[0, 'Rate: alle'], [3, 'Rate ab 3/10'], [5, 'Rate ab 5/10'], [6, 'Rate ab 6/10 (über Ausbau-Grenze)'], [8, 'Rate ab 8/10']], F.min, (v) => { F.min = +v; refresh(true); }, 'Mindestrate'),
+      selectEl([['', 'Status: alle'], ['frei', 'Nicht auf Platz'], ['aktiv', 'Auf Platz']], F.state, (v) => { F.state = v; refresh(true); }, 'Status'),
+      selectEl([['rar', 'Sortieren: Seltenheit'], ['rate', 'Sortieren: Rate'], ['new', 'Sortieren: Neueste'], ['serial', 'Sortieren: Nummer']], F.sort, (v) => { F.sort = v; refresh(true); }, 'Sortieren'));
+    [...tl.querySelectorAll('select')].slice(0, 3).forEach((s) => s.classList.add('fx'));
+    const cnt = el('span', 'count', `${fmt(rows.length)} von ${fmt(items.length)}`); cnt.id = 'cnt';
+    tl.appendChild(cnt);
+    if (F.q || F.rar.size || F.res || F.min || F.state) { const rs = el('button', 'linkbtn', 'Filter zurücksetzen'); rs.onclick = () => { Object.assign(F, { q: '', res: '', min: 0, state: '' }); F.rar.clear(); refresh(true); }; tl.appendChild(rs); }
+  }
+
+  // ---------- Liste mit Fenster (nur sichtbare Kacheln im DOM) ----------
+  const list = $('#list'), sizer = $('#sizer');
+  let geo = { cols: 1, w: 120, h: 170, gap: 10 };
+  function layout() {
+    const W = list.clientWidth - parseFloat(getComputedStyle(list).paddingLeft) * 2;
+    const min = W < 500 ? 104 : 124, gap = 10;
+    const cols = Math.max(2, Math.floor((W + gap) / (min + gap)));
+    const w = (W - gap * (cols - 1)) / cols;
+    geo = { cols, w, h: w + 46, gap };
+    sizer.style.height = (Math.ceil(rows.length / cols) * (geo.h + gap)) + 'px';
+  }
+  let drawn = '';
+  function draw(force) {
+    const { cols, w, h, gap } = geo;
+    const top = list.scrollTop, vh = list.clientHeight;
+    const r0 = Math.max(0, Math.floor(top / (h + gap)) - 2), r1 = Math.ceil((top + vh) / (h + gap)) + 2;
+    const i0 = r0 * cols, i1 = Math.min(rows.length, r1 * cols);
+    const key = i0 + ':' + i1 + ':' + cols;
+    if (!force && key === drawn) return;
+    drawn = key;
+    wanted = [];
+    sizer.textContent = '';
+    if (!rows.length) { const e = el('div', 'empty', tab === 'inv' ? 'Kein Planet passt zu diesen Filtern.' : 'Keine Planeten mit dieser Ressource auf Plätzen.'); sizer.appendChild(e); return; }
+    const frag = document.createDocumentFragment();
+    for (let i = i0; i < i1; i++) {
+      const row = rows[i], x = (i % cols) * (w + gap), y = Math.floor(i / cols) * (h + gap);
+      let c;
+      if (row.kind === 'free') {
+        c = el('button', 'card free'); c.append(el('big', null, fmt(row.n)), el('span', null, row.n === 1 ? 'freier Platz' : 'freie Plätze'), el('span', 'up', 'Planet setzen'));
+        c.onclick = () => { tab = 'inv'; Object.assign(F, { state: 'frei', sort: 'rate' }); refresh(true); toast('Nur Planeten ohne Platz, beste Rate zuerst. Wähle einen und setze ihn ein.'); };
+      } else if (row.kind === 'lock') {
+        c = el('button', 'card lock'); c.append(el('big', null, '+'), el('span', null, 'Neuer Platz'), el('span', null, '1 Key'));
+        c.disabled = keys < 1; c.onclick = unlockSlot;
+      } else {
+        const it = row.it;
+        c = el('button', 'card' + (sel === it ? ' sel' : '')); c.style.borderColor = INFO[it.rarity].color;
+        c.appendChild(thumbEl(it));
+        if (it.slot !== null) { const tg = el('span', 'tag', '#' + (it.slot + 1)); c.appendChild(tg); }
+        c.appendChild(el('b', null, w >= 118 ? `${INFO[it.rarity].label} Nr. ${fmt(it.serial)}` : `Nr. ${fmt(it.serial)}`));
+        const sm = el('small'); sm.append(rateTxt(it)); if (it.rate > it.nat) sm.append(' ', el('span', 'up', '↑')); c.appendChild(sm);
+        c.onclick = () => choose(it);
+        c.setAttribute('aria-label', `${INFO[it.rarity].label} Nummer ${it.serial}, ${it.rate} von 10 ${it.res} pro Stunde${it.slot !== null ? ', auf Platz ' + (it.slot + 1) : ''}`);
+      }
+      c.style.cssText += `left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
+      frag.appendChild(c);
+    }
+    sizer.appendChild(frag);
+  }
+  let raf = 0;
+  list.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); }); }, { passive: true });
+  window.addEventListener('resize', () => { layout(); draw(true); });
+
+  function refresh(resetScroll, keepFocus) {
+    buildRows(); renderBar();
+    if (!keepFocus) renderTools(); else { const c = $('#cnt'); if (c) c.textContent = `${fmt(rows.length)} von ${fmt(items.length)}`; }
+    if (resetScroll) list.scrollTop = 0;
+    layout(); draw(true); renderPanel();
+  }
+
+  // ---------- Detail ----------
+  function choose(it) { sel = it; draw(true); renderPanel(); $('#panel').classList.add('open'); }
+  $('#pClose').onclick = () => $('#panel').classList.remove('open');
+  let bigFor = null;
+  function renderPanel() {
+    const it = sel;
+    $('#pEmpty').hidden = !!it; $('#pBox').hidden = !it;
+    if (!it) { $('#panel').classList.remove('open'); return; }
+    if (bigFor !== it.id) { bigFor = it.id; $('#pImg').src = renderPlanet(it, 320, true); }
+    const info = INFO[it.rarity];
+    $('#pName').textContent = nameOf(it);
+    $('#pBadge').textContent = info.label; $('#pBadge').style.color = info.color;
+    $('#pSerial').textContent = 'Nr. ' + fmt(it.serial);
+    $('#pRate').textContent = `${it.res}, ${it.rate}/10 pro Stunde` + (it.rate > it.nat ? ` (natürlich ${it.nat})` : '');
+    $('#pState').textContent = it.slot !== null ? `Auf Platz #${it.slot + 1}, mint gerade` : 'Im Inventar, mint nicht';
+    $('#pGot').textContent = new Date(it.got).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
+    const acts = $('#pActs'); acts.textContent = ''; let hint = '';
+    if (it.slot !== null) {
+      const b = el('button', 'btn', 'Vom Platz nehmen'); b.onclick = () => { slots[it.slot] = null; it.slot = null; refresh(false); toast('Platz ist frei. Das kostet nichts.'); }; acts.appendChild(b);
+      hint = 'Der Platz bleibt freigeschaltet, auch wenn er leer ist.';
+    } else if (freeIdx() >= 0) {
+      const b = el('button', 'btn pri', 'Auf freien Platz setzen'); b.onclick = () => place(it); acts.appendChild(b);
+      const worst = weakestActive();
+      if (worst && worst.rate < it.rate) hint = `Tipp: ${it.rate}/10 ist besser als dein schwächster aktiver Planet (${worst.rate}/10).`;
+    } else {
+      const worst = weakestActive();
+      if (worst && worst.rate < it.rate) { const b = el('button', 'btn pri', `Gegen schwächsten tauschen (${worst.rate}/10 auf #${worst.slot + 1})`); b.onclick = () => swap(it, worst); acts.appendChild(b); }
+      const u = el('button', 'btn', 'Platz freischalten (1 Key)'); u.disabled = keys < 1; u.onclick = () => { unlockSlot(); place(it); }; acts.appendChild(u);
+      hint = keys < 1 ? 'Alle Plätze belegt und keine Keys. Keys gibt es beim Verbrennen oder auf dem Markt.' : 'Alle Plätze belegt.';
+    }
+    const burn = el('button', 'btn', 'Verbrennen …'); burn.disabled = true; burn.title = 'Läuft über den Verbrenn-Ablauf'; acts.appendChild(burn);
+    $('#pHint').textContent = hint;
+  }
+  function weakestActive() { let w = null; for (const id of slots) if (id) { const x = byId.get(id); if (!w || x.rate < w.rate || (x.rate === w.rate && x.tier < w.tier)) w = x; } return w; }
+  function place(it) { const i = freeIdx(); if (i < 0) return; slots[i] = it.id; it.slot = i; refresh(false); toast(`Auf Platz #${i + 1} gesetzt. Mint jetzt ${it.rate} ${it.res} pro Stunde.`); }
+  function swap(it, worst) { const i = worst.slot; slots[i] = it.id; it.slot = i; worst.slot = null; refresh(false); toast(`Getauscht: Platz #${i + 1} mint jetzt ${it.rate}/10 statt ${worst.rate}/10.`); }
+  function unlockSlot() { if (keys < 1) return; keys -= 1; slots.push(null); refresh(false); toast(`Platz #${slots.length} freigeschaltet. 1 Key verbraucht, der Platz bleibt für immer.`); }
+  function autoFill() {
+    const free = items.filter((it) => it.slot === null).sort(cmp('rate'));
+    let n = 0; for (let i = 0; i < slots.length && n < free.length; i++) if (!slots[i]) { slots[i] = free[n].id; free[n].slot = i; n++; }
+    refresh(false); toast(n ? `${n} ${n === 1 ? 'Platz' : 'Plätze'} mit den besten freien Planeten gefüllt.` : 'Keine freien Planeten mehr im Inventar.');
+  }
+  let tt = 0;
+  function toast(m) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => { t.hidden = true; }, 2600); }
+
+  // ---------- Start ----------
+  $('#tabSlots').onclick = () => { tab = 'slots'; refresh(true); };
+  $('#tabInv').onclick = () => { tab = 'inv'; refresh(true); };
+  $('#dGo').onclick = () => { generate(+$('#dPlanets').value, +$('#dSlots').value, +$('#dKeys').value); $('#demo').open = false; bigFor = null; refresh(true); };
+  generate(2000, 25, 4);
+  refresh(true);
+  requestAnimationFrame(pump);
+  window.__inv = { get rows() { return rows; }, get slots() { return slots; }, get items() { return items; }, get cache() { return cache.size; }, F, S, choose, refresh, setTab: (t) => { tab = t; refresh(true); }, gen: (a, b, c) => { generate(a, b, c); refresh(true); } };
+}
+</script>

@@ -1,0 +1,87 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Konzept 4 – Orbit: ein einziger Bildschirm. Deine Station in der Mitte, jede Bahn ist eine Aufgabe. Ziehen = einsetzen. */
+*{box-sizing:border-box}html,body{margin:0}
+body{width:1280px;height:800px;overflow:hidden;background:#0c1424;color:#e6ecf7;font:500 13px/1.35 'Instrument Sans',sans-serif;position:relative}
+svg{position:absolute;inset:0}
+.mono{font-family:'Geist Mono',monospace}
+.p{position:absolute;object-fit:contain;transform:translate(-50%,-50%)}
+.tag{position:absolute;transform:translate(-50%,0);text-align:center;white-space:nowrap;font:500 11.5px 'Geist Mono',monospace;color:#9fb0cc}
+.tag b{display:block;color:#e6ecf7;font:600 12px 'Instrument Sans';margin-bottom:1px}
+.tag .g{color:#ffd166}.tag .c{color:#7cc7ff}
+.st{position:absolute;left:520px;top:420px;width:120px;height:120px;transform:translate(-50%,-50%);border-radius:50%;background:#e6ecf7;color:#0c1424;display:grid;place-items:center;text-align:center;box-shadow:0 0 0 10px #e6ecf712,0 0 0 22px #e6ecf708}
+.st b{font:700 15px 'Instrument Sans';display:block}.st small{font:500 10.5px 'Geist Mono'}
+.top{position:absolute;left:24px;top:20px;right:24px;display:flex;align-items:baseline;gap:22px}
+.top h1{margin:0;font:600 20px 'Instrument Sans';letter-spacing:-.01em}
+.res{display:flex;gap:16px;font:500 12px 'Geist Mono';color:#9fb0cc}.res b{color:#e6ecf7}
+.leg{position:absolute;left:24px;bottom:22px;display:flex;flex-direction:column;gap:6px;font-size:12px;color:#9fb0cc}
+.leg span{display:flex;align-items:center;gap:8px}.leg i{width:22px;height:0;border-top:2px solid}
+.comet{position:absolute;left:150px;top:118px}
+.comet b{display:block;font:600 22px 'Geist Mono';color:#ffd166}.comet span{font-size:12px;color:#9fb0cc}
+.panel{position:absolute;right:0;top:0;bottom:0;width:340px;background:#111b30;border-left:1px solid #ffffff14;padding:72px 24px 24px}
+.panel .img{height:220px;display:grid;place-items:center}.panel .img img{height:210px}
+.panel .r{font:600 11px 'Geist Mono';letter-spacing:.14em;color:#ff5c8a;text-transform:uppercase}
+.panel h2{margin:4px 0 2px;font:600 26px 'Instrument Sans';letter-spacing:-.02em}
+.panel .s{color:#7d8ba6;font:400 11.5px 'Geist Mono'}
+.drop{margin-top:18px;border:1.5px dashed #7cc7ff66;border-radius:8px;padding:12px 14px;color:#9fb0cc;font-size:12.5px}
+.drop b{color:#7cc7ff}
+.row{display:flex;gap:8px;margin-top:12px}
+.btn{flex:1;height:38px;display:grid;place-items:center;border-radius:6px;font:600 13px 'Instrument Sans';background:#1c2944;border:1px solid #ffffff1c}
+.btn.pri{background:#e6ecf7;color:#0c1424;border-color:#e6ecf7}.btn.x{color:#ff8a7a}
+.ghost{position:absolute;left:770px;top:248px;opacity:.55;transform:translate(-50%,-50%) rotate(-8deg)}
+.cursor{position:absolute;left:792px;top:262px;width:18px;height:22px}
+.hint{position:absolute;left:640px;top:200px;font:500 11.5px 'Geist Mono';color:#7cc7ff}
+</style></head><body>
+<svg viewBox="0 0 1280 800">
+ <defs><linearGradient id="tail" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd166" stop-opacity="0"/><stop offset="1" stop-color="#ffd166" stop-opacity=".7"/></linearGradient></defs>
+ <g fill="#fff" opacity=".5"><circle cx="80" cy="300" r="1"/><circle cx="300" cy="700" r="1"/><circle cx="880" cy="90" r="1.2"/><circle cx="760" cy="720" r="1"/><circle cx="420" cy="60" r=".9"/><circle cx="60" cy="560" r="1"/></g>
+ <!-- Bahnen: innen Mining, Mitte Schatzsuche, außen Lager -->
+ <circle cx="520" cy="420" r="150" fill="none" stroke="#ffd166" stroke-opacity=".5" stroke-width="1.5"/>
+ <circle cx="520" cy="420" r="245" fill="none" stroke="#7cc7ff" stroke-opacity=".45" stroke-width="1.5"/>
+ <circle cx="520" cy="420" r="340" fill="none" stroke="#ffffff" stroke-opacity=".12" stroke-width="1.5" stroke-dasharray="3 6"/>
+ <!-- Lager-Füllstand als Bogen -->
+ <path d="M 520 270 A 150 150 0 0 1 650 345" fill="none" stroke="#ffd166" stroke-width="5"/>
+ <!-- Suche-Fortschritt -->
+ <path d="M 275 420 A 245 245 0 0 1 340 253" fill="none" stroke="#7cc7ff" stroke-width="5"/>
+ <!-- freier Platz -->
+ <circle cx="626" cy="526" r="30" fill="none" stroke="#ffd166" stroke-opacity=".7" stroke-width="1.5" stroke-dasharray="4 4"/>
+ <circle cx="693" cy="246" r="34" fill="#7cc7ff14" stroke="#7cc7ff" stroke-width="1.5" stroke-dasharray="4 4"/>
+ <!-- Komet = Signal -->
+ <path d="M60 60 L138 132" stroke="url(#tail)" stroke-width="10" stroke-linecap="round"/>
+ <circle cx="140" cy="134" r="9" fill="#ffd166"/>
+ <!-- Drag-Linie -->
+ <path d="M770 248 C 740 230 715 236 700 244" stroke="#7cc7ff" stroke-width="1.5" stroke-dasharray="3 4" fill="none"/>
+</svg>
+<div class="top"><h1>Andockring 3</h1><div class="res"><span>Staub <b>2.100</b></span><span>Keys <b>3</b></span><span>Ti <b>224</b></span><span>Au <b>204</b></span><span>Pt <b>200</b></span><span>Di <b>200</b></span><span>U <b>12</b></span></div></div>
+<div class="comet"><b>2 Signale</b><span>Komet anklicken zum Aufdecken · nächster 2:41:09</span></div>
+<div class="st" style="top:420px"><div><b>Station</b><small>Alles abholen</small></div></div>
+<!-- Mining-Bahn -->
+<img class="p" src="img/hi/c4.png" style="left:520px;top:270px;width:64px">
+<div class="tag" style="left:520px;top:228px;transform:translate(-50%,-100%)"><b>Rare #07053</b><span class="g">+4 Gold/h · 6/10 h</span></div>
+<img class="p" src="img/hi/c7.png" style="left:394px;top:500px;width:60px">
+<div class="tag" style="left:394px;top:534px"><b>Common #18343</b><span class="g">+3 Titan/h</span></div>
+<div class="tag" style="left:626px;top:562px"><span class="g">freier Mining-Platz</span></div>
+<!-- Such-Bahn -->
+<img class="p" src="img/hi/c0.png" style="left:340px;top:253px;width:78px">
+<div class="tag" style="left:300px;top:194px"><b>Epic #02258 · Kiri-7</b><span class="c">Suche · noch 34 min</span></div>
+<div class="tag" style="left:693px;top:290px"><span class="c">frei für Suche</span></div>
+<!-- Lager außen -->
+<img class="p" src="img/hi/c6.png" style="left:860px;top:420px;width:84px">
+<img class="p" src="img/hi/c5.png" style="left:790px;top:640px;width:76px">
+<img class="p" src="img/hi/c1.png" style="left:560px;top:758px;width:58px">
+<img class="p" src="img/hi/c3.png" style="left:280px;top:690px;width:60px">
+<img class="p" src="img/hi/c8.png" style="left:186px;top:470px;width:62px">
+<div class="tag" style="left:860px;top:466px"><b>Legendary #00509</b>frei</div>
+<!-- gezogener Planet -->
+<img class="ghost" src="img/hi/c2.png" style="width:86px">
+<svg class="cursor" viewBox="0 0 18 22"><path d="M1 1l15 9-7 1.5L6 20z" fill="#fff" stroke="#0c1424" stroke-width="1.2"/></svg>
+<div class="leg"><span><i style="border-color:#ffd166"></i>Innere Bahn · Mining</span><span><i style="border-color:#7cc7ff"></i>Mittlere Bahn · Schatzsuche</span><span><i style="border-color:#ffffff40;border-top-style:dashed"></i>Außen · Lager</span><span style="margin-top:4px;color:#e6ecf7">Planet auf eine Bahn ziehen = einsetzen · rausziehen = herausnehmen</span></div>
+<div class="panel">
+ <div class="img"><img src="img/hi/c2.png"></div>
+ <div class="r">Mythic</div><h2>Mythic #00058</h2><div class="s">8 Uran/h · 11/12 Ladungen · 31 im Umlauf</div>
+ <div class="drop">Loslassen auf <b>Suche-Platz 2</b><br>kostet 8 Titan + 3 Gold · 1 Ladung · ca. 60 min</div>
+ <div class="row"><div class="btn pri">Hinfliegen</div><div class="btn">Verkaufen</div></div>
+ <div class="row"><div class="btn x">Verbrennen …</div></div>
+</div>
+</body></html>

@@ -1,0 +1,197 @@
+<title>Button-Drücken Varianten</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* VOICE work: Testbank für Button-Gefühl
+   IDEA Prüfstand mit nummerierten Mustern, wie ein Schalter-Musterbrett
+   PICTURE die Buttons selbst, groß und drückbar
+   COLOUR Palette der Alpha (Standard H Graphit & Limette), umschaltbar
+   TYPE IBM Plex Sans + Plex Mono für Kennbuchstaben
+   LAYOUT Kopf mit Reglern, darunter Raster aus Musterkarten; Phone: eine Spalte */
+:root{--s:1;--hold:300ms}
+html[data-p=h]{--bg:#111214;--surf:#16171a;--line:#2a2c31;--ink:#eceef3;--mute:#8a8d96;--acc:#c6f432;--acc-g:linear-gradient(135deg,#e4ff6b,#9be22d);--acc-bd:#9be22d;--on-acc:#111400;--edge:#5d8a10;--edge2:#3f5f08}
+html[data-p=b]{--bg:#0f1116;--surf:#15171d;--line:#2a2e38;--ink:#eceef3;--mute:#7c8294;--acc:#22c3ee;--acc-g:linear-gradient(135deg,#2df5b0,#22c3ee 50%,#8b5cf6);--acc-bd:#22c3ee;--on-acc:#06141a;--edge:#155f8a;--edge2:#0d3b57}
+html[data-p=d]{--bg:#0a1220;--surf:#0d1626;--line:#1f2c44;--ink:#dbe4f3;--mute:#6d7f9c;--acc:#ffb000;--acc-g:linear-gradient(180deg,#ffc53d,#ff9500);--acc-bd:#ff9500;--on-acc:#1a1000;--edge:#a85a00;--edge2:#6e3a00}
+html[data-p=c]{--bg:#f2f4f8;--surf:#fff;--line:#d3d9e6;--ink:#18181a;--mute:#6a6a70;--acc:#1530c9;--acc-g:linear-gradient(135deg,#2f5bff,#1530c9);--acc-bd:#0f1f8f;--on-acc:#fff;--edge:#0b1770;--edge2:#060e48}
+html[data-p=e]{--bg:#efe9df;--surf:#fbf8f3;--line:#d8cfc1;--ink:#18181a;--mute:#6f6a62;--acc:#ef5b45;--acc-g:linear-gradient(135deg,#ff7a59,#e8483a);--acc-bd:#c8392c;--on-acc:#fff;--edge:#9c2a1f;--edge2:#6b1a12}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "IBM Plex Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1240px;margin:0 auto;padding:28px max(5vw,16px,env(safe-area-inset-right,0px)) 48px max(5vw,16px,env(safe-area-inset-left,0px))}
+h1{font-size:34px;line-height:1.08;letter-spacing:-.02em;margin:0 0 6px;font-weight:700}
+.lead{color:var(--mute);margin:0 0 20px;max-width:70ch}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 14px;background:var(--surf);border:1px solid var(--line);margin-bottom:18px}
+.ctl label{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute)}
+.ctl output{font:500 13px "IBM Plex Mono",monospace;color:var(--ink);min-width:48px}
+.ctl input[type=range]{accent-color:var(--acc);width:150px}
+.seg{display:flex;border:1px solid var(--line)}
+.seg button{all:unset;cursor:pointer;padding:5px 10px;font-size:13px;color:var(--mute);border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--acc);color:var(--on-acc);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.card{background:var(--surf);border:1px solid var(--line);padding:14px 16px 16px;min-width:0;display:flex;flex-direction:column}
+.card .h{display:flex;gap:10px;align-items:baseline;margin-bottom:2px}
+.card .k{font:600 13px "IBM Plex Mono",monospace;color:var(--on-acc);background:var(--acc);padding:1px 7px;border-radius:2px}
+.card .n{font-weight:600;font-size:15px}
+.card p{margin:4px 0 0;font-size:13px;color:var(--mute);min-height:38px}
+.pad{flex:1;display:grid;place-items:center;min-height:120px;padding:18px 0 10px;perspective:500px}
+.card .cnt{font:500 12px "IBM Plex Mono",monospace;color:var(--mute);text-align:right}
+
+/* Grund-Button */
+.b{all:unset;box-sizing:border-box;position:relative;display:inline-flex;align-items:center;justify-content:center;height:46px;padding:0 24px;font:600 15px "IBM Plex Sans",sans-serif;color:var(--on-acc);background:var(--acc-g);border:1px solid var(--acc-bd);border-radius:5px;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;transition:transform calc(var(--s)*90ms) ease-out,filter calc(var(--s)*90ms) ease-out,box-shadow calc(var(--s)*90ms) ease-out;box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 2px 6px rgba(0,0,0,.25)}
+.b:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
+.b span{position:relative;z-index:2;pointer-events:none}
+
+/* A Referenz: so wie jetzt */
+.b.va.down{transform:translateY(1px) scale(.98);filter:brightness(.94);box-shadow:none;transition-timing-function:ease-in}
+
+/* B Raste: bleibt unten, federt mit Überschwinger */
+.b.vb.down{transform:translateY(2px) scale(.955);filter:brightness(.9);box-shadow:0 0 0 rgba(0,0,0,0);transition:transform calc(var(--s)*70ms) ease-in,filter calc(var(--s)*70ms) ease-in}
+.b.vb.up{animation:bUp calc(var(--s)*420ms) linear}
+@keyframes bUp{0%{transform:translateY(2px) scale(.955)}40%{transform:translateY(-1px) scale(1.025)}70%{transform:scale(.995)}100%{transform:none}}
+
+/* C 3D-Sockel: Kante unten */
+.b.vc{box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 6px 0 var(--edge),0 8px 0 var(--edge2),0 12px 16px rgba(0,0,0,.35);transform:translateY(-4px)}
+.b.vc.down{transform:translateY(3px);box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 1px 0 var(--edge),0 2px 0 var(--edge2),0 3px 5px rgba(0,0,0,.3);transition:transform calc(var(--s)*60ms) ease-in,box-shadow calc(var(--s)*60ms) ease-in}
+.b.vc.up{animation:cUp calc(var(--s)*380ms) cubic-bezier(.2,.7,.3,1)}
+@keyframes cUp{0%{transform:translateY(3px);box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 1px 0 var(--edge),0 2px 0 var(--edge2),0 3px 5px rgba(0,0,0,.3)}55%{transform:translateY(-6px);box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 8px 0 var(--edge),0 10px 0 var(--edge2),0 14px 18px rgba(0,0,0,.35)}100%{transform:translateY(-4px)}}
+
+/* D 3D schräg: Licht von oben links, Kante nach rechts unten */
+.b.vd{border-radius:3px;box-shadow:1px 1px 0 var(--edge),2px 2px 0 var(--edge),3px 3px 0 var(--edge),4px 4px 0 var(--edge2),6px 7px 12px rgba(0,0,0,.35);transform:translate(-2px,-2px)}
+.b.vd.down{transform:translate(2px,2px);box-shadow:0 0 0 var(--edge),0 0 0 var(--edge),0 0 0 var(--edge),0 0 0 var(--edge2),1px 1px 3px rgba(0,0,0,.3);transition:all calc(var(--s)*60ms) ease-in}
+.b.vd.up{animation:dUp calc(var(--s)*360ms) cubic-bezier(.25,.8,.3,1)}
+@keyframes dUp{0%{transform:translate(2px,2px);box-shadow:0 0 0 var(--edge),0 0 0 var(--edge),0 0 0 var(--edge),0 0 0 var(--edge2),1px 1px 3px rgba(0,0,0,.3)}60%{transform:translate(-3px,-3px);box-shadow:1px 1px 0 var(--edge),2px 2px 0 var(--edge),3px 3px 0 var(--edge),5px 5px 0 var(--edge2),7px 8px 14px rgba(0,0,0,.35)}100%{transform:translate(-2px,-2px)}}
+
+/* E Gummi: plattdrücken, wabbeln */
+.b.ve.down{transform:scale(1.07,.84);filter:brightness(.93);transition:transform calc(var(--s)*80ms) ease-in}
+.b.ve.up{animation:eUp calc(var(--s)*560ms) linear}
+@keyframes eUp{0%{transform:scale(1.07,.84)}25%{transform:scale(.93,1.1)}45%{transform:scale(1.04,.96)}65%{transform:scale(.985,1.02)}85%{transform:scale(1.005,.995)}100%{transform:none}}
+
+/* F Tastenkappe: tiefer Hub, mechanisch */
+.b.vf{height:50px;border-radius:6px;border:0;background:linear-gradient(180deg,var(--edge),var(--edge2));padding:0;box-shadow:0 3px 8px rgba(0,0,0,.4)}
+.b.vf span{display:flex;align-items:center;height:42px;margin:0 0 8px;padding:0 24px;border-radius:5px;background:var(--acc-g);box-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 -2px 4px rgba(0,0,0,.12) inset;transition:transform calc(var(--s)*45ms) cubic-bezier(.5,0,1,.5),margin calc(var(--s)*45ms)}
+.b.vf.down span{transform:translateY(6px);box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 2px 6px rgba(0,0,0,.25) inset}
+.b.vf.up span{animation:fUp calc(var(--s)*200ms) cubic-bezier(.1,.9,.3,1)}
+@keyframes fUp{0%{transform:translateY(6px)}70%{transform:translateY(-1px)}100%{transform:none}}
+
+/* G Kissen: Innenschatten, Licht kippt */
+.b.vg.down{transform:scale(.985);box-shadow:3px 3px 7px rgba(0,0,0,.35) inset,-1px -1px 0 rgba(255,255,255,.2) inset;filter:saturate(.9) brightness(.92);transition:all calc(var(--s)*90ms) ease-in}
+.b.vg.down span{transform:translate(1px,1px)}
+.b.vg span{transition:transform calc(var(--s)*90ms)}
+.b.vg.up{animation:gUp calc(var(--s)*300ms) ease-out}
+@keyframes gUp{0%{transform:scale(.985);box-shadow:3px 3px 7px rgba(0,0,0,.35) inset;filter:brightness(.92)}50%{transform:scale(1.015);filter:brightness(1.06)}100%{transform:none}}
+
+/* H Feder: schwingt mehrmals nach */
+.b.vh.down{transform:translateY(3px) scale(.97);box-shadow:none;filter:brightness(.92);transition:transform calc(var(--s)*70ms) ease-in}
+.b.vh.up{animation:hUp calc(var(--s)*700ms) linear}
+@keyframes hUp{0%{transform:translateY(3px) scale(.97)}18%{transform:translateY(-4px) scale(1.02)}36%{transform:translateY(2px)}54%{transform:translateY(-1.2px)}72%{transform:translateY(.5px)}100%{transform:none}}
+
+/* I Glanz: Lichtstreifen läuft nach dem Lösen durch */
+.b.vi{overflow:hidden}
+.b.vi::after{content:"";position:absolute;inset:-2px;z-index:1;background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.65) 48%,rgba(255,255,255,.65) 52%,transparent 70%);transform:translateX(-120%);pointer-events:none}
+.b.vi.down{transform:translateY(1px) scale(.97);filter:brightness(.9);transition-timing-function:ease-in}
+.b.vi.up{animation:iUp calc(var(--s)*260ms) cubic-bezier(.3,1.6,.6,1)}
+.b.vi.up::after{animation:shine calc(var(--s)*520ms) ease-out}
+@keyframes iUp{0%{transform:translateY(1px) scale(.97)}100%{transform:none}}
+@keyframes shine{to{transform:translateX(120%)}}
+
+/* J Stempel: flach, Ring läuft vom Klickpunkt */
+.b.vj{overflow:visible}
+.b.vj.down{transform:scale(.97);filter:brightness(.88) saturate(1.1);box-shadow:none;transition-timing-function:ease-in}
+.b.vj.up{animation:iUp calc(var(--s)*220ms) ease-out}
+.ring{position:absolute;z-index:0;width:10px;height:10px;margin:-5px 0 0 -5px;border:2px solid var(--acc);border-radius:3px;pointer-events:none;animation:ring calc(var(--s)*560ms) cubic-bezier(.2,.7,.3,1) forwards}
+@keyframes ring{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(14,6)}}
+
+/* K Kippen: neigt sich zur gedrückten Stelle */
+.b.vk{transform-style:preserve-3d;transition:transform calc(var(--s)*80ms) ease-in}
+.b.vk.down{transform:rotateX(var(--rx)) rotateY(var(--ry)) translateZ(-6px);filter:brightness(.93);box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.b.vk.up{animation:kUp calc(var(--s)*480ms) linear}
+@keyframes kUp{0%{transform:rotateX(var(--rx)) rotateY(var(--ry)) translateZ(-6px)}35%{transform:rotateX(calc(var(--rx)*-.45)) rotateY(calc(var(--ry)*-.45)) translateZ(2px)}65%{transform:rotateX(calc(var(--rx)*.15)) rotateY(calc(var(--ry)*.15))}100%{transform:none}}
+
+/* L Sockel + Feder: C und H kombiniert */
+.b.vl{box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 5px 0 var(--edge),0 7px 0 var(--edge2),0 10px 14px rgba(0,0,0,.35);transform:translateY(-3px)}
+.b.vl.down{transform:translateY(3px);box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 0 0 var(--edge),0 1px 0 var(--edge2),0 2px 4px rgba(0,0,0,.3);transition:all calc(var(--s)*55ms) ease-in}
+.b.vl.up{animation:lUp calc(var(--s)*650ms) linear}
+@keyframes lUp{0%{transform:translateY(3px);box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 0 0 var(--edge),0 1px 0 var(--edge2),0 2px 4px rgba(0,0,0,.3)}20%{transform:translateY(-7px);box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 9px 0 var(--edge),0 11px 0 var(--edge2),0 14px 18px rgba(0,0,0,.35)}40%{transform:translateY(-1.5px)}60%{transform:translateY(-4.2px)}80%{transform:translateY(-2.7px)}100%{transform:translateY(-3px)}}
+
+.note{margin-top:18px;font-size:13px;color:var(--mute)}
+@media (max-width:600px){h1{font-size:28px}.ctl{gap:10px 14px}}
+</style>
+<script>try{document.documentElement.dataset.p=localStorage.getItem("btn-test-pal")||"h"}catch(e){document.documentElement.dataset.p="h"}</script>
+<div class="wrap">
+  <h1>Button-Drücken: 12 Varianten</h1>
+  <p class="lead">Klicken oder mit Tab anwählen und Leertaste drücken. Außer bei A bleibt jeder Button die eingestellte Rastzeit unten und federt dann von selbst zurück, auch wenn du noch festhältst. Mit Zeitlupe siehst du die Bewegung genauer.</p>
+  <div class="ctl">
+    <label>Rastzeit <input type="range" id="hold" min="100" max="800" step="50" value="300"><output id="holdV">0,30 s</output></label>
+    <label><input type="checkbox" id="slow"> Zeitlupe (4×)</label>
+    <label><input type="checkbox" id="snd" checked> Klick-Ton</label>
+    <div class="seg" id="pal" role="group" aria-label="Farbwelt">
+      <button data-p="h">H Limette</button><button data-p="b">B Nordlicht</button><button data-p="d">D Mission</button><button data-p="c">C Kobalt</button><button data-p="e">E Koralle</button>
+    </div>
+  </div>
+  <div class="grid" id="grid"></div>
+  <p class="note">Sag mir einfach die Buchstaben, die dir gefallen. Kombinationen gehen auch, z. B. „C mit dem Glanz von I“. Die Rastzeit kann ich pro Button-Art einstellen (Haupt-Buttons länger, kleine Tabellen-Buttons kürzer).</p>
+</div>
+<script>
+const V=[
+ ["a","Referenz (jetzt)","So wie in der Alpha: unten solange gedrückt, sofort zurück beim Loslassen.",0],
+ ["b","Raste","Rastet ein, bleibt unten, federt mit kleinem Überschwinger zurück.",420],
+ ["c","3D-Sockel","Sitzt auf einer Kante. Drücken versenkt ihn, zurück springt er etwas über die Ruhelage.",380],
+ ["d","3D schräg","Kante nach rechts unten (Licht von oben links). Wird schräg in den Sockel geschoben.",360],
+ ["e","Gummi","Wird plattgedrückt und wabbelt beim Zurückkommen nach.",560],
+ ["f","Tastenkappe","Tiefer, schneller Hub wie eine mechanische Taste. Hart, kurz, kein Wabbeln.",200],
+ ["g","Kissen","Kein Hub, stattdessen Innenschatten. Licht kippt, Text rutscht mit.",300],
+ ["h","Feder","Springt zurück und schwingt ein paar Mal sichtbar aus.",700],
+ ["i","Glanz","Normal drücken, beim Zurückfedern läuft ein Lichtstreifen durch.",520],
+ ["j","Stempel","Flach, dunkelt ab. Vom Klickpunkt läuft ein Rahmen nach außen.",560],
+ ["k","Kippen","Neigt sich zu der Stelle, wo du drückst, und schwingt gerade zurück.",480],
+ ["l","Sockel + Feder","C und H kombiniert: Sockel-Kante mit Nachschwingen.",650],
+];
+const grid=document.getElementById("grid");
+grid.innerHTML=V.map(([k,n,d])=>`<div class="card"><div class="h"><span class="k">${k.toUpperCase()}</span><span class="n">${n}</span></div><p>${d}</p><div class="pad"><button class="b v${k}" data-v="${k}"><span>Schrift übernehmen</span></button></div><div class="cnt" id="c-${k}">0 Klicks</div></div>`).join("");
+let hold=300,slow=1,ac=null;
+const $=id=>document.getElementById(id);
+$("hold").oninput=e=>{hold=+e.target.value;$("holdV").textContent=(hold/1000).toFixed(2).replace(".",",")+" s"};
+$("slow").onchange=e=>{slow=e.target.checked?4:1;document.documentElement.style.setProperty("--s",slow)};
+function setPal(p){document.documentElement.dataset.p=p;try{localStorage.setItem("btn-test-pal",p)}catch(e){}document.querySelectorAll("#pal button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.p===p))}
+document.querySelectorAll("#pal button").forEach(b=>b.onclick=()=>setPal(b.dataset.p));
+setPal(document.documentElement.dataset.p);
+
+// Ton: kurzer gefilterter Klick, beim Zurück etwas heller
+function tone(kind,v){
+  if(!$("snd").checked)return;
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();}catch(e){return}
+  const t=ac.currentTime,len=kind==="down"?.05:.035;
+  const buf=ac.createBuffer(1,ac.sampleRate*len,ac.sampleRate),d=buf.getChannelData(0);
+  for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,v==="f"?6:3);
+  const src=ac.createBufferSource();src.buffer=buf;
+  const f=ac.createBiquadFilter();f.type="bandpass";
+  f.frequency.value=kind==="down"?(v==="f"?2600:1400):(v==="e"||v==="h"||v==="l"?900:2200);f.Q.value=v==="g"?.6:2.2;
+  const g=ac.createGain();g.gain.value=kind==="down"?.55:.3;
+  src.connect(f).connect(g).connect(ac.destination);src.start(t);
+  if(kind==="down"&&v!=="g"&&v!=="j"){const o=ac.createOscillator(),og=ac.createGain();o.frequency.setValueAtTime(v==="f"?180:120,t);o.frequency.exponentialRampToValueAtTime(50,t+.06);og.gain.setValueAtTime(.25,t);og.gain.exponentialRampToValueAtTime(.001,t+.07);o.connect(og).connect(ac.destination);o.start(t);o.stop(t+.08)}
+}
+const counts={};
+function press(b,e){
+  const v=b.dataset.v;
+  if(b.dataset.busy)return;
+  counts[v]=(counts[v]||0)+1;$("c-"+v).textContent=counts[v]+(counts[v]===1?" Klick":" Klicks");
+  if(v==="a"){
+    b.classList.add("down");tone("down",v);
+    const up=()=>{b.classList.remove("down");tone("up",v);removeEventListener("pointerup",up);removeEventListener("keyup",up)};
+    addEventListener(e&&e.type==="keydown"?"keyup":"pointerup",up);return;
+  }
+  b.dataset.busy=1;
+  if(v==="k"){const r=b.getBoundingClientRect();const x=e&&e.clientX!=null?(e.clientX-r.left)/r.width-.5:0,y=e&&e.clientY!=null?(e.clientY-r.top)/r.height-.5:0;b.style.setProperty("--ry",(x*-16)+"deg");b.style.setProperty("--rx",(y*22)+"deg")}
+  if(v==="j"){const r=b.getBoundingClientRect(),ring=document.createElement("i");ring.className="ring";ring.style.left=(e&&e.clientX!=null?e.clientX-r.left:r.width/2)+"px";ring.style.top=(e&&e.clientY!=null?e.clientY-r.top:r.height/2)+"px";b.appendChild(ring);setTimeout(()=>ring.remove(),600*slow)}
+  b.classList.remove("up");void b.offsetWidth;b.classList.add("down");tone("down",v);
+  setTimeout(()=>{
+    b.classList.remove("down");b.classList.add("up");tone("up",v);
+    const dur=V.find(x=>x[0]===v)[3]*slow;
+    setTimeout(()=>{b.classList.remove("up");delete b.dataset.busy},dur);
+  },hold*slow);
+}
+grid.addEventListener("pointerdown",e=>{const b=e.target.closest(".b");if(b&&e.button===0)press(b,e)});
+grid.addEventListener("keydown",e=>{const b=e.target.closest(".b");if(b&&(e.key===" "||e.key==="Enter")){e.preventDefault();if(!e.repeat)press(b,e)}});
+</script>

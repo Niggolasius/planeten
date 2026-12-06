@@ -1,0 +1,42 @@
+<!doctype html><html><head><meta charset=utf8><style>body{margin:0;background:#0d0a1f;font:14px system-ui;color:#eee}</style></head><body>
+<canvas id=out></canvas>
+<script src="npm/package/build/three.min.js"></script>
+<script src="kit.js"></script>
+<script>
+const RC={common:'#9aa3b5',rare:'#4fa3ff',epic:'#b45cff',legendary:'#ffb02e',mythic:'#ff4fa0'};
+window.renderSheet = function(job){
+  const tile=job.tile||300, cols=job.cols, specs=job.specs;
+  THREE.ColorManagement.legacyMode=false;
+  const kit=createChunkyKit(THREE);
+  const rnd=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
+  rnd.outputEncoding=THREE.sRGBEncoding; rnd.toneMapping=THREE.ACESFilmicToneMapping; rnd.toneMappingExposure=1.0;
+  rnd.shadowMap.enabled=true; rnd.shadowMap.type=THREE.PCFSoftShadowMap;
+  rnd.setPixelRatio(2); rnd.setSize(tile,tile); rnd.setClearColor(0,0);
+  const scene=new THREE.Scene(); const cam=new THREE.PerspectiveCamera(32,1,0.05,100); scene.add(cam);
+  kit.attachChunkyLights(scene,cam);
+  const rows=Math.ceil(specs.length/cols), head=50, lab=40, S=2;
+  const out=document.getElementById('out'); out.width=cols*tile*S; out.height=(head+rows*(tile+lab))*S;
+  const g=out.getContext('2d'); g.scale(S,S); g.fillStyle='#0d0a1f'; g.fillRect(0,0,out.width,out.height);
+  g.fillStyle='#f3eeff'; g.font='700 22px system-ui'; g.fillText(job.title,14,33);
+  specs.forEach((s,i)=>{
+    const x=(i%cols)*tile, y=head+Math.floor(i/cols)*(tile+lab);
+    const bg=g.createRadialGradient(x+tile*0.42,y+tile*0.4,10,x+tile/2,y+tile/2,tile*0.75); bg.addColorStop(0,'#33235c'); bg.addColorStop(1,'#120c28');
+    g.fillStyle=bg; g.fillRect(x+3,y,tile-6,tile);
+    const rr=(n)=>{let a=n*9301+49297; return ()=>((a=(a*9301+49297)%233280)/233280);}; const R=rr(i+7);
+    for(let k=0;k<26;k++){ g.fillStyle=`rgba(255,240,255,${0.15+R()*0.4})`; g.beginPath(); g.arc(x+6+R()*(tile-12),y+R()*tile,R()*1.3+0.3,0,7); g.fill(); }
+    const json=s.json||kit.randomChunky(s.seed,s.rarity);
+    const grp=kit.buildChunky(json,s.style||{}); grp.rotation.y=s.rot??0.5; scene.add(grp);
+    const ext=Math.max(1.75,grp.userData.extent)*1.1;
+    const dist=ext/Math.sin(16*Math.PI/180);
+    cam.position.set(0.18,0.32,1).normalize().multiplyScalar(dist); cam.lookAt(0,0,0);
+    rnd.render(scene,cam);
+    g.drawImage(rnd.domElement,x,y,tile,tile);
+    g.fillStyle=RC[json.rarity]||'#fff'; g.beginPath(); g.roundRect(x+12,y+12,g.measureText(json.rarity).width+60,24,12); g.fill();
+    g.fillStyle='#120c28'; g.font='700 12px system-ui'; g.fillText(json.rarity.toUpperCase(),x+22,y+28);
+    g.fillStyle='#f3eeff'; g.font='600 15px system-ui'; g.fillText(s.label||'',x+12,y+tile+19);
+    g.fillStyle='#a89fc8'; g.font='12px system-ui'; g.fillText(s.sub||json.body.type,x+12,y+tile+35);
+    scene.remove(grp); kit.disposeChunky(grp);
+  });
+  return true;
+}
+</script></body></html>

@@ -1,0 +1,44 @@
+<!doctype html><html><head><meta charset=utf8></head><body style="margin:0;background:#05060d"><canvas id=out></canvas>
+<script>
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const gauss=(r)=>{let u=0;while(!u)u=r();return Math.sqrt(-2*Math.log(u))*Math.cos(6.2832*r());};
+const K=10/Math.sqrt(150000), ARMS=4;
+// mode 'lin': wie in den Bildern (Drall wächst linear mit Radius); 'log': logarithmische Spirale (Form bleibt gleich)
+function pos(n,mode){const r=mulberry(n*2654435761^0x9e37);const base=K*Math.sqrt(n+40);let rad,th;const arm=n%ARMS;
+  if(n<2500){th=r()*6.2832;rad=Math.abs(gauss(r))*0.9;}
+  else if(mode==='lin'){rad=base+gauss(r)*0.22;const loose=r()<0.14;th=arm*6.2832/ARMS+base*0.46+gauss(r)*(loose?0.55:0.2)/(0.6+base*0.08);}
+  else {rad=base*(1+gauss(r)*0.03);const loose=r()<0.14;th=arm*6.2832/ARMS+2.6*Math.log(base)+gauss(r)*(loose?0.42:0.16);}
+  const rr=r();const rar=rr<0.65?0:rr<0.9?1:rr<0.98?2:rr<0.998?3:4;return [rad*Math.cos(th),rad*Math.sin(th),rar];}
+const WT=[[0.55,0.6,0.78,1],[0.3,0.6,1,1.4],[0.7,0.36,1,2],[1,0.7,0.2,3],[1,0.3,0.6,5]];
+const PW=420,PH=300,S=2;
+function panel(N,mode,fixedR){ // fixedR: gleicher Maßstab wie Galaxie mit fixedR Radius; sonst eingepasst
+  const R=K*Math.sqrt(N+40)*1.08, sc=(PH*0.5)/(fixedR||R)/0.62*0.98, tilt=0.55;
+  const GW=PW*S,GH=PH*S,acc=new Float32Array(GW*GH*3);const step=Math.max(1,Math.floor(N/3e6));
+  for(let n=0;n<N;n+=step){const [x,z,rar]=pos(n,mode);const px=(GW/2+x*sc*S)|0,py=(GH/2+z*sc*S*tilt)|0;if(px<0||py<0||px>=GW||py>=GH)continue;const w=WT[rar],o=(py*GW+px)*3;for(let k=0;k<3;k++)acc[o+k]+=w[k]*w[3]*step;}
+  // Belichtung: an Planeten pro Pixel anpassen
+  const disc=Math.PI*Math.pow(R*sc*S,2)*tilt, per=N/Math.max(disc,1);
+  const rad=Math.max(1,Math.round(2*S)); const t=new Float32Array(acc.length);
+  for(let p=0;p<2;p++){for(let y=0;y<GH;y++)for(let x=rad;x<GW-rad;x++)for(let k=0;k<3;k++){let s=0;for(let d=-rad;d<=rad;d++)s+=acc[(y*GW+x+d)*3+k];t[(y*GW+x)*3+k]=s/(2*rad+1);}
+    for(let y=rad;y<GH-rad;y++)for(let x=0;x<GW;x++)for(let k=0;k<3;k++){let s=0;for(let d=-rad;d<=rad;d++)s+=t[((y+d)*GW+x)*3+k];acc[(y*GW+x)*3+k]=s/(2*rad+1);}}
+  const c=document.createElement('canvas');c.width=GW;c.height=GH;const g=c.getContext('2d');const id=g.createImageData(GW,GH);
+  const ex=0.45/Math.max(per,0.02);
+  for(let i=0;i<GW*GH;i++){for(let k=0;k<3;k++)id.data[i*4+k]=255*(1-Math.exp(-acc[i*3+k]*ex));id.data[i*4+3]=255;}
+  g.putImageData(id,0,0);
+  const gr=g.createRadialGradient(GW/2,GH/2,0,GW/2,GH/2,Math.min(60,R*sc*S*0.25)+6);gr.addColorStop(0,'rgba(255,236,200,0.6)');gr.addColorStop(1,'rgba(255,200,150,0)');g.globalCompositeOperation='lighter';g.fillStyle=gr;g.fillRect(0,0,GW,GH);
+  return c;}
+const de=n=>n.toLocaleString('de-DE');
+window.render=function(){
+  const Ns=[10000,150000,1000000,10000000], head=70, lab=44, rowH=PH+lab+34;
+  const out=document.getElementById('out');out.width=PW*4*S;out.height=(head+rowH*3)*S;const g=out.getContext('2d');g.scale(S,S);
+  g.fillStyle='#05060d';g.fillRect(0,0,PW*4,head+rowH*3);
+  g.fillStyle='#e6ebf7';g.font='600 22px system-ui';g.fillText('Wie die Galaxie wächst: 10.000 bis 10 Mio. Planeten',16,32);
+  g.fillStyle='#9aa5c6';g.font='14px system-ui';g.fillText('Neue Drops landen immer außen. Durchmesser wächst mit der Wurzel der Planetenzahl: 100-mal mehr Planeten = 10-mal so breit.',16,54);
+  const rows=[['A · Regel aus den Vorschaubildern, eingepasst','Arme wickeln sich mit jedem Wachstum enger, bei 10 Mio. fast Ringe','lin',0],
+              ['B · Logarithmische Spirale, eingepasst (mein Vorschlag)','Form bleibt in jeder Größe gleich, Galaxie wird nur größer','log',0],
+              ['C · Wie B, aber fester Maßstab (so groß wie bei 10 Mio.)','So sieht man das echte Wachstum: frühe Galaxie ist ein kleiner Fleck in der Mitte','log',K*Math.sqrt(1e7)*1.08]];
+  rows.forEach((row,ri)=>{const y0=head+ri*rowH;g.fillStyle='#e6ebf7';g.font='600 15px system-ui';g.fillText(row[0],16,y0+18);const tw=g.measureText(row[0]).width;g.fillStyle='#9aa5c6';g.font='13px system-ui';g.fillText(row[1],16+tw+24,y0+18);
+    Ns.forEach((N,i)=>{const c=panel(N,row[2],row[3]);g.drawImage(c,i*PW,y0+28,PW,PH);
+      g.fillStyle='#eef2fb';g.font='600 14px system-ui';g.fillText(de(N)+' Planeten',i*PW+14,y0+28+PH+20);
+      g.fillStyle='#9aa5c6';g.font='12.5px system-ui';g.fillText('Durchmesser '+(Math.sqrt(N/150000)).toFixed(2).replace('.',',')+' × heute (Bild 1)',i*PW+14,y0+28+PH+37);});});
+  return out.toDataURL('image/png');};
+</script></body></html>

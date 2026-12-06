@@ -1,0 +1,265 @@
+/* Werkzeug-Neugestaltungen 1-10 (Nicolas 05.12.): ordentlich, einheitlich, Seltenheit NUR am Namen.
+   W = alle neuen Varianten (data-wz != 0), Vn = Variante n. build.py setzt die Platzhalter ein. */
+
+/* Seltenheits-Wort: überall (auch „Bisher“). Farbe passt sich hell/dunkel an. */
+.rw { color: color-mix(in srgb, var(--rwc, var(--ink)) 78%, var(--ink)); font-weight: 700; }
+.rw.r-common { color: var(--ink2); }
+.sn { font-variant-numeric: tabular-nums; }
+
+/* ================= Gemeinsame Basis aller neuen Varianten ================= */
+W .home .hero { background: var(--surf2); border: 1px solid var(--line); box-shadow: none; }
+W .home .hero .ring { animation: none; border-width: 1.5px; }
+W .home .hero.has .ring { box-shadow: 0 0 0 4px color-mix(in srgb, var(--acc) 14%, transparent); }
+W .home .hero .ha .btn.gold, W .sec > .lab .btn.gold { --b: var(--surf); --bi: var(--ink); --bb: var(--line); }
+W .sec > .lab { font-size: 12px; display: flex; align-items: center; gap: 6px; min-height: 30px; }
+W .home .sec { border-bottom: 0; padding: 16px 18px 6px; }
+
+W .scard, W .scard.cur, W .scard.full { box-shadow: none; height: auto; min-height: 0; }
+W .scard .sh { white-space: nowrap; }
+W .scard { border-color: var(--line); }
+W .scard:hover { border-color: color-mix(in srgb, var(--ink) 26%, var(--line)); transform: none; }
+W .scard.cur { border-color: var(--acc); box-shadow: 0 0 0 1px var(--acc); }
+W .scard.full { border-color: color-mix(in srgb, var(--acc) 55%, var(--line)); }
+W .scard .sh { font-size: 11.5px; }
+W .scard .sh b { color: var(--ink); }
+W .scard .who .nm b { font-size: 15px; font-weight: 600; }
+W .scard .who .nm .pr { font-size: 12.5px; }
+W .scard .lag .lab { font-size: 11px; }
+W .scard .lag .meter, W .scard .lag .meter.full { --c: var(--acc); height: 3px; }
+W .scard .lag .meter.full i, W .scard.full .meter i { animation: none; }
+W .tpips i.on { background: var(--ink2); }
+/* Truhen-Reihe: einfarbig, nur Füllstand zählt */
+W .chrow i { background: transparent; color: var(--ink2); filter: none; opacity: .2; }
+W .chrow i.on { background: transparent; opacity: 1; color: var(--ink); }
+/* Abholen: ruhiger Rahmen-Knopf, Akzent nur wenn etwas abholbar ist */
+W .scard .btn.gold { --b: transparent; --bi: var(--acc-text, var(--acc)); --bb: color-mix(in srgb, var(--acc) 55%, var(--line)); font-weight: 600; }
+W .scard .btn.gold:hover { --b: color-mix(in srgb, var(--acc) 10%, transparent); }
+W .scard .btn.gold .muted { color: inherit; opacity: .7; }
+W .scard.free .btn.primary, W .scard.lock .btn.gold { --b: transparent; --bg-g: none; --bi: var(--ink); --bb: var(--line); }
+W .scard.free, W .scard.lock { border-style: dashed; }
+W .scard .fr svg { color: var(--mute); }
+
+/* Items: eine Familie, ein Material */
+W .tile.it, W .tile.it.chc, W .tile.it.sigc, W .tile.it.dmc { background: var(--surf2); border: 1px solid var(--line); box-shadow: none; overflow: hidden; }
+W .tile.it::before { display: none !important; }
+W .tile.it:hover, W .tile.it.sigc:hover, W .tile.it.dmc:hover { border-color: color-mix(in srgb, var(--ink) 26%, var(--line)); box-shadow: none; background: var(--surf2); }
+W .tile.it .ic { color: var(--ink2); margin-top: -12px; }
+W .tile.it .ic svg { width: 34px; height: 34px; filter: none; }
+W .tile.it .nm, W .tile.it.chc .nm, W .tile.it.sigc .nm, W .tile.it.dmc .nm { color: var(--mute); font: 600 11px/1 var(--font-ui); letter-spacing: 0; text-transform: none; }
+W .tile.it .cnt, W .tile.it.sigc .cnt, W .tile.it.dmc .cnt { color: var(--ink); text-shadow: none; font-size: 16px; }
+W .tile.it .ready, W .tile.it.chc .ready, W .tile.it.dmc .ready { background: transparent; color: var(--acc-text, var(--acc)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 60%, transparent); animation: none; font-size: 10px; }
+
+/* ================= 1 Ruhig: gleiche Karten, Truhen als Balken ================= */
+V1 .scards { grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); gap: 12px; }
+V1 .scard { padding: 14px; gap: 12px; }
+V1 .chrow { gap: 4px; margin: 6px 0; }
+V1 .chrow i { height: 8px; background: var(--off); opacity: 1; border-radius: 1px; }
+V1 .chrow i svg { display: none; }
+V1 .chrow i.on { background: var(--rc); }
+
+/* ================= 2 Liste: ein Platz = eine Zeile ================= */
+V2 .home .hero { padding: 12px 16px; gap: 16px; height: auto; min-height: 76px; }
+V2 .home .hero .ha { width: auto; } V2 .home .hero .ha .btn { width: auto; }
+V2 .home .hero .ring { width: 44px; height: 44px; } V2 .home .hero .ring svg { width: 22px; height: 22px; }
+V2 .home .hero .big { font-size: 26px; }
+V2 .home .hero .ha { flex-direction: row; align-items: center; }
+V2 .home .hero .ha .btn.lg { height: 38px; }
+V2 .home .hero .ha .btn.sm { height: 38px; }
+V2 .scards { grid-template-columns: 1fr; gap: 0; border: 1px solid var(--line); border-radius: var(--r-sm); overflow: hidden; }
+V2 .scard { display: grid; grid-template-columns: 150px minmax(0, 1fr) minmax(0, 300px) 150px; align-items: center; gap: 18px; padding: 8px 14px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: var(--surf2); min-height: 62px; }
+V2 .scard:last-child { border-bottom: 0; }
+V2 .scard:nth-child(even) { background: var(--surf); }
+V2 .scard.cur { box-shadow: inset 0 0 0 1px var(--acc); }
+V2 .scard .who .art, V2 .scard .who .art img.thumb { width: 40px; height: 40px; }
+V2 .scard .who .nm { flex-direction: row; align-items: baseline; gap: 12px; }
+V2 .scard .lag .row { margin-bottom: 0; } V2 .scard .lag .row .lab { display: none; }
+V2 .scard .lag { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 10px; }
+V2 .scard .lag .row { grid-column: 2; grid-row: 1; }
+V2 .scard .chrow { grid-column: 1; grid-row: 1; margin: 0; }
+V2 .scard .lag .meter { grid-column: 1; grid-row: 2; }
+V2 .scard .lag .st { display: none; }
+V2 .chrow i { height: 8px; background: var(--off); opacity: 1; } V2 .chrow i svg { display: none; } V2 .chrow i.on { background: var(--rc); }
+V2 .scard .btn.wide { margin: 0; }
+V2 .scard.free, V2 .scard.lock { border-style: solid; background: transparent; }
+V2 .scard .fr { flex-direction: row; justify-content: flex-start; grid-column: 2 / 4; padding: 0; gap: 10px; text-align: left; }
+V2 .scard .fr svg { width: 18px; height: 18px; }
+V2 .tiles.items:has(.sm) { gap: 8px; }
+V2 .tile.it.sm { width: auto; height: 44px; flex-direction: row; padding: 0 14px 0 10px; gap: 10px; }
+V2 .tile.it.sm .ic { margin: 0; width: 24px; height: 24px; } V2 .tile.it.sm .ic svg { width: 24px; height: 24px; }
+V2 .tile.it.sm .nm, V2 .tile.it.sm .cnt { position: static; }
+V2 .tile.it.sm .nm { font-size: 13px; color: var(--ink2); }
+V2 .tile.it.sm .ready { position: static; order: 9; }
+
+/* ================= 3 Zwei Spalten: breite Karten, Knopf rechts ================= */
+V3 .scards { grid-template-columns: repeat(auto-fill, minmax(440px, 1fr)); gap: 10px; }
+V3 .scard { display: grid; grid-template-columns: 76px minmax(0, 1fr) 132px; grid-template-rows: auto auto 1fr; column-gap: 16px; row-gap: 6px; padding: 14px 16px; }
+V3 .scard .who { display: contents; }
+V3 .scard .who .art { grid-column: 1; grid-row: 1 / 4; align-self: center; }
+V3 .scard .who .art, V3 .scard .who .art img.thumb { width: 76px; height: 76px; }
+V3 .scard .sh { grid-column: 2; grid-row: 1; }
+V3 .scard .who .nm { grid-column: 2; grid-row: 2; gap: 2px; }
+V3 .scard .lag { grid-column: 2; grid-row: 3; }
+V3 .scard .lag .st { display: none; }
+V3 .scard .btn.wide { grid-column: 3; grid-row: 1 / 4; align-self: center; height: 40px; margin: 0; }
+V3 .scard.free, V3 .scard.lock { display: grid; }
+V3 .scard .fr { grid-column: 1 / 3; grid-row: 2 / 4; flex-direction: row; gap: 10px; justify-content: flex-start; text-align: left; padding: 0; }
+V3 .chrow i { height: 18px; }
+
+/* ================= 4 Kacheln: kompakte Fächer, Planet im Mittelpunkt ================= */
+V4 .scards { grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 10px; }
+V4 .scard { padding: 12px; gap: 8px; align-items: stretch; text-align: center; }
+V4 .scard .who { flex-direction: column; gap: 6px; }
+V4 .scard .who .art, V4 .scard .who .art img.thumb { width: 78px; height: 78px; }
+V4 .scard .who .nm { align-items: center; }
+V4 .scard .lag .row .lab, V4 .scard .lag .st { display: none; }
+V4 .scard .lag .row { justify-content: center; margin: 0; }
+V4 .chrow { gap: 3px; margin: 4px 0 6px; }
+V4 .chrow i { height: 6px; background: var(--off); opacity: 1; border-radius: 3px; } V4 .chrow i svg { display: none; } V4 .chrow i.on { background: var(--rc); }
+V4 .scard .lag .meter { display: none; }
+V4 .scard .sh .tpips { display: none; }
+V4 .tiles.items:has(.sm) { gap: 10px; }
+V4 .tile.it.sm { width: 112px; height: 112px; }
+
+/* ================= 5 Raster: ein Feld, gemeinsame Linien ================= */
+V5 .home .hero { border-radius: 0; }
+V5 .scards { gap: 0; border-top: 1px solid var(--line); border-left: 1px solid var(--line); grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); }
+V5 .scard, V5 .scard.free, V5 .scard.lock { border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); border-radius: 0; background: var(--surf); padding: 14px; }
+V5 .scard:hover { background: var(--surf2); }
+V5 .scard.cur { box-shadow: inset 0 0 0 2px var(--acc); }
+V5 .scard.full { box-shadow: inset 0 2px 0 var(--acc); }
+V5 .scard .sh { padding-bottom: 10px; border-bottom: 1px solid var(--line2); }
+V5 .chrow i { height: 16px; }
+V5 .scard .btn.wide { border-radius: 0; }
+V5 .tiles.items:has(.sm) { gap: 0; border-top: 1px solid var(--line); border-left: 1px solid var(--line); width: max-content; max-width: 100%; }
+V5 .tile.it.sm, V5 .tile.it.sm:hover { border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); border-radius: 0; background: var(--surf); }
+V5 .tile.it.sm:hover { background: var(--surf2); }
+
+/* ================= 6 Ring: Truhen als Kranz um den Planeten ================= */
+V6 .scards { grid-template-columns: repeat(auto-fill, minmax(214px, 1fr)); gap: 12px; }
+V6 .scard { padding: 12px 14px 14px; gap: 8px; }
+V6 .scard .who { flex-direction: column; gap: 8px; text-align: center; }
+V6 .scard .who .art { margin: 30px 20px; }
+V6 .scard .who .art, V6 .scard .who .art img.thumb { width: 84px; height: 84px; }
+V6 .scard .who .nm { align-items: center; }
+V6 .scard .lag { position: static; }
+V6 .scard .lag .row .lab, V6 .scard .lag .st, V6 .scard .lag .meter { display: none; }
+V6 .scard .lag .row { justify-content: center; margin: 0; font-size: 13px; }
+V6 .chrow { position: absolute; left: 50%; top: 107px; width: 0; height: 0; margin: 0; display: block; }
+V6 .chrow i { position: absolute; left: -8px; top: -8px; width: 16px; height: 16px; border-radius: 50%; background: var(--off); opacity: 1; transform: rotate(calc(var(--i) * 36deg - 90deg)) translateX(64px) rotate(calc(90deg - var(--i) * 36deg)); }
+V6 .chrow i svg { display: none; }
+V6 .chrow i.on { background: var(--rc); box-shadow: 0 0 0 3px var(--surf2); }
+V6 .scard.full .chrow i.on { background: var(--acc); }
+V6 .scard .sh { position: relative; z-index: 1; }
+
+/* ================= 7 Nummern: große Platznummer, Linie oben statt Kasten ================= */
+V7 .home .hero { background: transparent; border: 0; border-top: 2px solid var(--ink); border-radius: 0; padding: 16px 0 6px; margin-left: 18px; margin-right: 18px; }
+V7 .scards { counter-reset: sl; grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); gap: 28px 22px; }
+V7 .scard, V7 .scard.free, V7 .scard.lock { counter-increment: sl; background: transparent; border: 0; border-top: 2px solid var(--ink2); border-radius: 0; padding: 12px 0 0; }
+V7 .scard.free, V7 .scard.lock { border-top-style: dashed; border-top-color: var(--mute); }
+V7 .scard.cur { box-shadow: none; border-top-color: var(--acc); }
+V7 .scard.full { border-top-color: var(--acc); }
+V7 .scard::before { content: counter(sl, decimal-leading-zero); position: absolute; right: 0; top: 8px; font: 700 34px/1 var(--num-font); color: color-mix(in srgb, var(--ink) 22%, transparent); letter-spacing: -.02em; }
+V7 .scard .sh .lvl, V7 .scard .sh .tpips { position: relative; } V7 .scard .sh .sp { flex: 0 0 8px; }
+V7 .scard .sh { padding-right: 60px; } V7 .scard .sh .tpips { display: none; }
+V7 .chrow i { height: 16px; }
+V7 .tile.it.sm { background: transparent; border-width: 0; border-top: 2px solid var(--line); border-radius: 0; }
+
+/* ================= 8 Flach: Blöcke ohne Rahmen, Knopf als Fuß ================= */
+V8 .home .hero { border: 0; border-radius: 0; }
+V8 .scards { grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); gap: 14px; }
+V8 .scard, V8 .scard.full { border: 0; border-radius: 0; background: var(--surf2); padding: 16px 16px 0; gap: 12px; overflow: hidden; }
+V8 .scard.cur { box-shadow: inset 0 0 0 2px var(--acc); }
+V8 .scard.free, V8 .scard.lock { background: color-mix(in srgb, var(--surf2) 50%, transparent); border: 0; }
+V8 .scard .btn.wide { margin: auto -16px 0; width: calc(100% + 32px); height: 40px; border-radius: 0; border-width: 1px 0 0; }
+V8 .scard .who .art, V8 .scard .who .art img.thumb { width: 60px; height: 60px; }
+V8 .chrow i { height: 20px; background: var(--surf); opacity: 1; color: color-mix(in srgb, var(--ink) 22%, transparent); }
+V8 .chrow i.on { color: var(--rc); background: var(--surf); }
+V8 .tile.it.sm { border: 0; border-radius: 0; }
+
+/* ================= 9 Leitstand: Signal + Items links, Plätze rechts ================= */
+V9 .home { display: grid; grid-template-columns: 286px minmax(0, 1fr); grid-template-rows: auto 1fr; align-items: start; }
+V9 .home > .hero { height: auto; padding: 18px !important;
+  grid-column: 1; grid-row: 1; grid-template-columns: 1fr; text-align: left; gap: 14px; margin: 16px 0 0 18px; padding: 18px; }
+V9 .home > .hero .ring { width: 52px; height: 52px; }
+V9 .home > .hero .nx { flex-direction: column; align-items: stretch; gap: 6px; }
+V9 .home > .hero .nx .meter { width: 100%; }
+V9 .home > .hero .ha { width: auto; }
+V9 .home > .sec:nth-child(2) { grid-column: 2; grid-row: 1 / 3; padding-top: 16px; }
+V9 .home > .sec:nth-child(3) { grid-column: 1; grid-row: 2; padding: 16px 0 16px 18px; }
+V9 .home > .sec:nth-child(3) .tiles.items { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+V9 .home > .sec:nth-child(3) .tile.it.sm { width: auto; height: 84px; }
+V9 .home > .sec:nth-child(3) .tile.it .ic svg { width: 28px; height: 28px; }
+V9 .scards { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+V9 .chrow i { height: 8px; background: var(--off); opacity: 1; } V9 .chrow i svg { display: none; } V9 .chrow i.on { background: var(--rc); }
+
+/* ================= 10 Leise: fast nur Text, Zahl statt Symbole ================= */
+V10 .home .hero { background: transparent; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; margin: 6px 18px 0; padding: 16px 0 18px; }
+V10 .home .hero .ring { border: 0; width: 40px; height: 40px; }
+V10 .scards { grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); gap: 0 28px; }
+V10 .scard, V10 .scard.full, V10 .scard.free, V10 .scard.lock { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; padding: 14px 0; gap: 8px; }
+V10 .scard.cur { box-shadow: none; border-bottom-color: var(--acc); }
+V10 .scard .who .art, V10 .scard .who .art img.thumb { width: 40px; height: 40px; }
+V10 .chrow, V10 .scard .lag .row .lab { display: none; }
+V10 .scard .lag .row { margin: 0; }
+V10 .scard .lag .row .small { font: 600 16px/1 var(--font-ui); color: var(--ink); }
+V10 .scard .lag .meter { height: 2px; margin-top: 6px; }
+V10 .scard .lag .st { display: none; }
+V10 .scard .btn.wide, V10 .scard .btn.gold, V10 .scard.free .btn.primary, V10 .scard.lock .btn.gold { --b: transparent; --bb: transparent; justify-content: flex-start; padding: 0; height: 32px; width: auto; align-self: flex-start; }
+V10 .scard .btn.wide:not([disabled])::after { content: '→'; margin-left: 2px; }
+V10 .scard .btn[disabled] { border: 0 !important; }
+V10 .tiles.items:has(.sm) { gap: 0 24px; }
+V10 .tile.it.sm, V10 .tile.it.sm:hover { width: auto; height: 40px; flex-direction: row; gap: 8px; padding: 0; background: transparent; border: 0; }
+V10 .tile.it.sm .ic { margin: 0; width: 20px; height: 20px; } V10 .tile.it.sm .ic svg { width: 20px; height: 20px; }
+V10 .tile.it.sm .nm, V10 .tile.it.sm .cnt { position: static; }
+V10 .tile.it.sm .nm { font-size: 13px; color: var(--ink2); }
+V10 .tile.it.sm .ready { position: static; order: 9; }
+V4 .scard .lag .row .sp, V6 .scard .lag .row .sp { display: none; }
+
+/* Seltenheits-Farbe von Kacheln/Karten nehmen (Rahmen, Leisten, Glühen); bleibt nur am Namen */
+W .tile:not(.it), W .tile.cur:not(.it) { box-shadow: none; }
+W .tile.cur:not(.it) { box-shadow: 0 0 0 1px var(--acc); }
+
+/* Farbe zurück (Nicolas 21:32: „alles farblos“): Seltenheit als weicher Schein HINTER dem Objekt + farbige Symbole, Rahmen bleiben ruhig */
+W .tile.pt .art, W .tile.pt .art:has(img.in), W .scard .who .art { background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--rc) 34%, transparent) 0, color-mix(in srgb, var(--rc) 10%, transparent) 45%, transparent 68%); border-radius: 50%; }
+W .tile.it, W .tile.it.chc, W .tile.it.sigc, W .tile.it.dmc, W .tile.it:hover, W .tile.it.sigc:hover, W .tile.it.dmc:hover { background: radial-gradient(58% 50% at 50% 40%, color-mix(in srgb, var(--rc) 26%, transparent), transparent 72%), var(--surf2); }
+W .tile.it.dmc { --rc: #ff4d64 !important; }
+W .tile.it .ic { color: var(--rc); }
+W .tile.it .ic svg { filter: drop-shadow(0 2px 6px color-mix(in srgb, var(--rc) 35%, transparent)); }
+W .chrow i.on { color: var(--rc); }
+W .tpips i.on { background: var(--acc); }
+
+/* Mythic-Schrift (Nicolas 21:54): normale rote Schrift, Varianten mit farbiger Kontur, KEIN weißer Kasten. html[data-myth] */
+:root[data-myth="1"] .rw.r-mythic, :root[data-myth="1"] .tile.it .nm .rw.r-mythic { color:#ff3d6e;text-shadow:none; }
+:root[data-myth="2"] .rw.r-mythic, :root[data-myth="2"] .tile.it .nm .rw.r-mythic { color:#ff3d6e;text-shadow:-1px 0px 0 #ffcf5a,1px 0px 0 #ffcf5a,0px -1px 0 #ffcf5a,0px 1px 0 #ffcf5a,-1px -1px 0 #ffcf5a,1px -1px 0 #ffcf5a,-1px 1px 0 #ffcf5a,1px 1px 0 #ffcf5a,0 0 8px rgba(255,190,60,.45); }
+:root[data-myth="3"] .rw.r-mythic, :root[data-myth="3"] .tile.it .nm .rw.r-mythic { color:#ff5a7e;text-shadow:-1px 0px 0 #5a0016,1px 0px 0 #5a0016,0px -1px 0 #5a0016,0px 1px 0 #5a0016,-1px -1px 0 #5a0016,1px -1px 0 #5a0016,-1px 1px 0 #5a0016,1px 1px 0 #5a0016,0 0 10px rgba(255,61,110,.7); }
+:root[data-myth="4"] .rw.r-mythic, :root[data-myth="4"] .tile.it .nm .rw.r-mythic { color:#ff3d6e;text-shadow:-1px 0 0 #ffe14d,1px 0 0 #4dd8ff,0 -1px 0 #5dff8a,0 1px 0 #c05cff,0 0 8px rgba(255,61,110,.5); }
+:root[data-myth="5"] .rw.r-mythic, :root[data-myth="5"] .tile.it .nm .rw.r-mythic { background:linear-gradient(90deg,#ff2d55,#ff5fa2 50%,#ff8a3d);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 0 1px #5a0016) drop-shadow(0 0 6px rgba(255,61,110,.45)); }
+:root[data-myth="6"] .rw.r-mythic, :root[data-myth="6"] .tile.it .nm .rw.r-mythic { color:#ff3d6e;text-shadow:-1px 0px 0 #b35cff,1px 0px 0 #b35cff,0px -1px 0 #b35cff,0px 1px 0 #b35cff,-1px -1px 0 #b35cff,1px -1px 0 #b35cff,-1px 1px 0 #b35cff,1px 1px 0 #b35cff,0 0 9px rgba(179,92,255,.5); }
+/* Platz-Level auf der Karte gut sichtbar (06.12.): Akzent-Schild, Max-Level voll gefüllt */
+W .scard .sh .lvl { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 3px; font: 700 12px/1 var(--mono, ui-monospace, monospace); letter-spacing: .02em; color: var(--acc); background: color-mix(in srgb, var(--acc) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 35%, transparent); }
+W .scard .sh .lvl.max { color: var(--acc-ink, #0d0f12); background: var(--acc); box-shadow: none; }
+/* Knöpfe „sanft“ mit Handy-Gefühl (Nicolas 06.12.): weich eindrücken, federnd zurück, keine harten Schatten. html[data-btn="alt"] = bisher */
+:root:not([data-wz="0"]):not([data-btn="alt"]) .btn { --r-btn: 7px; box-shadow: 0 1px 2px rgba(0, 0, 0, .22), inset 0 1px 0 rgba(255, 255, 255, .06); border-color: color-mix(in srgb, var(--bb) 70%, transparent);
+  transition: background-color .18s ease-out, color .18s ease-out, border-color .18s ease-out, box-shadow .3s ease-out, transform .42s cubic-bezier(.34, 1.56, .64, 1), filter .18s ease-out; }
+:root:not([data-wz="0"]):not([data-btn="alt"]) .btn:hover { filter: none; background: color-mix(in srgb, var(--ink) 6%, var(--bg-g, var(--b))); border-color: color-mix(in srgb, var(--ink) 18%, var(--bb)); }
+:root:not([data-wz="0"]):not([data-btn="alt"]) .btn.primary:hover { background: var(--bg-g, var(--b)); filter: brightness(1.06); }
+:root:not([data-wz="0"]):not([data-btn="alt"]) .btn:active, :root:not([data-wz="0"]):not([data-btn="alt"]) .btn.down { transform: scale(.955); filter: brightness(.93); box-shadow: 0 0 0 rgba(0, 0, 0, 0); transition-duration: .07s, .07s, .07s, .07s, .07s, .07s; transition-timing-function: ease-out; }
+:root:not([data-wz="0"]):not([data-btn="alt"]) .btn.primary { box-shadow: 0 1px 2px rgba(0, 0, 0, .25), inset 0 1px 0 rgba(255, 255, 255, .22); }
+:root:not([data-wz="0"]):not([data-btn="alt"]) .btn:focus-visible { outline: 0; box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 45%, transparent); }
+@media (prefers-reduced-motion: reduce) { :root:not([data-btn="alt"]) .btn { transition-duration: .01s !important; } }
+
+/* Antimatter-Kachel (06.12.) */
+W .tile.it.amc { --rc: #ff6ad5; }
+.chestbig.amb svg { width: 96px; height: 96px; filter: drop-shadow(0 0 18px rgba(255, 106, 213, .45)); }
+/* Handy-Gefühl auch für alles andere Klickbare (06.12.): weich eindrücken, federnd zurück */
+:root:not([data-wz="0"]):not([data-btn="alt"]) :is(.seg button, .claim, .pill[data-act], .pill[data-go], .chip[data-act], button.chip, .tg-btn, .side a, .side button, .nav a, .nav button, .u2-b, [data-act].ico, .cb) { transition: transform .42s cubic-bezier(.34, 1.56, .64, 1), background-color .18s ease-out, color .18s ease-out, filter .18s ease-out; }
+:root:not([data-wz="0"]):not([data-btn="alt"]) :is(.seg button, .claim, .pill[data-act], .pill[data-go], .chip[data-act], button.chip, .tg-btn, .side a, .side button, .nav a, .nav button, .u2-b, [data-act].ico, .cb):active { transform: scale(.95); filter: brightness(.94); transition-duration: .07s; }
+:root:not([data-wz="0"]):not([data-btn="alt"]) :is(.tile[data-row], .tile[data-act], .scard[data-row], .scard[data-go], tr[data-row]) { transition: transform .45s cubic-bezier(.34, 1.56, .64, 1), border-color .18s ease-out, background-color .18s ease-out, box-shadow .2s ease-out; }
+:root:not([data-wz="0"]):not([data-btn="alt"]) :is(.tile[data-row], .tile[data-act], .scard[data-row], .scard[data-go]):active { transform: scale(.975); transition-duration: .08s; }
+/* Kacheln (06.12.): freie, gesperrte und belegte Platz-Karten gleich hoch – sonst wächst die Reihe beim Einsetzen und alles darunter rutscht */
+V4 .scard { min-height: 259px; }
+
+/* Feder-Gefühl als Grundregel für JEDEN Knopf im Spiel (Spezifität 0: eigene Regeln gehen vor) */
+:where(:root:not([data-btn="alt"])) :where(button, [role="button"], .lk, .tut .btn) { transition: transform .42s cubic-bezier(.34, 1.56, .64, 1), background-color .18s ease-out, color .18s ease-out, filter .18s ease-out, border-color .18s ease-out, box-shadow .2s ease-out; }
+:where(:root:not([data-btn="alt"])) :where(button, [role="button"], .lk):where(:not(:disabled)):active { transform: scale(.95); filter: brightness(.94); transition-duration: .07s; }
+:root:not([data-btn="alt"]) .tut .btn:not(:disabled):active { transform: scale(.955); transition-duration: .07s; }

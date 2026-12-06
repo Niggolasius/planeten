@@ -1,0 +1,88 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Atlas</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,800&family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* A · ATLAS — gedrucktes Sternen-Logbuch. Papier, Tinte, ein Zinnober nur für Handlungen. */
+:root{--paper:#ece6d8;--paper2:#e3dccb;--ink:#1c1a16;--ink2:#57524a;--rule:#1c1a1633;--act:#d4402a}
+*{box-sizing:border-box;margin:0}
+body{width:1280px;height:800px;overflow:hidden;background:var(--paper);color:var(--ink);font:400 15px/1.45 Geist,sans-serif;
+ background-image:radial-gradient(#0000 60%,#00000014),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E")}
+.mono{font-family:"Geist Mono",monospace;font-size:12px;letter-spacing:.04em}
+.mast{display:flex;align-items:baseline;gap:28px;padding:22px 44px 12px;border-bottom:2px solid var(--ink)}
+.mast h1{font:800 34px/1 Fraunces,serif;letter-spacing:-.02em}
+.mast .mono{color:var(--ink2)}.mast nav{margin-left:auto;display:flex;gap:22px;font-weight:500}
+.mast nav a{color:var(--ink2);text-decoration:none}.mast nav a.on{color:var(--ink);border-bottom:2px solid var(--ink)}
+.sub{display:flex;gap:0;padding:0 44px;border-bottom:1px solid var(--rule)}
+.sub div{padding:9px 22px 9px 0;margin-right:22px;border-right:1px solid var(--rule)}.sub b{font:600 17px Fraunces,serif;margin-left:6px}
+.grid{display:grid;grid-template-columns:430px 1fr;height:calc(800px - 108px)}
+.plate{border-right:1px solid var(--rule);padding:26px 34px 26px 44px;display:flex;flex-direction:column}
+.plate .lbl{display:flex;justify-content:space-between}
+.plate figure{flex:1;display:grid;place-items:center;position:relative}
+.plate figure img{width:300px;filter:saturate(.92) contrast(1.02);mix-blend-mode:multiply}
+.plate figure::before{content:"";position:absolute;width:330px;height:330px;border:1px solid var(--rule);border-radius:50%}
+.plate figure::after{content:"";position:absolute;width:390px;height:1px;background:var(--rule)}
+.plate h2{font:600 40px/1 Fraunces,serif;letter-spacing:-.02em}.plate h2 i{font-style:italic;font-weight:400}
+.cd{display:flex;align-items:flex-end;justify-content:space-between;margin-top:14px;padding-top:14px;border-top:2px solid var(--ink)}
+.cd .t{font:800 52px/1 Fraunces,serif;letter-spacing:-.03em}
+.btn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:10px;height:42px;padding:0 18px;font:600 14px Geist;border-radius:3px;transition:transform .12s cubic-bezier(.2,.8,.2,1),box-shadow .12s}
+.btn.act{background:var(--act);color:#fff7ee;box-shadow:0 3px 0 #8f2414}
+.btn.act:hover{transform:translateY(-1px);box-shadow:0 4px 0 #8f2414}.btn.act:active{transform:translateY(3px);box-shadow:0 0 0 #8f2414}
+.btn.line{border:1.5px solid var(--ink);color:var(--ink)}.btn.line:hover{background:var(--ink);color:var(--paper)}
+.btn kbd{font:500 11px "Geist Mono";opacity:.7;border:1px solid currentColor;border-radius:2px;padding:0 4px}
+.log{padding:22px 44px 0 36px;overflow:hidden}
+.log h3{font:600 13px Geist;letter-spacing:.12em;text-transform:uppercase;display:flex;justify-content:space-between;align-items:baseline}
+.row{display:grid;grid-template-columns:44px 64px 1fr 190px 120px;align-items:center;gap:14px;padding:11px 0;border-bottom:1px solid var(--rule)}
+.row .n{font:400 30px/1 Fraunces,serif;color:var(--ink2)}
+.row img{width:56px;mix-blend-mode:multiply}
+.row .nm{font:600 19px/1.1 Fraunces,serif}.row .nm small{display:block;font:400 12px "Geist Mono";color:var(--ink2);margin-top:3px}
+.tally{display:flex;gap:3px}.tally i{width:13px;height:18px;border:1.5px solid var(--ink);border-radius:1px}.tally i.f{background:var(--ink)}
+.row .full .tally i.f{background:var(--act);border-color:var(--act)}
+.row .tc{font:500 11px "Geist Mono";color:var(--ink2);margin-top:4px}.row .full .tc{color:var(--act);font-weight:600}
+.row.lock{color:var(--ink2)}.row.lock .nm{font-style:italic;font-weight:400}
+.foot{display:grid;grid-template-columns:1fr 1fr;gap:0;margin-top:18px;border-top:2px solid var(--ink)}
+.foot>div{padding:14px 0}.foot>div+div{border-left:1px solid var(--rule);padding-left:24px}
+.chests{display:flex;gap:18px;margin:8px 0 12px}.chests div{font:600 26px Fraunces}.chests small{display:block;font:400 11px "Geist Mono";color:var(--ink2);text-transform:uppercase}
+.chests i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:2px}
+
+.ov{position:fixed;inset:0;background:#1c1a16b0;display:none;place-items:center;z-index:50}
+.ov.on{display:grid}
+.sheet{width:760px;background:var(--paper);box-shadow:0 30px 60px #0008;padding:34px 40px;position:relative;animation:slide .45s cubic-bezier(.2,.8,.2,1)}
+@keyframes slide{from{transform:translateY(40px) rotate(-1.5deg);opacity:0}}
+.sheet .mono{color:var(--ink2)}
+.sheet h2{font:800 54px/1 Fraunces,serif;letter-spacing:-.03em;margin:8px 0 4px}
+.stamp{position:absolute;right:36px;top:30px;border:3px solid var(--act);color:var(--act);font:800 22px Fraunces;padding:4px 14px;transform:rotate(-9deg);letter-spacing:.06em;animation:stamp .35s .35s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes stamp{from{transform:rotate(-9deg) scale(2.2);opacity:0}}
+.two{display:grid;grid-template-columns:300px 1fr;gap:30px;align-items:center;margin-top:16px}
+.two img{width:290px;mix-blend-mode:multiply}
+.kv{border-top:2px solid var(--ink)}.kv div{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--rule)}.kv b{font:600 18px Fraunces}
+.bonus{margin-top:12px;padding:10px 14px;border:1.5px dashed var(--act);color:var(--act);font-weight:600}
+.acts{display:flex;gap:10px;margin-top:22px}
+.bill td{padding:8px 0;border-bottom:1px solid var(--rule);font-size:15px}.bill td:last-child{text-align:right;font:600 18px Fraunces}
+.bill .sum td{border-top:2px solid var(--ink);border-bottom:4px double var(--ink);font:800 30px Fraunces;padding-top:12px}
+</style></head><body>
+<header class="mast"><h1>Planeten</h1><span class="mono">LOGBUCH · AUSGABE 05.12.2026 · SEKTOR 7G</span>
+<nav><a class="on" href="#">Station</a><a href="#">Inventar</a><a href="#">Friedhof</a><a href="#">Steam-Markt</a></nav></header>
+<div class="sub"><div class="mono">STERNENSTAUB<b id="st"></b></div><div class="mono">SCHLÜSSEL<b id="ky"></b></div><div class="mono">PLANETEN IM BESITZ<b>8</b></div><div class="mono" style="border:0">FÖRDERUNG<b id="tot"></b><span> /h</span></div></div>
+<main class="grid">
+<section class="plate"><div class="lbl mono"><span>TAFEL I · NÄCHSTES SIGNAL</span><span>NUR ONLINE</span></div>
+ <figure><img src="img/c5.png" style="filter:grayscale(1) brightness(.15) contrast(1.4);opacity:.85"></figure>
+ <h2>Unbekannt<i>, noch verschlüsselt</i></h2><p style="color:var(--ink2);margin-top:6px">Ein Signal wartet auf dich. Jede volle Stunde online kommt ein weiteres.</p>
+ <div class="cd"><div><div class="mono" style="color:var(--ink2)">NÄCHSTES IN</div><div class="t" id="cd"></div></div><button class="btn act">Signal öffnen <kbd>Enter</kbd></button></div>
+</section>
+<section class="log"><h3><span>Förderplätze · 4 von 100</span><span class="mono" style="text-transform:none;letter-spacing:0;color:var(--ink2)">je Platz höchstens 10 Truhen</span></h3>
+ <div id="rows"></div>
+ <div class="foot"><div><h3>Truhen im Inventar</h3><div class="chests" id="ch"></div><button class="btn act">Alle öffnen <kbd>A</kbd></button></div>
+ <div><h3>Lager</h3><p style="margin:8px 0 12px;color:var(--ink2)">4 Planeten ohne Platz. Unnütze verbrennen bringt Staub und vielleicht einen Schlüssel.</p><button class="btn line">Zum Inventar</button> <button class="btn line">Verbrennen …</button></div></div>
+</section></main>
+
+<div class="ov" id="ovDrop"><div class="sheet"><span class="stamp">ERFASST</span><div class="mono">TAFEL IX · SIGNAL VON 17:00 · ENTSCHLÜSSELT</div><h2>Rare Nr. 07054</h2><div class="mono">ALS STEAM-ITEM GUTGESCHRIEBEN · SERIENNUMMER DER REIHE NACH</div>
+<div class="two"><img src="img/c3.png"><div><div class="kv"><div><span>Seltenheit</span><b style="color:#2f7fd6">Rare</b></div><div><span>Förderung</span><b>2,0 Staub/h</b></div><div><span>Truhen</span><b>Rare-Truhe, 1 pro Stunde</b></div></div><div class="bonus">Beilage: 1 Schlüssel lag im Signal.</div></div></div>
+<div class="acts"><button class="btn act">Auf Platz V setzen <kbd>Enter</kbd></button><button class="btn line">Ins Inventar</button><button class="btn line">Verbrennen …</button></div></div></div>
+<div class="ov" id="ovTruhe"><div class="sheet" style="width:560px"><div class="mono">ABRECHNUNG · 23 TRUHEN GEÖFFNET</div><h2 style="font-size:40px">Sternenstaub</h2>
+<table class="bill" style="width:100%;border-collapse:collapse;margin-top:14px"><tr><td>14 × Common-Truhe</td><td>+ 31</td></tr><tr><td>6 × Rare-Truhe</td><td>+ 27</td></tr><tr><td>2 × Epic-Truhe</td><td>+ 19</td></tr><tr><td>1 × Legendary-Truhe</td><td>+ 24</td></tr><tr class="sum"><td>Summe</td><td>+ 101</td></tr></table>
+<div class="mono" style="margin-top:12px">NEUER STAND 1.385</div><div class="acts"><button class="btn act">Weiter <kbd>Enter</kbd></button></div></div></div>
+<script src="data.js"></script><script>
+st.textContent=fmt(S.staub);ky.textContent=S.keys;cd.textContent=S.signal.next;tot.textContent=S.slots.filter(s=>!s.locked).reduce((a,s)=>a+rate(s),0).toFixed(1).replace(".",",");
+rows.innerHTML=S.slots.map((s,i)=>s.locked?`<div class="row lock"><span class="n">${["I","II","III","IV","V","VI"][i]}</span><span></span><span class="nm">Freier Platz, versiegelt</span><span class="mono">KOSTET ${s.cost} SCHLÜSSEL</span><button class="btn line" style="height:34px">Aufschließen</button></div>`
+ :`<div class="row"><span class="n">${["I","II","III","IV"][i]}</span><img src="${s.img}"><span class="nm">${RL[s.rar]} Nr. ${s.ser}<small>STUFE ${s.lvl} · ${rate(s).toFixed(1).replace(".",",")} STAUB/H</small></span><div class="${s.ch>=10?"full":""}"><div class="tally">${Array.from({length:10},(_,k)=>`<i class="${k<s.ch?"f":""}"></i>`).join("")}</div><div class="tc">${s.ch>=10?"VOLL, FÖRDERUNG STEHT":s.ch+" VON 10 TRUHEN"}</div></div>${s.ch?`<button class="btn ${s.ch>=10?"act":"line"}" style="height:34px">Abholen</button>`:""}</div>`).join("");
+ch.innerHTML=Object.entries(S.chests).filter(([r,n])=>n).map(([r,n])=>`<div>${n}<small><i style="background:${RC[r]};outline:1px solid #0004"></i>${RL[r]}</small></div>`).join("");
+</script><script>const ovh=location.hash.slice(1);if(ovh){const e=document.getElementById(ovh==="drop"?"ovDrop":"ovTruhe");if(e)e.classList.add("on")}</script></body></html>

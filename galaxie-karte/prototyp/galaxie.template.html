@@ -1,0 +1,489 @@
+<title>Galaxie-Simulation</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE game, in-world HUD over a live galaxy
+   IDEA the star map of a space game, glass HUD panels over deep space
+   PICTURE the galaxy itself, full screen, growing live
+   COLOUR night #04050c, ink #e8ecf8, rarity colours, mint #7dffb5 for "mine"
+   TYPE Orbitron for numbers and titles, Inter for text
+   LAYOUT laptop: list left, controls + measurements right, ticker bottom left; phone: canvas full, panels behind two buttons */
+:root{color-scheme:dark;--bg:#04050c;--ink:#e8ecf8;--mute:#9aa5c6;--line:rgba(160,175,230,.18);--glass:rgba(10,13,30,.78);--mine:#7dffb5;--warn:#ffb02e;--bad:#ff5a6e}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif;overflow:hidden}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#c.drag{cursor:grabbing}
+.panel{position:fixed;background:var(--glass);border:1px solid var(--line);border-radius:12px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:12px 14px;z-index:5}
+h1{font:800 15px Orbitron,sans-serif;letter-spacing:.02em;margin:0 0 2px}
+h2{font:600 12px Orbitron,sans-serif;margin:12px 0 6px;color:var(--mute)}
+.sub{color:var(--mute);font-size:12.5px;margin:0}
+#left{left:max(14px,env(safe-area-inset-left,0px));top:max(14px,env(safe-area-inset-top,0px));width:270px;max-height:calc(100% - 200px);overflow:auto}
+#right{right:max(14px,env(safe-area-inset-right,0px));top:max(14px,env(safe-area-inset-top,0px));width:300px;max-height:calc(100% - 28px);overflow:auto}
+#ticker{left:max(14px,env(safe-area-inset-left,0px));bottom:max(14px,env(safe-area-inset-bottom,0px));width:330px;max-height:170px;overflow:hidden;padding:10px 12px}
+#hint{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom,0px));color:var(--mute);font-size:12.5px;background:var(--glass);border:1px solid var(--line);border-radius:20px;padding:6px 14px;z-index:4;white-space:nowrap}
+.mine{display:grid;grid-template-columns:12px 1fr auto;gap:8px;align-items:center;width:100%;text-align:left;background:transparent;border:1px solid transparent;border-radius:8px;color:var(--ink);padding:7px 8px;font:inherit;cursor:pointer}
+.mine:hover,.mine:focus-visible{background:rgba(125,255,181,.08);border-color:rgba(125,255,181,.35);outline:none}
+.dot{width:10px;height:10px;border-radius:50%}
+.mine b{font-weight:600}.mine small{display:block;color:var(--mute);font-size:12px}
+.new{font:600 10.5px Orbitron,sans-serif;color:#04050c;background:var(--mine);border-radius:4px;padding:1px 5px}
+.go{font-size:12px;color:var(--mute)}
+button.btn{font:600 13px Inter,sans-serif;color:var(--ink);background:rgba(120,140,255,.14);border:1px solid rgba(140,160,255,.4);border-radius:8px;padding:8px 10px;cursor:pointer;min-height:36px}
+button.btn:hover{background:rgba(120,140,255,.26)}
+button.btn:disabled{opacity:.4;cursor:default}
+button.btn.on{background:rgba(125,255,181,.2);border-color:var(--mine)}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+.kv{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:13px}
+.kv span:nth-child(even){font-family:Orbitron,sans-serif;font-size:12.5px;text-align:right;white-space:nowrap}
+#fps{font:800 30px Orbitron,sans-serif;line-height:1}
+#fpsLab{color:var(--mute);font-size:12px}
+#spark{width:100%;height:44px;display:block;margin:6px 0 8px;border-radius:6px;background:rgba(255,255,255,.03)}
+input[type=range]{width:100%;accent-color:#7d8cff;height:28px}
+label.l{display:flex;justify-content:space-between;font-size:13px;margin-top:6px}
+label.l b{font-family:Orbitron,sans-serif;font-size:12.5px;font-weight:600}
+.tk{display:block;width:100%;text-align:left;background:none;border:0;color:var(--ink);font:13px Inter,sans-serif;padding:3px 0;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tk:hover{color:#fff;text-decoration:underline}
+.tag{position:fixed;z-index:3;pointer-events:none;transform:translate(-50%,-100%);font-size:12px;white-space:nowrap;background:rgba(6,8,20,.82);border:1px solid var(--line);border-radius:6px;padding:2px 7px}
+.tag.m{border-color:var(--mine);color:var(--mine)}
+.verdict{font-size:12.5px;margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,.04);border-left:3px solid var(--mine)}
+.verdict.w{border-left-color:var(--warn)}.verdict.b{border-left-color:var(--bad)}
+#toggles{display:none;position:fixed;top:max(10px,env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));z-index:6;gap:6px}
+#loading{position:fixed;inset:0;display:grid;place-items:center;z-index:9;background:var(--bg);font:600 14px Orbitron,sans-serif;color:var(--mute)}
+@media(max-width:760px){
+ #toggles{display:flex}
+ #left,#right{top:56px;left:10px;right:10px;width:auto;max-height:60%}
+ #left:not(.open),#right:not(.open){display:none}
+ #ticker{left:10px;right:10px;width:auto;max-height:96px;bottom:46px}
+ #hint{font-size:11.5px;bottom:10px;white-space:normal;width:calc(100% - 20px);text-align:center}
+}
+</style>
+
+<div id="loading">Galaxie wird erzeugt …</div>
+<canvas id="c"></canvas>
+
+<div id="toggles"><button class="btn" id="tL">Meine Planeten</button><button class="btn" id="tR">Messung</button></div>
+
+<section class="panel" id="left">
+  <h1>Galaxie-Simulation</h1>
+  <p class="sub">Prototyp · alle Zahlen simuliert</p>
+  <h2>Meine Planeten</h2>
+  <div id="mylist"></div>
+  <div class="row" style="margin-top:8px"><button class="btn" id="myDrop">Mein Drop jetzt</button><button class="btn" id="home">Ganze Galaxie</button></div>
+</section>
+
+<section class="panel" id="right">
+  <div style="display:flex;align-items:baseline;gap:10px"><div id="fps">--</div><div id="fpsLab">Bilder pro Sekunde</div></div>
+  <canvas id="spark" width="540" height="88"></canvas>
+  <div class="kv">
+    <span>Schlechtestes Bild (3 s)</span><span id="worst">-</span>
+    <span>Drops verarbeiten pro Bild</span><span id="dropMs">-</span>
+    <span>Daten an Grafikkarte</span><span id="upl">-</span>
+    <span>3D-Planet bauen (Hintergrund)</span><span id="buildMs">-</span>
+    <span>davon im Spiel-Thread</span><span id="mainMs">-</span>
+    <span>3D-Planeten gerade</span><span id="n3d">0</span>
+  </div>
+  <div class="verdict" id="verdict">Messung läuft …</div>
+  <h2>Galaxie</h2>
+  <div class="kv">
+    <span>Planeten</span><span id="nPl">0</span>
+    <span>davon Nebel (verbrannt)</span><span id="nNeb">0</span>
+    <span>Drops pro Sekunde (echt)</span><span id="dps">0</span>
+    <span>Durchmesser</span><span id="diam">-</span>
+  </div>
+  <h2>Simulation</h2>
+  <label class="l" for="players">Spieler online <b id="playersV">1.000.000</b></label>
+  <input type="range" id="players" min="3" max="7" step="0.05" value="6">
+  <p class="sub">1 Drop pro Spieler alle 3 Stunden → <b id="rateV">93</b> Drops/s</p>
+  <label class="l" for="burn">Davon verbrannt <b id="burnV">40 %</b></label>
+  <input type="range" id="burn" min="0" max="100" step="5" value="40">
+  <h2>Zeitraffer</h2>
+  <div class="row" id="speeds"><button class="btn on" data-s="1">×1</button><button class="btn" data-s="10">×10</button><button class="btn" data-s="100">×100</button></div>
+  <h2>Neu starten mit</h2>
+  <div class="row" id="starts"><button class="btn on" data-n="2000">Spielstart (2.000)</button><button class="btn" data-n="200000">200.000</button><button class="btn" data-n="1000000">1 Mio.</button></div>
+  <h2>3D-Planeten bauen</h2>
+  <div class="row" id="builds"><button class="btn on" data-b="worker">im Hintergrund</button><button class="btn" data-b="direct">direkt (alt, ruckelt)</button></div>
+  <h2>Nah testen</h2>
+  <button class="btn" id="boomBtn" disabled>Planeten in der Nähe sprengen</button>
+</section>
+
+<section class="panel" id="ticker"><h2 style="margin-top:0">Live: Mythic-Drops und Sprengungen</h2><div id="tk"></div></section>
+<div id="hint">Ziehen = verschieben · Mausrad / zwei Finger = zoomen · rechte Taste = drehen</div>
+
+<script id="lib-three">/*@@THREE@@*/</script>
+<script id="lib-kit">/*@@KIT@@*/</script>
+<script>/*@@EXPLODE@@*/</script>
+<script>
+{
+const $ = (s) => document.querySelector(s);
+const de = (n) => Math.round(n).toLocaleString('de-DE');
+const RC = ['#9aa3b5', '#4fa3ff', '#b45cff', '#ffb02e', '#ff4fa0'];
+const RN = ['common', 'rare', 'epic', 'legendary', 'mythic'];
+const RL = ['Common', 'Rare', 'Epic', 'Legendary', 'Mythic'];
+const RES = ['Titan', 'Gold', 'Platin', 'Diamant', 'Uran'];
+const CAP = 2600000, C = 44, ARMS = 4, NEAR = 320, MAX3D = 16;
+
+function mulberry(a) { a = a >>> 0; return function () { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const gauss = (r) => { let u = 0; while (!u) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(6.2832 * r()); };
+
+// ---------- Renderer, Szene ----------
+const canvas = $('#c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#04050c');
+const cam = new THREE.PerspectiveCamera(50, 1, 1, 1e6); scene.add(cam);
+const kit = createPlanetKit(THREE); kit.attachStyleLights(cam);
+const exr = createExploder(THREE, kit);
+
+// ---------- Planeten-Daten (GPU-Puffer, wachsen nur am Ende) ----------
+const pos = new Float32Array(CAP * 3), col = new Uint8Array(CAP * 3), info = new Uint8Array(CAP), born = new Float32Array(CAP), state = new Uint8Array(CAP);
+const serialOf = new Uint32Array(CAP);
+const geo = new THREE.BufferGeometry();
+const A = {
+  position: new THREE.BufferAttribute(pos, 3), aCol: new THREE.BufferAttribute(col, 3, true),
+  aRar: new THREE.BufferAttribute(info, 1), aBorn: new THREE.BufferAttribute(born, 1), aState: new THREE.BufferAttribute(state, 1)
+};
+for (const k in A) { A[k].setUsage(THREE.DynamicDrawUsage); geo.setAttribute(k, A[k]); }
+let count = 0, burnedCount = 0, serial = [0, 0, 0, 0, 0], stateDirty = false, uploadBytes = 0;
+
+// Raster für "wer ist in der Nähe" (verkettete Listen in Typed Arrays)
+const G = 160, HB = 1 << 20, head = new Int32Array(HB).fill(-1), nxt = new Int32Array(CAP);
+const cellKey = (cx, cz) => ((Math.imul(cx, 73856093) ^ Math.imul(cz, 19349663)) >>> 0) & (HB - 1);
+
+// Regel: n-ter Drop -> Platz am aktuellen Rand, logarithmische Spirale. Rest zufällig aus dem Seed.
+// Mindestabstand: Planet + Monde/Ringe brauchen ca. 18 Einheiten Radius -> Mittelpunkte mindestens MINSEP auseinander.
+const MINSEP = 38;
+function freeAt(x, z) {
+  const cx = Math.floor(x / G), cz = Math.floor(z / G);
+  for (let a = cx - 1; a <= cx + 1; a++) for (let b = cz - 1; b <= cz + 1; b++) for (let i = head[cellKey(a, b)]; i >= 0; i = nxt[i]) {
+    const dx = pos[i * 3] - x, dz = pos[i * 3 + 2] - z; if (dx * dx + dz * dz < MINSEP * MINSEP) return false; }
+  return true;
+}
+function place(n) {
+  const r = mulberry(Math.imul(n + 1, 2654435761) ^ 0x9e37);
+  const rr = r(); const rar = rr < 0.65 ? 0 : rr < 0.90 ? 1 : rr < 0.98 ? 2 : rr < 0.998 ? 3 : 4;
+  const base = C * Math.sqrt(n + 40); let x = 0, z = 0, y = 0, rad = 0;
+  for (let k = 0; k < 40; k++) {
+    let th; const push = 1 + Math.max(0, k - 12) * 0.004;   // nach vielen Fehlversuchen ein Stück nach außen
+    if (n < 1500) { th = r() * 6.2832; rad = -Math.log(1 - r() * 0.985) * C * 9.5 * push; if (rad > C * 22) th = (n % ARMS) * 6.2832 / ARMS + 2.6 * Math.log(rad / C) + gauss(r) * 0.5; }
+    else { rad = base * (1 + gauss(r) * 0.035) * push; const loose = r() < 0.14; th = (n % ARMS) * 6.2832 / ARMS + 2.6 * Math.log(base / C) + gauss(r) * (loose ? 0.42 : 0.15); }
+    x = rad * Math.cos(th); z = rad * Math.sin(th);
+    if (freeAt(x, z)) break;
+  }
+  y = gauss(r) * (2 + rad * 0.0012);
+  return { x, y, z, rar, seed: (Math.imul(n, 7919) + 13) | 0 };
+}
+// Farbe wie im Baukasten: die ersten zwei Palettenfarben von randomPlanet(seed)
+function seedColor(seed, out, o) {
+  const r = mulberry(seed | 0); r(); const a = Math.floor(r() * 0x1000000), b = Math.floor(r() * 0x1000000);
+  out[o] = ((a >> 16 & 255) * 0.6 + (b >> 16 & 255) * 0.4); out[o + 1] = ((a >> 8 & 255) * 0.6 + (b >> 8 & 255) * 0.4); out[o + 2] = ((a & 255) * 0.6 + (b & 255) * 0.4);
+}
+function addPlanet(t) {
+  if (count >= CAP) return -1;
+  const i = count++, p = place(i);
+  pos[i * 3] = p.x; pos[i * 3 + 1] = p.y; pos[i * 3 + 2] = p.z;
+  seedColor(p.seed, col, i * 3); info[i] = p.rar; born[i] = t; state[i] = 0; serialOf[i] = ++serial[p.rar];
+  const k = cellKey(Math.floor(p.x / G), Math.floor(p.z / G)); nxt[i] = head[k]; head[k] = i;
+  return i;
+}
+const seedOf = (i) => (Math.imul(i, 7919) + 13) | 0;
+const nameOf = (i) => RL[info[i]] + ' #' + de(serialOf[i]);
+
+// ---------- Shader ----------
+const rarGLSL = `vec3 rarCol(float r){ if(r<0.5) return vec3(0.6,0.64,0.75); if(r<1.5) return vec3(0.31,0.64,1.0); if(r<2.5) return vec3(0.71,0.36,1.0); if(r<3.5) return vec3(1.0,0.69,0.18); return vec3(1.0,0.31,0.63); }`;
+const U = { uTime: { value: 0 }, uProj: { value: 500 }, uSpacing: { value: 60 }, uHide: { value: Array.from({ length: 16 }, () => new THREE.Vector3(1e9, 1e9, 1e9)) } };
+const hideGLSL = `uniform vec3 uHide[16]; bool hidden(vec3 p){ for(int k=0;k<16;k++){ if(distance(p,uHide[k])<0.01) return true; } return false; }`;
+const glowMat = new THREE.ShaderMaterial({
+  uniforms: U, transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending,
+  vertexShader: `uniform float uTime,uProj,uSpacing; attribute vec3 aCol; attribute float aRar,aBorn,aState; varying vec3 vC; varying float vA,vRing,vNeb; ${rarGLSL} ${hideGLSL}
+  void main(){ vec4 mv=modelViewMatrix*vec4(position,1.0); float z=max(-mv.z,0.001); float px=10.0*uProj/z; float spx=uSpacing*uProj/z;
+    float br = aRar<0.5?0.5:aRar<1.5?0.85:aRar<2.5?1.2:aRar<3.5?2.0:3.0;
+    float a=clamp(spx*spx/6.0,0.28,1.0)*br; float size=max(2.0,px*(1.0+aRar*0.2));
+    if(aRar>2.5) size=max(size,aRar>3.5?4.5:3.0);
+    vec3 c=rarCol(aRar); vNeb=0.0;
+    if(aState>0.5){ vNeb=1.0; c=mix(aCol,vec3(0.95,0.35,0.65),0.45); size=clamp(px*2.5,2.5,260.0); a=clamp(spx*spx/6.0,0.06,1.0)*0.35*(1.0-0.6*smoothstep(30.0,200.0,px)); }
+    else a*=1.0-smoothstep(5.0,11.0,px);
+    float age=uTime-aBorn; float f=age>=0.0?exp(-age*0.9):0.0;
+    if(f>0.02){ size=max(size,5.0+16.0*f); a=max(a,f*1.2); c=mix(c,vec3(1.0),0.4*f); }
+    vRing=f; vC=c; vA=a; gl_PointSize=(px>4.0&&hidden(position))?0.0:size; gl_Position=projectionMatrix*mv; }`,
+  fragmentShader: `varying vec3 vC; varying float vA,vRing,vNeb; void main(){ vec2 p=gl_PointCoord*2.0-1.0; float r=length(p); if(r>1.0) discard;
+    float core = vNeb>0.5 ? exp(-r*r*3.0)*0.8 : exp(-r*r*5.0);
+    float ring = vRing>0.02 ? smoothstep(0.14,0.0,abs(r-(1.0-vRing)*0.95))*vRing : 0.0;
+    gl_FragColor=vec4(vC,(core+ring)*vA); }`
+});
+const discMat = new THREE.ShaderMaterial({
+  uniforms: U, transparent: false, depthWrite: true,
+  vertexShader: `uniform float uTime,uProj; attribute vec3 aCol; attribute float aRar,aBorn,aState; varying vec3 vC,vR; varying float vRar;
+  ${rarGLSL} ${hideGLSL}
+  void main(){ vec4 mv=modelViewMatrix*vec4(position,1.0); float z=max(-mv.z,0.001); float px=10.0*uProj/z;
+    vC=aCol; vR=rarCol(aRar); vRar=aRar; gl_PointSize = (aState>0.5||px<4.0||hidden(position)) ? 0.0 : px*1.45; gl_Position=projectionMatrix*mv; }`,
+  fragmentShader: `varying vec3 vC,vR; varying float vRar; void main(){ vec2 p=(gl_PointCoord*2.0-1.0)*1.45; p.y=-p.y; float r=length(p);
+    if(r<1.0){ vec3 n=vec3(p,sqrt(1.0-r*r)); float l=max(dot(n,normalize(vec3(-0.55,0.6,0.6))),0.0); gl_FragColor=vec4(vC*(0.32+0.8*l),1.0); return; }
+    if(vRar>0.5 && r>1.12 && r<1.3){ gl_FragColor=vec4(vR,1.0); return; } discard; }`
+});
+const glow = new THREE.Points(geo, glowMat), disc = new THREE.Points(geo, discMat);
+glow.frustumCulled = disc.frustumCulled = false; disc.renderOrder = 0; glow.renderOrder = 2;
+scene.add(disc, glow);
+
+// Sprengungen (eigener kleiner Ringpuffer, wird angehängt)
+const BCAP = 4096, bPos = new Float32Array(BCAP * 3), bT = new Float32Array(BCAP).fill(-99), bR = new Float32Array(BCAP); let bN = 0;
+const bGeo = new THREE.BufferGeometry(); bGeo.setAttribute('position', new THREE.BufferAttribute(bPos, 3)); bGeo.setAttribute('aT', new THREE.BufferAttribute(bT, 1)); bGeo.setAttribute('aR', new THREE.BufferAttribute(bR, 1));
+const burns = new THREE.Points(bGeo, new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  vertexShader: `uniform float uTime,uProj; attribute float aT,aR; varying float vF,vR2; void main(){ vec4 mv=modelViewMatrix*vec4(position,1.0); float z=max(-mv.z,0.001); float age=uTime-aT; vF=age>=0.0&&age<4.0?1.0-age/4.0:0.0; vR2=aR;
+    float big=aR>2.5?1.6:1.0; gl_PointSize= vF>0.0 ? max(10.0+40.0*big*(1.0-vF), 140.0*uProj/z*(1.0-vF*0.6)) : 0.0; gl_Position=projectionMatrix*mv; }`,
+  fragmentShader: `varying float vF,vR2; void main(){ vec2 p=gl_PointCoord*2.0-1.0; float r=length(p); if(r>1.0) discard; float ring=smoothstep(0.12,0.0,abs(r-(1.0-vF)*0.9)); float core=exp(-r*r*12.0)*vF*vF*2.0;
+    gl_FragColor=vec4(mix(vec3(1.0,0.35,0.7),vec3(1.0,0.95,0.9),core),(ring*0.9+core)*vF); }` }));
+burns.frustumCulled = false; burns.renderOrder = 3; scene.add(burns);
+
+// Kern-Leuchten und Sternhimmel
+const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); [[0,'255,235,205',1],[0.08,'255,225,190',0.75],[0.2,'255,205,165',0.42],[0.35,'235,180,170',0.2],[0.55,'190,150,200',0.07],[0.78,'140,120,210',0.015],[1,'120,100,200',0]].forEach(([o,c,al]) => gr.addColorStop(o, 'rgba(' + c + ',' + al + ')')); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
+const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, transparent: true, opacity: 0.45 }));
+ scene.add(core);
+const stars = (() => { const r = mulberry(5), p = []; for (let i = 0; i < 3000; i++) { const v = new THREE.Vector3(gauss(r), gauss(r), gauss(r)).normalize(); p.push(v.x, v.y, v.z); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); const s = new THREE.Points(g, new THREE.PointsMaterial({ color: 0x6f78a0, size: 1.3, sizeAttenuation: false, depthWrite: false })); s.frustumCulled = false; s.renderOrder = -1; return s; })();
+scene.add(stars);
+
+// ---------- Kamera ----------
+const camS = { tx: 0, ty: 0, tz: 0, d: 30000, yaw: 0.4, pitch: 0.95 };
+let fly = null;
+function applyCam() {
+  const { tx, ty, tz, d, yaw, pitch } = camS;
+  cam.position.set(tx + Math.sin(yaw) * Math.cos(pitch) * d, ty + Math.sin(pitch) * d, tz + Math.cos(yaw) * Math.cos(pitch) * d);
+  cam.lookAt(tx, ty, tz); cam.near = Math.max(0.5, d * 0.01); cam.far = d * 40 + 2e5; cam.updateProjectionMatrix();
+  stars.position.copy(cam.position); stars.scale.setScalar(cam.far * 0.5);
+}
+const galaxyR = () => C * Math.sqrt(count + 40) * 1.12;
+function flyTo(x, z, d, y) {
+  prefetch = d < NEAR ? queryNear(x, z, Math.max(160, d * 1.6)) : null;
+  const dist = Math.hypot(x - camS.tx, z - camS.tz);
+  fly = { t: 0, dur: 2.2, x0: camS.tx, z0: camS.tz, x1: x, z1: z, y0: camS.ty, y1: y || 0, l0: Math.log(camS.d), l1: Math.log(d), hump: Math.max(0, Math.log(Math.max(dist * 1.3, 1)) - Math.max(Math.log(camS.d), Math.log(d))) };
+}
+function stepFly(dt) {
+  if (!fly) return; fly.t += dt; const s = Math.min(1, fly.t / fly.dur), e = s * s * (3 - 2 * s);
+  const e2 = s < 0.5 ? 4 * s * s * s : 1 - Math.pow(-2 * s + 2, 3) / 2;
+  camS.tx = fly.x0 + (fly.x1 - fly.x0) * e2; camS.tz = fly.z0 + (fly.z1 - fly.z0) * e2; camS.ty = fly.y0 + (fly.y1 - fly.y0) * e2;
+  camS.d = Math.exp(fly.l0 + (fly.l1 - fly.l0) * e + fly.hump * Math.sin(Math.PI * s)); if (s >= 1) { fly = null; prefetch = null; }
+}
+// Maus und Touch
+let drag = null; const ptrs = new Map();
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+canvas.addEventListener('pointerdown', (e) => { canvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); drag = { b: e.button, x: e.clientX, y: e.clientY }; fly = null; canvas.classList.add('drag'); });
+canvas.addEventListener('pointermove', (e) => {
+  if (!ptrs.has(e.pointerId)) return; const prev = ptrs.get(e.pointerId);
+  if (ptrs.size === 2) { const o = [...ptrs.entries()].find(([k]) => k !== e.pointerId)[1]; const d0 = Math.hypot(prev.x - o.x, prev.y - o.y), d1 = Math.hypot(e.clientX - o.x, e.clientY - o.y); if (d0 > 0) zoomBy(d0 / d1); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); return; }
+  const dx = e.clientX - prev.x, dy = e.clientY - prev.y; ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (drag && drag.b === 2) { camS.yaw -= dx * 0.005; return; }
+  const k = camS.d * 1.6 / canvas.clientHeight, c = Math.cos(camS.yaw), s = Math.sin(camS.yaw);
+  camS.tx -= (dx * c + dy * s / Math.sin(camS.pitch)) * k; camS.tz -= (-dx * s + dy * c / Math.sin(camS.pitch)) * k;
+});
+const endPtr = (e) => { ptrs.delete(e.pointerId); if (!ptrs.size) { drag = null; canvas.classList.remove('drag'); } };
+canvas.addEventListener('pointerup', endPtr); canvas.addEventListener('pointercancel', endPtr);
+function zoomBy(f) { camS.d = Math.min(Math.max(camS.d * f, 22), galaxyR() * 6 + 2000); }
+canvas.addEventListener('wheel', (e) => { e.preventDefault(); fly = null; zoomBy(Math.pow(1.0015, e.deltaY)); }, { passive: false });
+
+// ---------- Nah: echte 3D-Planeten, gebaut im Hintergrund (Web Worker) ----------
+// Der Worker führt denselben Baukasten aus und schickt nur die fertigen Geometrie-Puffer zurück.
+const built = new Map();    // index -> {grp, json, t0, tag}
+const pending = new Map();  // index -> Zeitpunkt des Auftrags
+const cache = new Map();    // fertige, gerade nicht sichtbare Planeten (LRU)
+let lastBuildMs = 0, lastMainMs = 0, buildMode = 'worker', nearList = [], nearAt = -1, workers = [], wNext = 0, prefetch = null;
+const mine = []; const mineSet = new Set();
+const WORKER_MAIN = `
+const kit = createPlanetKit(THREE);
+const MAT_KEYS = ['vertexColors','flatShading','roughness','metalness','side','transparent','opacity','depthWrite','depthTest','blending','clearcoat','clearcoatRoughness','emissiveIntensity','size','sizeAttenuation','toneMapped','wireframe'];
+function serMat(m) { const o = { type: m.type, p: {} }; for (const k of MAT_KEYS) if (m[k] !== undefined) o.p[k] = m[k];
+  if (m.color) o.color = m.color.getHex(); if (m.emissive) o.emissive = m.emissive.getHex();
+  if (m.map && m.map.image) o.map = { data: m.map.image.data, w: m.map.image.width, h: m.map.image.height };
+  if (m.customProgramCacheKey && String(m.customProgramCacheKey()).indexOf('glowClay') === 0) o.glowClay = 1; return o; }
+onmessage = (e) => { const { i, seed, rar } = e.data; const t0 = performance.now();
+  const json = kit.randomPlanet(seed, rar); const g = kit.buildPlanet(json); const nodes = [], idx = new Map(), tr = [];
+  g.traverse((o) => { idx.set(o, nodes.length); const n = { type: o.isMesh ? 'Mesh' : o.isPoints ? 'Points' : o.isSprite ? 'Sprite' : 'Group', parent: o.parent ? idx.get(o.parent) : -1, name: o.name,
+      p: o.position.toArray(), q: o.quaternion.toArray(), s: o.scale.toArray(), ud: {}, ro: o.renderOrder };
+    for (const k in o.userData) { const v = o.userData[k]; if (typeof v === 'number' || typeof v === 'string' || typeof v === 'boolean') n.ud[k] = v; }
+    if (o.geometry && !o.isSprite) { const gg = o.geometry, at = {}; for (const k in gg.attributes) { const a = gg.attributes[k]; const arr = a.array.slice(); at[k] = { a: arr, s: a.itemSize, n: a.normalized }; tr.push(arr.buffer); }
+      n.geo = { at, idx: gg.index ? gg.index.array.slice() : null, groups: gg.groups.slice() }; if (n.geo.idx) tr.push(n.geo.idx.buffer); }
+    if (o.material) n.mat = Array.isArray(o.material) ? o.material.map(serMat) : serMat(o.material);
+    nodes.push(n); });
+  const moving = (g.userData.moving || []).map((m) => ({ node: idx.get(m.obj), speed: m.speed, phase: m.phase }));
+  postMessage({ i, json, nodes, moving, ms: performance.now() - t0 }, tr); kit.disposePlanet(g); };`;
+try {
+  const src = ['lib-three', 'lib-kit'].map((id) => document.getElementById(id).textContent).join('\n;\n') + '\n;\n' + WORKER_MAIN;
+  const url = URL.createObjectURL(new Blob(['self.window=self;', src], { type: 'text/javascript' }));
+  for (let k = 0; k < 2; k++) { const w = new Worker(url); w.onmessage = (e) => onBuilt(e.data); w.onerror = () => { workers = []; buildMode = 'direct'; pending.clear(); const b = document.querySelector('#builds [data-b=worker]'); if (b) { b.disabled = true; b.textContent = 'Hintergrund nicht verfügbar'; } }; workers.push(w); }
+} catch (e) { workers = []; buildMode = 'direct'; }
+function deMat(o) {
+  const m = new THREE[o.type](o.p); if (o.color !== undefined && m.color) m.color.setHex(o.color); if (o.emissive !== undefined && m.emissive) m.emissive.setHex(o.emissive);
+  if (o.map) { const t = new THREE.DataTexture(o.map.data, o.map.w, o.map.h, THREE.RGBAFormat); t.needsUpdate = true; t.magFilter = t.minFilter = THREE.LinearFilter; m.map = t; }
+  if (o.glowClay) m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('vec3 totalEmissiveRadiance = emissive;', 'vec3 totalEmissiveRadiance = emissive * vColor;'); };
+  return m;
+}
+function deGroup(d) {
+  const objs = d.nodes.map((n) => {
+    let o; if (n.type === 'Group') o = new THREE.Group(); else if (n.type === 'Sprite') o = new THREE.Sprite(deMat(n.mat));
+    else { const g = new THREE.BufferGeometry(); for (const k in n.geo.at) { const a = n.geo.at[k]; g.setAttribute(k, new THREE.BufferAttribute(a.a, a.s, a.n)); } if (n.geo.idx) g.setIndex(new THREE.BufferAttribute(n.geo.idx, 1)); n.geo.groups.forEach((x) => g.addGroup(x.start, x.count, x.materialIndex));
+      const mat = Array.isArray(n.mat) ? n.mat.map(deMat) : deMat(n.mat); o = n.type === 'Points' ? new THREE.Points(g, mat) : new THREE.Mesh(g, mat); }
+    o.name = n.name; o.position.fromArray(n.p); o.quaternion.fromArray(n.q); o.scale.fromArray(n.s); Object.assign(o.userData, n.ud); o.renderOrder = n.ro; return o; });
+  d.nodes.forEach((n, k) => { if (n.parent >= 0) objs[n.parent].add(objs[k]); });
+  objs[0].userData.moving = d.moving.map((m) => ({ obj: objs[m.node], speed: m.speed, phase: m.phase }));
+  return objs[0];
+}
+const wanted = () => { const w = new Set(nearList); if (prefetch) prefetch.forEach((i) => w.add(i)); return w; };
+function place3D(i, grp, json) {
+  grp.position.set(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]); grp.scale.setScalar(0.01); scene.add(grp);
+  const tag = document.createElement('div'); tag.className = 'tag' + (mineSet.has(i) ? ' m' : ''); tag.textContent = (mineSet.has(i) ? 'Mein ' : '') + nameOf(i); tag.hidden = true; document.body.appendChild(tag);
+  built.set(i, { grp, json, t0: performance.now() / 1000, tag });
+}
+function onBuilt(d) {
+  pending.delete(d.i); lastBuildMs = d.ms; if (state[d.i]) return;
+  const t = performance.now(); const grp = deGroup(d); lastMainMs = performance.now() - t;
+  if (wanted().has(d.i) && !built.has(d.i)) place3D(d.i, grp, d.json); else stash(d.i, grp, d.json);
+}
+function stash(i, grp, json) { cache.set(i, { grp, json }); if (cache.size > 48) { const [k, v] = cache.entries().next().value; kit.disposePlanet(v.grp); cache.delete(k); } }
+function queryNear(x, z, R) {
+  const out = []; const c0x = Math.floor((x - R) / G), c1x = Math.floor((x + R) / G), c0z = Math.floor((z - R) / G), c1z = Math.floor((z + R) / G);
+  for (let cx = c0x; cx <= c1x; cx++) for (let cz = c0z; cz <= c1z; cz++) { for (let i = head[cellKey(cx, cz)]; i >= 0; i = nxt[i]) { if (state[i]) continue; const dx = pos[i * 3] - x, dz = pos[i * 3 + 2] - z, d2 = dx * dx + dz * dz; if (d2 < R * R && Math.floor(pos[i * 3] / G) === cx && Math.floor(pos[i * 3 + 2] / G) === cz) out.push([d2, i]); } }
+  out.sort((a, b) => a[0] - b[0]); return out.slice(0, MAX3D).map((a) => a[1]);
+}
+function request(i) {
+  if (built.has(i) || pending.has(i)) return;
+  const c = cache.get(i); if (c) { cache.delete(i); place3D(i, c.grp, c.json); return; }
+  if (buildMode === 'worker' && workers.length) { if (pending.size >= 6) return; pending.set(i, performance.now()); workers[wNext++ % workers.length].postMessage({ i, seed: seedOf(i), rar: RN[info[i]] }); return; }
+  const t = performance.now(); const json = kit.randomPlanet(seedOf(i), RN[info[i]]); const grp = kit.buildPlanet(json); lastBuildMs = lastMainMs = performance.now() - t; place3D(i, grp, json);
+}
+function dropBuilt(i, keep) { const b = built.get(i); if (!b) return; scene.remove(b.grp); b.tag.remove(); built.delete(i); if (keep === true && !state[i]) stash(i, b.grp, b.json); else if (keep !== 'boom') kit.disposePlanet(b.grp); }
+function updateNear(now, dt) {
+  const near = camS.d < NEAR;
+  if (near && (now - nearAt > 0.25)) { nearAt = now; nearList = queryNear(camS.tx, camS.tz, Math.max(160, camS.d * 1.6)); }
+  if (!near) nearList = [];
+  const want = new Set(nearList);
+  for (const i of [...built.keys()]) if (!want.has(i) || state[i]) dropBuilt(i, !state[i]);
+  let n = 0; for (const i of nearList) { if (built.has(i) || pending.has(i)) continue; if (buildMode === 'direct' && n >= 1) break; request(i); n++; }
+  if (prefetch) for (const i of prefetch) request(i);
+  const v = new THREE.Vector3(), W = canvas.clientWidth, H = canvas.clientHeight; const nowR = performance.now() / 1000;
+  const labelSet = new Set(nearList.slice(0, 5)); mine.forEach((m) => labelSet.add(m.i));
+  let hk = 0; for (const [i, b] of built) { if (hk < 16) U.uHide.value[hk++].set(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]); const s = Math.min(1, (nowR - b.t0) / 0.45); b.grp.scale.setScalar(0.01 + 0.99 * s * s * (3 - 2 * s)); kit.updatePlanet(b.grp, now); b.grp.rotation.y = now * 0.05 + i;
+    v.set(pos[i * 3], pos[i * 3 + 1] + 9, pos[i * 3 + 2]).project(cam); const vis = labelSet.has(i) && v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1 && camS.d < NEAR * 0.8;
+    b.tag.hidden = !vis; if (vis) { b.tag.style.left = ((v.x + 1) / 2 * W) + 'px'; b.tag.style.top = ((1 - v.y) / 2 * H) + 'px'; } }
+  for (; hk < 16; hk++) U.uHide.value[hk].set(1e9, 1e9, 1e9);
+  $('#boomBtn').disabled = !([...built.keys()].some((i) => !mineSet.has(i)) && !boom);
+}
+// Explosion mit explode.js
+let boom = null;
+function burnIndex(i, now, quiet) {
+  if (state[i]) return; state[i] = 1; burnedCount++; stateDirty = true;
+  const k = bN % BCAP; bN++; bPos[k * 3] = pos[i * 3]; bPos[k * 3 + 1] = pos[i * 3 + 1]; bPos[k * 3 + 2] = pos[i * 3 + 2]; bT[k] = now; bR[k] = info[i];
+  bGeo.attributes.position.needsUpdate = true; bGeo.attributes.aT.needsUpdate = true; bGeo.attributes.aR.needsUpdate = true;
+  if (!quiet && info[i] >= 4) ticker('† ' + nameOf(i) + ' wird gesprengt', i, '#ff4fa0');
+}
+$('#boomBtn').onclick = () => {
+  const cand = [...built.keys()].filter((i) => !mineSet.has(i)); if (!cand.length || boom) return;
+  const i = cand[0], b = built.get(i); const g = b.grp; g.scale.setScalar(1);
+  const bm = exr.explodePlanet(b.json, g, { style: 'supernova' }); bm.object.position.copy(b.grp.position); scene.add(bm.object);
+  boom = { bm, t0: clock, i, g }; dropBuilt(i, 'boom'); burnIndex(i, clock, true); ticker('† ' + nameOf(i) + ' in deiner Nähe gesprengt', i, '#ff4fa0');
+};
+
+// ---------- Meine Planeten, Ticker ----------
+function renderMine() {
+  $('#mylist').innerHTML = mine.map((m, k) => `<button class="mine" data-k="${k}"><span class="dot" style="background:${RC[info[m.i]]}"></span><span><b>${nameOf(m.i)}</b>${m.isNew ? ' <span class="new">NEU</span>' : ''}<small>${RES[info[m.i]]} ${3 + (m.i % 6)}/h · ${state[m.i] ? 'verbrannt' : 'aktiv'}</small></span><span class="go">hin →</span></button>`).join('');
+}
+$('#mylist').addEventListener('click', (e) => { const b = e.target.closest('.mine'); if (!b) return; const m = mine[+b.dataset.k]; m.isNew = false; renderMine(); goTo(m.i); closePanels(); });
+function goTo(i) { flyTo(pos[i * 3], pos[i * 3 + 2], 60, pos[i * 3 + 1]); }
+$('#home').onclick = () => { flyTo(0, 0, galaxyR() * 2.4); closePanels(); };
+$('#myDrop').onclick = () => { const i = addPlanet(clock); if (i < 0) return; mine.unshift({ i, isNew: true }); mineSet.add(i); renderMine(); };
+const tkEl = $('#tk'); const tkItems = [];
+function ticker(text, i, color) { tkItems.unshift({ text, i, color }); if (tkItems.length > 6) tkItems.pop(); tkEl.innerHTML = tkItems.map((t, k) => `<button class="tk" data-k="${k}"><span style="color:${t.color}">●</span> ${t.text}</button>`).join(''); }
+tkEl.addEventListener('click', (e) => { const b = e.target.closest('.tk'); if (b) goTo(tkItems[+b.dataset.k].i); });
+
+// ---------- Steuerung ----------
+let players = 1e6, burnShare = 0.4, speed = 1;
+const rate = () => players / (3 * 3600);
+function updRate() { players = Math.round(Math.pow(10, +$('#players').value) / 1000) * 1000; $('#playersV').textContent = de(players); $('#rateV').textContent = rate() < 10 ? rate().toFixed(1).replace('.', ',') : de(rate()); }
+$('#players').oninput = updRate;
+$('#burn').oninput = () => { burnShare = +$('#burn').value / 100; $('#burnV').textContent = $('#burn').value + ' %'; };
+const group = (sel, fn) => $(sel).addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; $(sel).querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); fn(b); });
+group('#speeds', (b) => { speed = +b.dataset.s; });
+group('#builds', (b) => { buildMode = b.dataset.b === 'worker' && workers.length ? 'worker' : 'direct'; });
+group('#starts', (b) => start(+b.dataset.n));
+const closePanels = () => { if (innerWidth <= 760) { $('#left').classList.remove('open'); $('#right').classList.remove('open'); } };
+$('#tL').onclick = () => { $('#left').classList.toggle('open'); $('#right').classList.remove('open'); };
+$('#tR').onclick = () => { $('#right').classList.toggle('open'); $('#left').classList.remove('open'); };
+
+// ---------- Start / Neustart ----------
+let clock = 0, lastUploadedCount = 0, fullUpload = true, lastStateUp = 0;
+function start(n0) {
+  for (const i of [...built.keys()]) dropBuilt(i, false); for (const [k, v] of cache) kit.disposePlanet(v.grp); cache.clear(); pending.clear(); prefetch = null;
+  if (boom) { scene.remove(boom.bm.object); boom.bm.dispose(); boom = null; }
+  head.fill(-1); count = 0; burnedCount = 0; serial = [0, 0, 0, 0, 0]; state.fill(0); bT.fill(-99); bGeo.attributes.aT.needsUpdate = true; bN = 0;
+  for (let k = 0; k < n0; k++) addPlanet(-100);
+  // ein Teil der alten Planeten ist schon verbrannt
+  const r = mulberry(99); for (let k = 0; k < n0 * 0.25; k++) { const i = Math.floor(r() * n0); if (!state[i]) { state[i] = 1; burnedCount++; } }
+  fullUpload = true;
+  lastUploadedCount = count; geo.setDrawRange(0, count);
+  mine.length = 0; mineSet.clear();
+  const wantR = [0, 0, 1, 1, 2, 3]; const used = new Set();
+  wantR.forEach((rw) => { for (let tries = 0; tries < 5000; tries++) { const i = Math.floor(r() * count); if (info[i] === rw && !state[i] && !used.has(i)) { used.add(i); mine.push({ i, isNew: false }); mineSet.add(i); return; } } });
+  renderMine(); tkItems.length = 0; tkEl.textContent = '';
+  camS.tx = 0; camS.ty = 0; camS.tz = 0; camS.d = galaxyR() * 2.4; fly = null;
+}
+
+// ---------- Messung ----------
+const frames = []; let dropAcc = 0, burnAcc = 0, dropMsAvg = 0, dropsWin = [], uplWin = [];
+const spark = $('#spark'), sg = spark.getContext('2d');
+function drawSpark() {
+  const W = spark.width, H = spark.height; sg.clearRect(0, 0, W, H);
+  sg.strokeStyle = 'rgba(255,255,255,.12)'; sg.beginPath(); const y16 = H - 16.7 / 50 * H; sg.moveTo(0, y16); sg.lineTo(W, y16); sg.stroke();
+  sg.fillStyle = '#9aa5c6'; sg.font = '18px Inter,sans-serif'; sg.fillText('16,7 ms = 60 FPS', 6, y16 - 6);
+  const n = frames.length; frames.forEach((f, k) => { const h = Math.min(H, f.ms / 50 * H); sg.fillStyle = f.ms > 33 ? '#ff5a6e' : f.ms > 20 ? '#ffb02e' : '#7dffb5'; sg.fillRect(k / 180 * W, H - h, W / 180 + 0.5, h); });
+}
+let statT = 0;
+function stats(now) {
+  if (now - statT < 0.5) return; statT = now;
+  const last = frames.filter((f) => f.t > now - 1), win = frames.filter((f) => f.t > now - 3);
+  const fps = last.length; const worst = Math.max(...win.map((f) => f.ms), 0);
+  $('#fps').textContent = fps; $('#worst').textContent = worst.toFixed(1).replace('.', ',') + ' ms';
+  $('#dropMs').textContent = dropMsAvg.toFixed(2).replace('.', ',') + ' ms';
+  const ub = uplWin.filter((u) => u.t > now - 1).reduce((s, u) => s + u.b, 0); $('#upl').textContent = (ub / 1024).toFixed(0) + ' KB/s';
+  $('#buildMs').textContent = lastBuildMs ? lastBuildMs.toFixed(0) + ' ms' : '-'; $('#mainMs').textContent = lastMainMs ? lastMainMs.toFixed(1).replace('.', ',') + ' ms' : '-'; $('#n3d').textContent = built.size;
+  $('#nPl').textContent = de(count) + (count >= CAP ? ' (Grenze Prototyp)' : ''); $('#nNeb').textContent = de(burnedCount);
+  $('#dps').textContent = de(dropsWin.filter((d) => d.t > now - 1).reduce((s, d) => s + d.n, 0));
+  $('#diam').textContent = (galaxyR() * 2 / 60).toFixed(0) + ' Planeten breit';
+  const v = $('#verdict'); const spikes = win.filter((f) => f.ms > 33).length;
+  v.className = 'verdict' + (worst > 50 || fps < 30 ? ' b' : worst > 25 ? ' w' : '');
+  v.textContent = dropMsAvg > 4 ? 'Drops kosten spürbar Rechenzeit pro Bild.' : spikes && lastMainMs > 25 && built.size ? 'Ruckler kommen vom Bauen der 3D-Planeten, nicht von den Drops.' : fps < 30 ? 'Grafikkarte am Limit (viele Punkte im Bild).' : 'Flüssig. Neue Drops kosten ' + dropMsAvg.toFixed(2).replace('.', ',') + ' ms pro Bild.';
+  drawSpark();
+}
+
+// ---------- Hauptschleife ----------
+let prev = performance.now();
+function resize() { const W = canvas.clientWidth, H = canvas.clientHeight; renderer.setSize(W, H, false); cam.aspect = W / H; U.uProj.value = renderer.getDrawingBufferSize(new THREE.Vector2()).y / (2 * Math.tan(cam.fov * Math.PI / 360)); }
+addEventListener('resize', resize);
+function frame(tNow) {
+  const ms = tNow - prev; prev = tNow; const dt = Math.min(0.1, ms / 1000); clock += dt;
+  frames.push({ t: clock, ms }); while (frames.length > 180) frames.shift();
+  // Drops und Sprengungen der simulierten Spieler
+  const t0 = performance.now(); const start0 = count;
+  dropAcc += rate() * speed * dt; let nd = Math.min(Math.floor(dropAcc), 20000); dropAcc -= nd;
+  for (let k = 0; k < nd; k++) { const i = addPlanet(clock); if (i >= 0 && info[i] === 4) ticker(nameOf(i) + ' gedroppt', i, RC[4]); }
+  burnAcc += rate() * speed * burnShare * dt; let nb = Math.floor(burnAcc); burnAcc -= nb;
+  for (let k = 0; k < nb && count; k++) { const i = Math.floor(Math.random() * count); if (!mineSet.has(i) && !built.has(i)) burnIndex(i, clock); }
+  let bytes = 0;
+  if (fullUpload) { for (const k in A) { A[k].updateRange.offset = 0; A[k].updateRange.count = count * A[k].itemSize; A[k].needsUpdate = true; bytes += count * A[k].itemSize * A[k].array.BYTES_PER_ELEMENT; } geo.setDrawRange(0, count); fullUpload = false; stateDirty = false; }
+  else if (count > start0) { const off = start0, n = count - start0;
+    for (const k of ['position', 'aCol', 'aRar', 'aBorn', 'aState']) { const a = A[k]; a.updateRange.offset = off * a.itemSize; a.updateRange.count = n * a.itemSize; a.needsUpdate = true; bytes += n * a.itemSize * a.array.BYTES_PER_ELEMENT; }
+    geo.setDrawRange(0, count); }
+  if (stateDirty && clock - lastStateUp > 0.5) { lastStateUp = clock; const a = A.aState; a.updateRange.offset = 0; a.updateRange.count = count; a.needsUpdate = true; bytes += count; stateDirty = false; }
+  const dms = performance.now() - t0; dropMsAvg = dropMsAvg * 0.95 + dms * 0.05;
+  dropsWin.push({ t: clock, n: nd }); uplWin.push({ t: clock, b: bytes }); if (dropsWin.length > 240) dropsWin.shift(); if (uplWin.length > 240) uplWin.shift();
+  // Kamera, Nähe, Explosion
+  stepFly(dt); applyCam(); U.uTime.value = clock;
+  core.material.opacity = 0.45 * Math.min(1, camS.d / (galaxyR() * 0.8)); core.scale.setScalar(galaxyR() * 0.7);
+  updateNear(clock, dt);
+  if (boom) { const t = clock - boom.t0; boom.bm.update(t); if (t > boom.bm.duration) { scene.remove(boom.bm.object); boom.bm.dispose(); kit.disposePlanet(boom.g); boom = null; } }
+  renderer.render(scene, cam);
+  stats(clock);
+  requestAnimationFrame(frame);
+}
+updRate(); resize(); start(2000); $('#loading').remove(); requestAnimationFrame(frame);
+window.__sim = { get count() { return count; }, flyTo, goTo, mine, camS, built, setSpeed: (s) => speed = s, start };
+}
+</script>

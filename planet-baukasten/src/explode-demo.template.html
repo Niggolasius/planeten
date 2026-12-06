@@ -1,0 +1,352 @@
+<title>Planeten verbrennen</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE Spiel-Demo, ruhig im Pult, laut im Bild
+   IDEA dasselbe Planetarium-Pult wie der Baukasten, nur mit Zündknopf
+   PICTURE der Planet live, dann seine Explosion, füllt die linke Fläche
+   COLOUR All #04050c, Pult #0e1222, Schrift #e6ebf7, Zündknopf glutrot #ff5a3c
+   TYPE Hanken Grotesk, Zahlen tabellarisch
+   LAYOUT Laptop: Bild links, Pult 340px rechts; Telefon: Bild oben 58svh, Pult darunter */
+:root{color-scheme:dark;--bg:#070914;--panel:#0e1222;--panel2:#141a30;--line:#232b47;--ink:#e6ebf7;--muted:#9aa5c6;--fire:#ff5a3c;--acc:#8be36b}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 340px;height:100%}
+.view{position:relative;overflow:hidden;background:#04050c;touch-action:none}
+.view canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{position:absolute;top:0;left:0;right:0;padding:14px max(16px,env(safe-area-inset-left,0px)) 0;pointer-events:none}
+.hud h1{margin:0;font-size:28px;line-height:1.1;letter-spacing:-.02em;font-weight:700}
+.badge{display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:3px 10px;border-radius:99px;font-weight:600;font-size:13px;border:1px solid currentColor}
+.stats{color:var(--muted);font-variant-numeric:tabular-nums;margin-top:6px;font-size:13px}
+.sw{display:flex;gap:4px;margin-top:8px;align-items:center;color:var(--muted);font-size:13px}
+.sw i{width:18px;height:18px;border-radius:5px;display:inline-block;border:1px solid rgba(255,255,255,.15)}
+.bar{position:absolute;left:0;right:0;bottom:0;display:grid;gap:10px;justify-items:center;padding:0 max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-bottom,0px))}
+.fire{background:var(--fire);color:#1c0500;border:0;border-radius:14px;font-weight:700;font-size:18px;padding:14px 30px;min-height:52px;cursor:pointer;box-shadow:0 0 0 1px rgba(255,255,255,.15) inset}
+.fire:hover{filter:brightness(1.1)}
+.fire:focus-visible,.btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center}
+.btn{background:rgba(14,18,34,.85);border:1px solid var(--line);border-radius:9px;padding:7px 12px;min-height:38px;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--panel2)}
+.btn.on{background:var(--acc);color:#0b1a07;border-color:var(--acc);font-weight:600}
+.time{display:flex;gap:10px;align-items:center;width:min(640px,100%);background:rgba(14,18,34,.85);border:1px solid var(--line);border-radius:10px;padding:6px 12px}
+.time span{font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap;font-size:13px}
+.panel{background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding:16px 16px max(24px,env(safe-area-inset-bottom,0px))}
+.panel h2{font-size:15px;margin:18px 0 8px;font-weight:700}
+.panel h2:first-child{margin-top:0}
+.panel p{color:var(--muted);margin:0 0 10px;font-size:13px}
+.roll{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-bottom:6px}
+select{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:7px 10px;min-height:38px;width:100%}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:2px 8px;align-items:center;margin:8px 0}
+.sl label{font-size:13px}
+.sl output{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px}
+.sl input{grid-column:1/-1}
+input[type=range]{width:100%;accent-color:var(--fire);height:24px;margin:0}
+.reset{width:100%;margin-top:10px}
+.styles{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin-bottom:8px}
+.chip{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-height:44px;cursor:pointer;text-align:left;font-weight:600}
+.chip:hover{border-color:#3a4570}
+.chip.on{background:var(--fire);border-color:var(--fire);color:#1c0500}
+.chip:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.snd{position:absolute;top:14px;right:max(16px,env(safe-area-inset-right,0px))}
+@media(max-width:760px){
+ body{overflow:auto}
+ .app{grid-template-columns:1fr;height:auto}
+ .view{height:58svh;min-height:380px}
+ .panel{border-left:0;border-top:1px solid var(--line)}
+ .hud h1{font-size:22px}
+}
+</style>
+<div class="app">
+  <section class="view" id="view">
+    <canvas id="cv" aria-label="Planet und Explosion. Ziehen dreht die Kamera."></canvas>
+    <div class="hud">
+      <h1 id="pname">Planet</h1>
+      <div class="badge" id="badge"></div>
+      <div class="sw" id="swatches" aria-label="Explosionsfarben"></div>
+      <div class="stats" id="stats"></div>
+    </div>
+    <button class="btn snd" id="soundBtn" aria-pressed="true">Ton an</button>
+    <div class="bar">
+      <button class="fire" id="fireBtn">Verbrennen</button>
+      <div class="row" id="afterRow" hidden>
+        <button class="btn" id="againBtn">Nochmal</button>
+        <button class="btn" id="slowBtn" title="Viertel-Geschwindigkeit">Zeitlupe</button>
+        <button class="btn" id="pauseBtn">Pause</button>
+        <button class="btn" id="backBtn">Planet zurück</button>
+      </div>
+      <div class="time" id="timeRow" hidden>
+        <span id="tLabel">0,0 s</span>
+        <input type="range" id="scrub" min="0" max="10" step="0.01" value="0" aria-label="Zeitleiste der Explosion">
+        <span id="tMax">10 s</span>
+      </div>
+    </div>
+  </section>
+  <aside class="panel" aria-label="Regler">
+    <h2>Planet</h2>
+    <div class="roll">
+      <select id="rarity" aria-label="Seltenheit">
+        <option value="common">Common</option><option value="rare">Rare</option><option value="epic">Epic</option><option value="legendary" selected>Legendary</option><option value="mythic">Mythic</option>
+      </select>
+      <button class="btn" id="rollBtn">Zufallsplanet</button>
+    </div>
+    <p id="seedInfo"></p>
+    <h2>Art der Explosion</h2>
+    <div class="styles" id="styles" role="group" aria-label="Art der Explosion"></div>
+    <p id="styleDesc"></p>
+    <div id="crkBox" hidden>
+      <div class="sl"><label for="o_crackle">Knistern (Asche)</label><span></span><select id="o_crackle"></select></div>
+      <button class="btn reset" id="crkBtn">Nur Knistern anhören (5 s)</button>
+    </div>
+    <h2>Regler</h2>
+    <p>Farben, Ablauf und Klang kommen aus dem Planeten und seinem Seed. Die Regler verändern nur, wie stark. Eine neue Art setzt sie zurück.</p>
+    <div id="sliders"></div>
+    <div class="sl"><label for="o_shape">Funkenform</label><span></span>
+      <select id="o_shape"><option value="round">Rund</option><option value="diamond">Raute (Low-Poly)</option></select></div>
+    <div class="sl"><label for="o_tier">Ablauf nach Stufe</label><span></span>
+      <select id="o_tier"><option value="">Wie Seltenheit</option><option value="0">Common</option><option value="1">Rare</option><option value="2">Epic</option><option value="3">Legendary</option><option value="4">Mythic</option></select></div>
+    <h2>Bild</h2>
+    <div id="sliders2"></div>
+    <button class="btn reset" id="resetBtn">Regler zurücksetzen</button>
+  </aside>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/GammaCorrectionShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/Pass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script>
+/*@@KIT@@*/
+</script>
+<script>
+/*@@EXPLODE@@*/
+</script>
+<script>
+/*@@XSND@@*/
+</script>
+<script>
+{
+  const $ = (s) => document.querySelector(s);
+  THREE.ColorManagement.legacyMode = false;
+  const kit = createPlanetKit(THREE);
+  const ex = createExploder(THREE, kit);
+  const xs = createExplodeSound();
+  const player = xs.createPlayer();
+
+  const SL = [
+    ['power', 'Stärke', 0.3, 2, 0.05], ['chunks', 'Brocken', 0.3, 2.5, 0.05], ['sparks', 'Funken', 0, 2.5, 0.05],
+    ['shells', 'Feuerwerk-Salven', 0, 3, 0.1], ['charge', 'Aufladen (Dauer)', 0.2, 2.5, 0.05], ['vivid', 'Farben kräftiger', 0, 1, 0.05],
+    ['bright', 'Funken-Leuchtkraft', 0.2, 2.5, 0.05], ['trail', 'Schweiflänge', 0, 3, 0.1], ['droop', 'Absinken', 0, 1.5, 0.05],
+    ['linger', 'Nachglühen', 0.4, 2.5, 0.05], ['shock', 'Schockwelle', 0, 2, 0.05], ['flash', 'Blitz und Feuerball', 0, 2, 0.05], ['heat', 'Glut in den Brocken', 0, 2.5, 0.05]
+  ];
+  const VIEW_DEF = { bloom: 0.8, bloomRadius: 0.4, threshold: 0.96, shakeK: 1 };
+  const SL2 = [['bloom', 'Schein (Bloom)', 0, 2.5, 0.05], ['bloomRadius', 'Schein-Breite', 0, 1, 0.05], ['threshold', 'Schein ab Helligkeit', 0.3, 1, 0.01], ['shakeK', 'Kamera-Wackeln', 0, 2, 0.05]];
+  let opts = Object.assign({}, ex.EXPLODE_DEFAULTS);
+  let view = Object.assign({}, VIEW_DEF);
+  try { const s = JSON.parse(localStorage.getItem('explode-demo') || 'null'); if (s) { Object.assign(opts, s.opts || {}); Object.assign(view, s.view || {}); } } catch (e) {}
+  opts.crackle = 'standard'; // Entscheidung 30.11.: Standard-Knistern
+  const save = () => { try { localStorage.setItem('explode-demo', JSON.stringify({ opts, view })); } catch (e) {} };
+
+  function slider(host, def, obj, onChange) {
+    const [k, label, min, max, step] = def;
+    const d = document.createElement('div'); d.className = 'sl';
+    d.innerHTML = `<label for="s_${k}"></label><output id="o_${k}"></output><input type="range" id="s_${k}" min="${min}" max="${max}" step="${step}">`;
+    d.querySelector('label').textContent = label;
+    const inp = d.querySelector('input'), out = d.querySelector('output');
+    const show = () => { out.textContent = (+obj[k]).toFixed(2).replace('.', ','); };
+    inp.value = obj[k]; show();
+    inp.addEventListener('input', () => { obj[k] = +inp.value; show(); save(); onChange(k); });
+    host.appendChild(d);
+    return () => { inp.value = obj[k]; show(); };
+  }
+  const refreshers = [];
+  SL.forEach((d) => refreshers.push(slider($('#sliders'), d, opts, () => rebuildBoomSoon())));
+  SL2.forEach((d) => refreshers.push(slider($('#sliders2'), d, view, () => applyBloom())));
+  $('#o_shape').value = opts.shape; $('#o_tier').value = opts.tier == null ? '' : String(opts.tier);
+  $('#o_shape').onchange = () => { opts.shape = $('#o_shape').value; save(); rebuildBoomSoon(); };
+  $('#o_tier').onchange = () => { const v = $('#o_tier').value; opts.tier = v === '' ? null : +v; save(); rebuildBoomSoon(); };
+  function setStyle(st, keepSliders) {
+    if (!keepSliders) Object.assign(opts, ex.styleDefaults(st));
+    opts.style = st; save();
+    refreshers.forEach((f) => f()); $('#o_shape').value = opts.shape; $('#o_tier').value = opts.tier == null ? '' : String(opts.tier);
+    [...document.querySelectorAll('.chip')].forEach((b) => { const on = b.dataset.style === st; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    $('#styleDesc').textContent = ex.STYLES[st].desc;
+    $('#crkBox').hidden = st !== 'asche';
+    $('#o_crackle').value = opts.crackle || 'standard';
+  }
+  Object.entries(xs.CRACKLES).forEach(([k, label]) => { const o = document.createElement('option'); o.value = k; o.textContent = label; $('#o_crackle').appendChild(o); });
+  $('#o_crackle').onchange = () => { opts.crackle = $('#o_crackle').value; save(); if (burning) startBoom(true); };
+  $('#crkBtn').onclick = () => { if (planet) player.previewCrackle(opts.crackle, planet.seed, xs.recipe({ planet, tier: 0, style: 'asche', events: [], duration: 1 }).root); };
+  ex.STYLE_KEYS.forEach((k) => {
+    const b = document.createElement('button'); b.className = 'chip'; b.dataset.style = k; b.textContent = ex.STYLES[k].label;
+    b.onclick = () => { setStyle(k); if (burning) startBoom(false); else if (planet) startBoom(false); };
+    $('#styles').appendChild(b);
+  });
+  $('#resetBtn').onclick = () => {
+    Object.assign(view, VIEW_DEF); setStyle(opts.style); applyBloom(); rebuildBoomSoon();
+  };
+
+  // ---------- Szene ----------
+  const canvas = $('#cv'), viewEl = $('#view');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#04050c');
+  const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 4000);
+  scene.add(camera);
+  kit.attachStyleLights(camera);
+  const controls = new THREE.OrbitControls(camera, canvas);
+  controls.enableDamping = true; controls.enablePan = false;
+
+  // Sterne
+  {
+    const r = kit._noise.rng(77), n = 1500, P = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { const z = r() * 2 - 1, ph = r() * 6.283, q = Math.sqrt(1 - z * z); P.set([q * Math.cos(ph) * 1500, z * 1500, q * Math.sin(ph) * 1500], i * 3); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+    scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0x8890b0, size: 1.4, sizeAttenuation: false })));
+  }
+
+  const composer = new THREE.EffectComposer(renderer);
+  composer.addPass(new THREE.RenderPass(scene, camera));
+  const bloom = new THREE.UnrealBloomPass(new THREE.Vector2(512, 512), view.bloom, view.bloomRadius, view.threshold);
+  composer.addPass(bloom);
+  composer.addPass(new THREE.ShaderPass(THREE.GammaCorrectionShader));
+  function applyBloom() { bloom.strength = view.bloom; bloom.radius = view.bloomRadius; bloom.threshold = view.threshold; }
+
+  // ---------- Zustand ----------
+  let planet = null, group = null, boom = null, t = 0, speed = 1, paused = false, burning = false, rebuildTimer = null;
+  let seed = 0;
+  const params = new URLSearchParams(location.hash.slice(1));
+
+  function loadPlanet(json) {
+    planet = kit.normalizePlanet(json);
+    if (group) { scene.remove(group); kit.disposePlanet(group); }
+    group = kit.buildPlanet(planet);
+    scene.add(group);
+    endBoom();
+    const info = kit.RARITY_INFO[planet.rarity] || { label: '–', color: '#9aa5c6' };
+    $('#pname').textContent = planet.name;
+    $('#badge').textContent = info.label; $('#badge').style.color = info.color;
+    $('#seedInfo').textContent = 'Seed ' + planet.seed + '. Gleicher Seed, gleiche Explosion.';
+    const R = planet.shape.radius;
+    const far = planet.debris ? 6.4 : planet.rings.length ? 5.4 : 4;
+    camera.position.set(-0.35, 0.28, 1).normalize().multiplyScalar(R * far);
+    controls.target.set(0, 0, 0);
+    showColors();
+  }
+
+  function showColors() {
+    const c = ex.planetColors(planet, opts);
+    const sw = $('#swatches'); sw.textContent = '';
+    const lab = document.createElement('span'); lab.textContent = 'Explosion:'; lab.style.marginRight = '4px'; sw.appendChild(lab);
+    c.all.slice(0, 9).forEach((x) => { const i = document.createElement('i'); i.style.background = '#' + x.getHexString(); sw.appendChild(i); });
+    const hot = document.createElement('i'); hot.style.background = '#' + c.hot.getHexString(); hot.title = 'Glut'; hot.style.marginLeft = '6px'; hot.style.borderRadius = '50%'; sw.appendChild(hot);
+  }
+
+  function startBoom(keepTime) {
+    if (boom) { scene.remove(boom.object); boom.dispose(); boom = null; }
+    boom = ex.explodePlanet(planet, group, opts);
+    scene.add(boom.object);
+    group.visible = false;
+    burning = true;
+    if (!keepTime) { t = 0; paused = false; }
+    $('#fireBtn').hidden = true; $('#afterRow').hidden = false; $('#timeRow').hidden = false;
+    $('#scrub').max = boom.duration.toFixed(2); $('#tMax').textContent = boom.duration.toFixed(1).replace('.', ',') + ' s';
+    $('#pauseBtn').classList.toggle('on', paused);
+    const s = boom.stats;
+    $('#stats').textContent = `${s.chunks} Brocken · ${s.triangles.toLocaleString('de-DE')} Dreiecke · ${s.sparks.toLocaleString('de-DE')} Funken · ${s.shells} Salven`;
+    camFrom = camera.position.length();
+    if (!paused) sound();
+  }
+  // Ton läuft mit der Zeitleiste: bei Pause, Zeitleiste oder Planet zurück aus, sonst ab der aktuellen Stelle
+  function sound() { if (boom && burning && !paused && t < boom.duration) player.play(boom.plan, t, speed); else player.stop(); }
+  function endBoom() {
+    if (boom) { scene.remove(boom.object); boom.dispose(); boom = null; }
+    burning = false; if (group) group.visible = true; player.stop();
+    $('#fireBtn').hidden = false; $('#afterRow').hidden = true; $('#timeRow').hidden = true;
+    $('#stats').textContent = group ? `${group.userData.triangles.toLocaleString('de-DE')} Dreiecke` : '';
+  }
+  function rebuildBoomSoon() {
+    showColors();
+    if (!burning) return;
+    clearTimeout(rebuildTimer);
+    rebuildTimer = setTimeout(() => startBoom(true), 120);
+  }
+
+  function roll() {
+    seed = (Math.random() * 2 ** 31) | 0;
+    loadPlanet(kit.randomPlanet(seed, $('#rarity').value));
+  }
+  $('#rollBtn').onclick = roll;
+  $('#rarity').onchange = roll;
+  $('#fireBtn').onclick = () => startBoom(false);
+  $('#againBtn').onclick = () => startBoom(false);
+  $('#backBtn').onclick = () => endBoom();
+  $('#slowBtn').onclick = () => { speed = speed === 1 ? 0.25 : 1; $('#slowBtn').classList.toggle('on', speed !== 1); sound(); };
+  $('#pauseBtn').onclick = () => { if (boom && t >= boom.duration) t = 0; paused = !paused; $('#pauseBtn').classList.toggle('on', paused); sound(); };
+  $('#scrub').addEventListener('input', () => { t = +$('#scrub').value; paused = true; $('#pauseBtn').classList.add('on'); sound(); });
+  $('#soundBtn').onclick = () => {
+    const m = !player.muted; player.setMuted(m);
+    $('#soundBtn').textContent = m ? 'Ton aus' : 'Ton an'; $('#soundBtn').setAttribute('aria-pressed', !m);
+    if (!m) sound();
+  };
+
+  // ---------- Schleife ----------
+  let last = performance.now(), camFrom = 20, spinA = 0;
+  const shakeOff = new THREE.Vector3();
+  function frame(now) {
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    camera.position.sub(shakeOff); shakeOff.set(0, 0, 0);
+    if (burning && boom) {
+      if (!paused) t = Math.min(boom.duration, t + dt * speed);
+      boom.setView(renderer.domElement.height, camera.fov);
+      boom.update(t);
+      // Kamera zieht zurück, damit die ganze Explosion ins Bild passt
+      const want = Math.max(camFrom, boom.extent * 1.6);
+      const k = Math.min(1, Math.max(0, (t - boom.tDet + 0.3) / 1.6));
+      const e = k * k * (3 - 2 * k);
+      const L = camera.position.length(), target = camFrom + (want - camFrom) * e;
+      if (!controls._dragging) camera.position.multiplyScalar((L + (target - L) * Math.min(1, dt * 6)) / L);
+      const sh = boom.shake(t);
+      shakeOff.set(sh.x, sh.y, sh.z).multiplyScalar(view.shakeK);
+      $('#scrub').value = t; $('#tLabel').textContent = t.toFixed(1).replace('.', ',') + ' s';
+      if (t >= boom.duration && !paused) { paused = true; $('#pauseBtn').classList.add('on'); player.stop(); }
+    } else if (group) {
+      spinA += (planet.motion.spin || 0) * dt; group.rotation.y = spinA;
+      kit.updatePlanet(group, now / 1000);
+    }
+    controls.update();
+    camera.position.add(shakeOff);
+    composer.render();
+    requestAnimationFrame(frame);
+  }
+
+  function resize() {
+    const w = viewEl.clientWidth, h = viewEl.clientHeight;
+    if (!w || !h) return;
+    renderer.setSize(w, h, false); composer.setSize(w, h);
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+  }
+  new ResizeObserver(resize).observe(viewEl);
+  resize();
+
+  // Start: fester Seed, damit die Demo gleich etwas zeigt (#seed=123&r=mythic geht auch)
+  const startSeed = params.has('seed') ? +params.get('seed') : 424242;
+  if (params.has('r')) $('#rarity').value = params.get('r');
+  if (params.has('s') && ex.STYLES[params.get('s')]) opts.style = params.get('s');
+  setStyle(opts.style, true);
+  loadPlanet(kit.randomPlanet(startSeed, $('#rarity').value));
+  window.__demo = { kit, ex, xs, setStyle, startBoom, setT: (x) => { t = x; paused = true; }, loadPlanet, get boom() { return boom; }, opts, view, render: () => frame(performance.now()) };
+  requestAnimationFrame(frame);
+}
+</script>

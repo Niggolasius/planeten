@@ -1,0 +1,76 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* Konzept 5 – Stapel: eine Sache auf einmal, groß, zum Wischen. Wie eine Handy-App, mit Maus und Pfeiltasten. */
+*{box-sizing:border-box}html,body{margin:0}
+body{width:1280px;height:800px;overflow:hidden;background:#efe9dd;color:#1e1b16;font:500 14px/1.35 'Schibsted Grotesk',sans-serif;position:relative}
+.tabs{position:absolute;left:50%;top:22px;transform:translateX(-50%);display:flex;gap:4px;padding:4px;background:#e2dacb;border-radius:999px}
+.tabs span{padding:9px 18px;border-radius:999px;font-weight:700;color:#6b6252}
+.tabs span.on{background:#1e1b16;color:#fff}
+.tabs em{font-style:normal;display:inline-grid;place-items:center;min-width:20px;height:20px;margin-left:6px;border-radius:999px;background:#ff6b4a;color:#fff;font-size:12px}
+.left{position:absolute;left:36px;top:110px;width:220px}
+.big{font:800 40px/1 'Schibsted Grotesk';letter-spacing:-.03em}
+.lab{color:#8a806e;font-size:13px;margin:4px 0 22px}
+.mini{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mini div{background:#fff;border-radius:12px;padding:10px 12px;font:800 18px 'Schibsted Grotesk'}
+.mini small{display:block;font:500 11.5px 'Schibsted Grotesk';color:#8a806e}
+.stack{position:absolute;left:430px;top:96px;width:420px;height:590px}
+.card{position:absolute;inset:0;border-radius:22px;background:#fff;box-shadow:0 2px 0 #0000000d,0 24px 50px -20px #4a3a1a40}
+.c3{transform:translateY(26px) scale(.9);background:#f7f2e8}.c2{transform:translateY(13px) scale(.95) rotate(1.5deg);background:#fbf8f1}
+.c1{transform:rotate(-4deg) translateX(-34px);overflow:hidden}
+.hero{height:330px;background:radial-gradient(80% 70% at 50% 45%,#ffd3e2,#ff9ec0 60%,#ff6f9f);display:grid;place-items:center;position:relative}
+.hero img{width:300px;height:300px;object-fit:contain}
+.pill{display:inline-flex;align-items:center;height:28px;padding:0 12px;border-radius:999px;background:#fff;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.hero .pill{position:absolute;left:18px;top:18px;color:#d81b60}
+.hero .new{position:absolute;left:auto;right:18px;top:18px;background:#1e1b16;color:#fff}
+.body{padding:20px 24px}
+.body h2{margin:0;font:900 34px/1 'Schibsted Grotesk';letter-spacing:-.03em}
+.body .s{color:#8a806e;margin-top:6px}
+.chips{display:flex;gap:6px;margin-top:16px;flex-wrap:wrap}
+.chips span{height:30px;display:inline-flex;align-items:center;padding:0 12px;border-radius:999px;background:#f3eee4;font-weight:700;font-size:13px}
+.sw{position:absolute;top:50%;font:800 15px 'Schibsted Grotesk';display:flex;flex-direction:column;align-items:center;gap:8px;color:#6b6252}
+.sw i{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:22px;background:#fff;box-shadow:0 2px 0 #0000000f}
+.sw.l{left:310px;transform:translateY(-50%)}.sw.r{left:900px;transform:translateY(-50%)}
+.sw.r i{background:#1fbf75;color:#fff;transform:scale(1.12);box-shadow:0 10px 24px -6px #1fbf7599}
+.sw.r{color:#1e1b16}
+.up{position:absolute;left:640px;top:712px;transform:translateX(-50%);display:flex;gap:10px}
+.btn{height:52px;padding:0 26px;border-radius:14px;display:flex;align-items:center;gap:8px;font:800 16px 'Schibsted Grotesk';background:#fff;box-shadow:0 2px 0 #0000001a}
+.btn.k{background:#1e1b16;color:#fff;box-shadow:0 4px 0 #000}
+.btn.x{color:#d9452b}
+.right{position:absolute;right:36px;top:110px;width:270px}
+.right h3{margin:0 0 10px;font:800 15px 'Schibsted Grotesk'}
+.slot{display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:8px 12px 8px 8px;margin-bottom:8px}
+.slot img{width:44px;height:44px;object-fit:contain}
+.slot b{display:block;font-size:13.5px}.slot small{color:#8a806e;font-size:12px}
+.slot .pr{margin-left:auto;width:40px;height:40px;border-radius:50%;background:conic-gradient(#ffb400 0 60%,#efe9dd 0);display:grid;place-items:center}
+.slot .pr:after{content:'';width:30px;height:30px;border-radius:50%;background:#fff}
+.slot .pr.b{background:conic-gradient(#3b82f6 0 45%,#efe9dd 0)}
+.collect{margin-top:12px;height:48px;border-radius:14px;background:#ffb400;display:grid;place-items:center;font:800 15px 'Schibsted Grotesk';box-shadow:0 4px 0 #c98a00}
+.dots{position:absolute;left:640px;top:690px;transform:translateX(-50%);display:flex;gap:6px}.dots i{width:7px;height:7px;border-radius:50%;background:#cfc5b2}.dots i.on{background:#1e1b16;width:20px;border-radius:4px}
+</style></head><body>
+<div class="tabs"><span class="on">Signale<em>2</em></span><span>Planeten</span><span>Plätze</span><span>Markt</span><span>Werft</span><span>Galaxie</span></div>
+<div class="left">
+ <div class="big">2.100</div><div class="lab">Sternenstaub</div>
+ <div class="big">3 <span style="font-size:22px;color:#8a806e">Keys</span></div><div class="lab">5 von 8 Fragmenten für den nächsten</div>
+ <div class="mini"><div>224<small>Titan</small></div><div>204<small>Gold</small></div><div>200<small>Platin</small></div><div>200<small>Diamant</small></div><div>12<small>Uran</small></div><div>2:41<small>bis Signal</small></div></div>
+</div>
+<div class="stack">
+ <div class="card c3"></div><div class="card c2"></div>
+ <div class="card c1">
+  <div class="hero"><span class="pill">Mythic</span><span class="pill new">Neu</span><img src="img/hi/c2.png"></div>
+  <div class="body"><h2>Mythic #00058</h2><div class="s">1 von 31 im Umlauf · gerade aufgedeckt</div>
+   <div class="chips"><span>8 Uran / h</span><span>11 Ladungen</span><span>Ring</span><span>Kristalle</span><span>≈ 412 €</span></div></div>
+ </div>
+</div>
+<div class="sw l"><i>←</i>Behalten</div>
+<div class="sw r"><i>→</i>Einsetzen</div>
+<div class="dots"><i class="on"></i><i></i></div>
+<div class="up"><div class="btn">Ansehen</div><div class="btn k">Mining-Platz 2</div><div class="btn x">Verbrennen</div></div>
+<div class="right">
+ <h3>Läuft gerade</h3>
+ <div class="slot"><img src="img/hi/c4.png"><div><b>Rare #07053</b><small>Mining · 24 Gold bereit</small></div><span class="pr"></span></div>
+ <div class="slot"><img src="img/hi/c7.png"><div><b>Common #18343</b><small>Mining · 6 Titan bereit</small></div><span class="pr" style="background:conic-gradient(#ffb400 0 20%,#efe9dd 0)"></span></div>
+ <div class="slot"><img src="img/hi/c0.png"><div><b>Epic #02258</b><small>Suche · noch 34 min</small></div><span class="pr b"></span></div>
+ <div class="collect">Alles abholen · +30</div>
+</div>
+</body></html>

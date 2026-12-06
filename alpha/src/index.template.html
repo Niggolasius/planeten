@@ -1,0 +1,45 @@
+<title>Planeten Alpha</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/*@@CSS@@*/
+</style>
+<script>try{var k=localStorage.getItem("planet-alpha-pal")||"b";document.documentElement.dataset.pal=k;}catch(e){document.documentElement.dataset.pal="b";}</script>
+<div class="app">
+  <header class="top">
+    <button class="tb menubtn" data-act="menu" aria-label="Menü"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <div class="logo">PLANETEN<small>ALPHA 0.6</small></div>
+    <button class="cmd" data-act="palette" title="Befehle und Suche (Strg+K)"></button>
+    <div class="res" id="wallet"></div>
+    <div class="tbtns">
+      <button class="tb" data-act="online" data-cls="online|online" title="Simuliert die Verbindung zum Server. Offline steht der Drop-Timer."><i class="led"></i><span data-show="online">Online</span><span data-show="offline">Offline</span></button>
+      <button class="tb" id="palBtn" data-act="palPick" title="Farbwelt wählen (P)"></button>
+      <button class="tb" id="muteBtn" data-act="mute" title="Ton an/aus"></button>
+      <button class="tb" id="fsBtn" data-act="fullscreen" title="Vollbild an/aus (Shift+F)"></button>
+      <button class="tb" id="testBtn" data-act="testToggle" title="Test-Werkzeuge: Zeit vorspulen und mehr (T)"></button>
+    </div>
+  </header>
+  <nav class="side" id="side" aria-label="Bereiche"></nav>
+  <main class="main" id="main"></main>
+  <aside class="insp" id="insp" aria-label="Details"></aside>
+  <footer class="status" id="status"></footer>
+</div>
+<div class="testp" id="testp" hidden><div class="th">Test-Werkzeuge <span class="sim">nur Alpha</span><span class="sp"></span><button class="btn ghost icon sm" data-act="testToggle" aria-label="Schließen">✕</button></div><div class="tb2" id="testBody"></div></div>
+<div id="stage" hidden></div>
+<div class="overlay" id="overlay" hidden></div>
+<div class="flash" id="flash"></div>
+<div class="toasts" id="toasts"></div>
+<script id="lib-three">/*@@THREE@@*/</script>
+<script>/*@@BLOOM@@*/</script>
+<script id="lib-kit">/*@@KIT@@*/</script>
+<script>/*@@SND@@*/</script>
+<script>/*@@EXPLODE@@*/</script>
+<script>/*@@XSND@@*/</script>
+<script>/*@@UFO@@*/</script>
+<script type="text/plain" id="sigtpl">/*@@SIGTPL@@*/</script>
+<script>/*@@APP@@*/</script>
+<script>
+Game.load(); UI.init(); UI2.init();
+</script>

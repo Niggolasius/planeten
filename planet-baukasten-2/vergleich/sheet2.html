@@ -1,0 +1,40 @@
+<!doctype html><html><head><meta charset=utf8></head><body style="margin:0;background:#06070f">
+<canvas id=out></canvas>
+<script src="npm/package/build/three.min.js"></script>
+<script src="kit2.js"></script>
+<script>
+const RC={common:'#9aa3b5',rare:'#4fa3ff',epic:'#b45cff',legendary:'#ffb02e',mythic:'#ff4fa0'};
+window.renderSheet = function(job){
+  const tile=job.tile||300, cols=job.cols, specs=job.specs, S=2;
+  const kit = createPlanetKit(THREE);
+  THREE.ColorManagement.legacyMode = false;
+  const rnd = new THREE.WebGLRenderer({antialias:true, preserveDrawingBuffer:true});
+  rnd.outputEncoding = THREE.sRGBEncoding; rnd.setSize(tile,tile); rnd.setPixelRatio(S);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#0a0c1a');
+  const cam = new THREE.PerspectiveCamera(36,1,0.01,1000); scene.add(cam); kit.attachStyleLights(cam);
+  const rows=Math.ceil(specs.length/cols), head=46, lab=42;
+  const out=document.getElementById('out'); out.width=cols*tile*S; out.height=(head+rows*(tile+lab))*S;
+  const g=out.getContext('2d'); g.scale(S,S); g.fillStyle='#06070f'; g.fillRect(0,0,out.width,out.height);
+  g.fillStyle='#e6ebf7'; g.font='600 22px system-ui'; g.fillText(job.title,14,31);
+  specs.forEach((s,i)=>{
+    const json = kit.randomPlanet(s.random[0], s.random[1]);
+    if (s.thin && json.shatter) json.shatter.thickness = 0; if (s.clay) json.clay = s.clay; if (s.shape) Object.assign(json.shape, s.shape);
+    const grp=kit.buildPlanet(json); kit.updatePlanet(grp,1.3); grp.rotation.y=0.6; scene.add(grp);
+    const R=grp.userData.maxRadius; let ext=1.15;
+    (json.rings||[]).forEach(r=>ext=Math.max(ext,(r.outer||1.9)*0.95));
+    (json.moons||[]).forEach(m=>ext=Math.max(ext,(m.distance||1.8)+0.15));
+    if(json.debris) ext=Math.max(ext,1.75); if(json.shatter) ext=Math.max(ext,1+(json.shatter.gap||0.12)+0.1);
+    const zoom = s.zoom||1;
+    const d=R*ext/Math.tan(18*Math.PI/180)*1.08/zoom;
+    cam.position.set(0.32,0.25,1).normalize().multiplyScalar(d); cam.lookAt(0,0,0);
+    rnd.render(scene,cam);
+    const x=(i%cols)*tile, y=head+Math.floor(i/cols)*(tile+lab);
+    g.drawImage(rnd.domElement,x,y,tile,tile);
+    g.fillStyle=RC[json.rarity]; g.fillRect(x+10,y+10,10,10);
+    g.fillStyle='#e6ebf7'; g.font='600 15px system-ui'; g.fillText(s.label,x+10,y+tile+18);
+    g.fillStyle='#9aa5c6'; g.font='12.5px system-ui'; g.fillText((s.sub||'')+(s.tris?' · '+grp.children[0].geometry.attributes.position.count/3+' Dr.':''),x+10,y+tile+35);
+    scene.remove(grp); kit.disposePlanet(grp);
+  });
+  return true;
+}
+</script></body></html>
