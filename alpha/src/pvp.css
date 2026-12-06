@@ -121,3 +121,12 @@
 .bpc b { font-size: 12px; color: var(--rc); }
 .bpc small { font: 500 11px/1 var(--font-mono); color: var(--ink-2); }
 @media (max-width: 860px) { .pv-test { display: none; } }
+
+/* Flughöhe (3 Ebenen) */
+.pv-lane { width: 158px; }
+.pvlanes { display: flex; align-items: center; gap: 4px; height: 14px; }
+.pvlanes i { width: 18px; height: 5px; border-radius: 1px; background: rgba(255, 255, 255, .16); transition: background .2s, transform .25s cubic-bezier(.3, 1.6, .5, 1); }
+.pvlanes i[data-l="2"] { transform: translateY(-4px); } .pvlanes i[data-l="0"] { transform: translateY(4px); }
+.pvlanes i.on { background: #5fe0ff; box-shadow: 0 0 8px #5fe0ff; }
+.pvlanes b { margin-left: 4px; font: 600 11.5px/1 var(--font-ui); text-transform: none; letter-spacing: 0; color: var(--ink); }
+.pv-lane.nope { animation: pvNope .32s cubic-bezier(.3, .7, .4, 1); }

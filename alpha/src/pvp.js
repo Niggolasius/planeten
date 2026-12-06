@@ -10,9 +10,11 @@ const PvP = (() => {
   const $ = (s, el) => (el || document).querySelector(s);
   const kbd = (k) => `<kbd>${k}</kbd>`;
   const RORD = ['common', 'rare', 'epic', 'legendary', 'mythic'];
-  const LIM = { y: 70, r: 260 };      // OFFEN: Höhe/Tiefe ±70, Rand = äußerster Planet + 260
+  const LIM = { y: 70, r: 260 };
+  // 3 feste Flughöhen (Nicolas 06.12.): unter den Planeten, auf Planetenhöhe, über den Planeten. Looten nur von oben.
+  const LANES = [-18, 0, 18], LANE_N = ['Below', 'Level', 'Above'];      // OFFEN: Höhe/Tiefe ±70, Rand = äußerster Planet + 260
   // OFFEN: alle Feel-Werte
-  const T = { dashV: 120, dashT: 0.24, dashCd: 1.1, hitR: 3.8, body: 1.6, stunT: 1.3, invT: 1.8, pickR: 4.4, pickDelay: 0.7, hover: 12.5 };
+  const T = { dashV: 120, dashT: 0.24, dashCd: 1.1, hitR: 4.6, body: 1.6, stunT: 1.3, invT: 1.8, pickR: 4.4, pickDelay: 0.7, hover: 12.5 };
   const MOODS = [{ id: 'calm', name: 'Calm', hunt: 0 }, { id: 'normal', name: 'Normal', hunt: 90 }, { id: 'aggr', name: 'Aggressive', hunt: 170 }];
   // Stoß-Varianten (Nicolas: viele Arten zum Testen). Taste P wechselt.
   const IMPACTS = [
@@ -24,7 +26,7 @@ const PvP = (() => {
     { id: 'shock', name: 'Shockwave', d: 'Blast ring, also pushes everyone nearby', knock: 115, up: 12, spin: 6, rec: -0.3, stop: 0.1, slow: 0.25, shake: 1.2, stun: 1.4, bounce: 1.2, ring: 1 }
   ];
   const SET_KEY = 'planet-alpha-pvp';
-  let cfg = { imp: 0, bots: 5, mood: 1 };
+  let cfg = { imp: 0, bots: 5, mood: 1, shake: 0 };
   try { Object.assign(cfg, JSON.parse(localStorage.getItem(SET_KEY) || '{}')); } catch (e) {}
   const saveCfg = () => { try { localStorage.setItem(SET_KEY, JSON.stringify(cfg)); } catch (e) {} };
   const IMP = () => IMPACTS[cfg.imp % IMPACTS.length];
@@ -101,22 +103,24 @@ const PvP = (() => {
 
   // ---------- Teilnehmer ----------
   // Spieler-Objekt nutzt das Schiff aus space.js (gleiche Vektoren)
-  const me = { me: true, name: 'You', dashT: 0, dashCd: 0, stun: 0, inv: 0, spinV: 0, chan: null, nitro: 1, nitroOn: false, nitroLock: 0, wob: 0 };
+  const me = { me: true, name: 'You', lane: 1, dashT: 0, dashCd: 0, stun: 0, inv: 0, spinV: 0, chan: null, nitro: 1, nitroOn: false, nitroLock: 0, wob: 0 };
   Object.defineProperties(me, { p: { get: () => X.ship.p }, v: { get: () => X.ship.v }, yaw: { get: () => X.ship.yaw, set: (v) => { X.ship.yaw = v; } }, cargo: { get: () => Game.pvpS().cargo }, cap: { get: () => Game.pvpS().cap } });
   let bots = [], crates = [], fx = [], banners = [];
   const NAMES = ['Kosmo_Kai', 'Nebula', 'Starfairy', 'Orbitron', 'MiraX', 'Planetarian', 'Lumen', 'Quasar_99', 'Vega', 'Astro-Jo', 'Cometa', 'Zenit'];
   const BOT_COL = ['#ff8a5c', '#7dff9c', '#ffd75c', '#ff6ad5', '#8ab4ff', '#c38bff', '#5cf2e6', '#ff5c7a'];
   function spawnBot(k) {
     const r = Math.random, name = NAMES[(k * 5 + Math.floor(r() * 3)) % NAMES.length];
-    const ang = r() * 6.283, d = 160 + r() * 260, p = new V3(X.ship.p.x + Math.cos(ang) * d, (r() - 0.5) * 30, X.ship.p.z + Math.sin(ang) * d);
+    const ang = r() * 6.283, d = 160 + r() * 260, p = new V3(X.ship.p.x + Math.cos(ang) * d, 0, X.ship.p.z + Math.sin(ang) * d);
     const b = { me: false, k, name, col: BOT_COL[k % BOT_COL.length], p, v: new V3(), yaw: r() * 6.283, cargo: [], cap: R().CARGO_START, want: 2 + Math.floor(r() * 3),
-      dashT: 0, dashCd: 1 + r(), stun: 0, inv: 0, spinV: 0, spin: 0, chan: null, nitro: 1, nitroOn: false, nitroLock: 0, wob: 0, cd: new Map(), home: null, goal: null, think: r() * 0.3, state: 'roam', yawRate: 0, bank: 0 };
+      lane: Math.floor(r() * 3), dashT: 0, dashCd: 1 + r(), stun: 0, inv: 0, spinV: 0, spin: 0, chan: null, nitro: 1, nitroOn: false, nitroLock: 0, wob: 0, cd: new Map(), home: null, goal: null, think: r() * 0.3, state: 'roam', yawRate: 0, bank: 0 };
     const it = { t: 'ufo', rarity: RORD[Math.min(4, Math.floor(r() * r() * 5))], seed: 9000 + k * 131 + Math.floor(r() * 99), form: ['rund', 'facettiert', 'geknetet'][k % 3] };
+    if (['epic', 'legendary', 'mythic'].includes(it.rarity)) it.form = 'rund'; // UFO-Baukasten: facettiert/geknetet ab Epic liefern kaputte Teile (NaN)
     // manche UFO-Seeds liefern im UFO-Baukasten kaputte Geometrie (NaN) → anderen Seed nehmen
     const bad = (g) => { let x = false; g.traverse((o) => { const a = !x && o.geometry && o.geometry.attributes.position && o.geometry.attributes.position.array; if (a) for (let i = 0; i < a.length; i += 3) if (!isFinite(a[i] + a[i + 1] + a[i + 2])) { x = true; break; } }); return x; };
     let u = Gfx.buildUfoGroup(it); for (let n = 0; n < 6 && bad(u); n++) { X.kit.disposePlanet(u); it.seed += 7; u = Gfx.buildUfoGroup(it); }
     const kill = []; u.traverse((o) => { const g = o.geometry; if (!g || !g.attributes.position) return; const q = g.attributes.position.array; for (let i = 0; i < q.length; i++) if (!isFinite(q[i])) { kill.push(o); break; } }); kill.forEach((o) => o.parent && o.parent.remove(o));
-    b.g = new THREE.Group(); u.scale.setScalar(0.2); b.g.add(u); b.g.userData.u = u;
+    b.g = new THREE.Group(); u.scale.setScalar(0.26); b.g.add(u); b.g.userData.u = u;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(2.1, 0.09, 6, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(b.col), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false })); ring.rotation.x = Math.PI / 2; ring.position.y = -0.45; b.g.add(ring); b.ring = ring;
     const gl = glowSprite(new THREE.Color(b.col), 2.6, 0.55); gl.position.y = -0.55; b.g.add(gl); b.glow = gl;
     b.g.position.copy(p); X.scene.add(b.g);
     b.el = document.createElement('div'); b.el.className = 'pv-tag'; b.el.style.setProperty('--c', b.col); if (host) $('.pv-tags', host).appendChild(b.el);
@@ -130,16 +134,16 @@ const PvP = (() => {
   const all = () => [me, ...bots];
 
   // ---------- Kanäle: Looten 3 s / Einlagern 5 s / Wurmloch 3 s ----------
-  function hoverAt(i) { return X.pAt(i).add(new V3(0, T.hover, 0)); }
+  function hoverAt(i) { const c = X.pAt(i); return c.setY(LANES[2]); }
   function startChan(e, kind, i) {
     if (e.chan || e.stun > 0) return false;
     const D = kind === 'loot' ? R().LOOT_S : kind === 'bank' ? R().BANK_S : R().HOLE_S;
-    const ch = { kind, i, t: 0, D, at: i != null ? hoverAt(i) : e.p.clone(), objs: [] };
+    const ch = { kind, i, t: 0, D, at: kind === 'loot' ? hoverAt(i) : e.p.clone(), objs: [] };
     if (kind === 'loot' || kind === 'bank') {
-      const pc = X.pAt(i), len = T.hover - 2.4, rad = kind === 'loot' ? 4.8 : 3.2;
+      // Strahl vom Schiff zum Planeten (beim Einlagern aus jeder Höhe, darum schräg möglich)
+      const pc = X.pAt(i), dir = pc.clone().sub(ch.at), len = Math.max(3, dir.length() - 3.2), rad = kind === 'loot' ? 4.8 : 3.2;
       const geo = new THREE.CylinderGeometry(0.55, rad, len, 40, 1, true); geo.translate(0, -len / 2, 0);
-      const beam = new THREE.Mesh(geo, beamMat(kind === 'loot' ? 0x39e6ff : 0xffc94d)); beam.position.copy(ch.at).y -= 0.6; beam.renderOrder = 5;
-      if (kind === 'bank') beam.rotation.x = Math.PI, beam.position.copy(pc).y += 2.6; // Einlagern: Strahl vom Planeten nach oben
+      const beam = new THREE.Mesh(geo, beamMat(kind === 'loot' ? 0x39e6ff : 0xffc94d)); beam.position.copy(ch.at); beam.quaternion.setFromUnitVectors(new V3(0, -1, 0), dir.normalize()); beam.renderOrder = 5;
       X.scene.add(beam); ch.beam = beam; ch.objs.push(beam);
       const gl = glowSprite(kind === 'loot' ? 0xb07dff : 0xffc94d, 22, 0); gl.position.copy(pc); X.scene.add(gl); ch.glow = gl; ch.objs.push(gl);
     } else {
@@ -180,7 +184,7 @@ const PvP = (() => {
       const pay = Game.pvpHole(); if (!pay.ok) { UI.toast(pay.msg, 'err'); return; }
       const c = X.pAt(tg), out = c.clone().setY(0).normalize(); if (!isFinite(out.x) || out.lengthSq() < 0.5) out.set(1, 0, 0);
       X.ship.p.copy(c).addScaledVector(out, 14).y += 4; X.ship.v.set(0, 0, 0); X.ship.yaw = Math.atan2(out.x, out.z);
-      A.warp(); flash('#ff6ad5', 0.55); fovKick = 26; shake(0.5);
+      A.warp(); flash('#ff6ad5', 0.55); shake(0.5);
       const inf = X.infoOf(tg);
       if (me.cargo.length) bankDone(inf, 'hole'); else banner('ok', 'Wormhole', 'Arrived at ' + inf.name + '.');
     }
@@ -200,7 +204,7 @@ const PvP = (() => {
 
   // ---------- Rammen ----------
   let hitStop = 0, slowT = 0, trauma = 0, fovKick = 0;
-  function shake(a) { trauma = Math.min(1.2, trauma + a); }
+  function shake(a) { if (cfg.shake) trauma = Math.min(1.2, trauma + a); } // Kamera-Wackeln: Standard aus (Nicolas 06.12.)
   function dash(e) {
     if (e.dashCd > 0 || e.stun > 0) return false;
     if (e.chan) endChan(e, true);
@@ -208,7 +212,7 @@ const PvP = (() => {
     const base = Math.max(0, e.v.dot(f));
     e.v.copy(f).multiplyScalar(Math.max(base, 30) + T.dashV * 0.75); e.v.y = vy * 0.5;
     e.dashT = T.dashT; e.dashCd = T.dashCd; e.squash = 1;
-    if (e.me) { A.dash(); fovKick = Math.max(fovKick, 9); X.stopCourse(); renderRam(); }
+    if (e.me) { A.dash(); if (cfg.shake) fovKick = Math.max(fovKick, 9); X.stopCourse(); renderRam(); }
     return true;
   }
   function ram(att, vic) {
@@ -226,7 +230,7 @@ const PvP = (() => {
     lost.forEach((r, k) => spawnCrate(r, vic.p, vic.v, k, lost.length));
     if (att.me || vic.me) Game.pvpS().stats.rams++;
     const near = att.me || vic.me || att.p.distanceTo(X.ship.p) < 120;
-    if (near) { const k = att.me || vic.me ? 1 : clamp(1 - att.p.distanceTo(X.ship.p) / 120, 0.15, 0.7); A.ram(k); spark(vic.p.clone().lerp(att.p, 0.5), I); if (att.me || vic.me) { hitStop = I.stop; slowT = I.slow; shake(I.shake); fovKick = Math.max(fovKick, 14); } else shake(I.shake * 0.3 * k); }
+    if (near) { const k = att.me || vic.me ? 1 : clamp(1 - att.p.distanceTo(X.ship.p) / 120, 0.15, 0.7); A.ram(k); spark(vic.p.clone().lerp(att.p, 0.5), I); if (att.me || vic.me) { hitStop = I.stop; slowT = I.slow; shake(I.shake); if (cfg.shake) fovKick = Math.max(fovKick, 14); } else shake(I.shake * 0.3 * k); }
     if (I.ring) for (const o of all()) { if (o === att || o === vic) continue; const d = o.p.distanceTo(vic.p); if (d < 18) { o.v.addScaledVector(tmp3.copy(o.p).sub(vic.p).normalize(), 45 * (1 - d / 18)); if (o.chan) endChan(o, true); } }
     if (vic.me) { flash('#ff3d5a', 0.55); banner('bad', 'Rammed by ' + att.name + '!', lost.length ? `You dropped ${lost.length} item${lost.length > 1 ? 's' : ''}. Grab ${lost.length > 1 ? 'them' : 'it'} back before ${att.name} does.` : 'Your cargo was empty, nothing lost.'); if (lost.length) A.lost(); renderCargo(true); }
     else if (att.me) { flash('#ffffff', 0.18); banner('hit', 'Hit! ' + vic.name, lost.length ? `${lost.length} item${lost.length > 1 ? 's' : ''} dropped. Collect ${lost.length > 1 ? 'them' : 'it'} and get away.` : 'Nothing in their cargo.'); }
@@ -275,8 +279,8 @@ const PvP = (() => {
     const m = new THREE.Mesh(crateGeo, new THREE.MeshStandardMaterial({ color: col, roughness: 0.45, metalness: 0.1, emissive: new THREE.Color(key ? '#ff3030' : col), emissiveIntensity: key ? 0.55 : 0.35, flatShading: true }));
     const edge = new THREE.LineSegments(new THREE.EdgesGeometry(crateGeo), new THREE.LineBasicMaterial({ color: key ? 0xff2a2a : 0xffffff, transparent: true, opacity: key ? 1 : 0.55 })); m.add(edge);
     const gl = glowSprite(new THREE.Color(key ? '#ff4a4a' : col), 4.2, 0.6);
-    const a = (k / Math.max(1, n)) * 6.283 + Math.random() * 0.6, d = new V3(Math.cos(a), (Math.random() - 0.3) * 0.6, Math.sin(a)).normalize();
-    const c = { kind, p: p.clone(), v: d.multiplyScalar(10 + Math.random() * 8).addScaledVector(v, 0.25), m, gl, t: 0, rs: new V3(Math.random(), Math.random(), Math.random()).multiplyScalar(2) };
+    const a = (k / Math.max(1, n)) * 6.283 + Math.random() * 0.6, d = new V3(Math.cos(a), 0, Math.sin(a));
+    const c = { kind, p: p.clone(), v: d.multiplyScalar(10 + Math.random() * 8).addScaledVector(tmp2.copy(v).setY(0), 0.25), m, gl, t: 0, rs: new V3(Math.random(), Math.random(), Math.random()).multiplyScalar(2) };
     m.position.copy(c.p); gl.position.copy(c.p); X.scene.add(m, gl); crates.push(c);
   }
   function stepCrates(dt) {
@@ -302,21 +306,21 @@ const PvP = (() => {
     const mood = MOODS[cfg.mood] || MOODS[1], dMe = b.p.distanceTo(me.p);
     b.target = null; b.goal = null; b.boost = false; b.state = 'roam';
     // 1. Mit Beute fliehen, wenn der Spieler nahe ist
-    if (b.cargo.length && dMe < 55 && me.stun <= 0 && mood.id !== 'aggr') { b.state = 'flee'; b.goal = b.p.clone().add(tmp.copy(b.p).sub(me.p).setY(0).normalize().multiplyScalar(80)); b.boost = dMe < 35; return; }
+    if (b.cargo.length && dMe < 55 && me.stun <= 0 && mood.id !== 'aggr') { b.state = 'flee'; b.lane = me.lane === 1 ? (Math.random() < 0.5 ? 0 : 2) : 1; b.goal = b.p.clone().add(tmp.copy(b.p).sub(me.p).setY(0).normalize().multiplyScalar(80)); b.boost = dMe < 35; return; }
     // 2. Genug Beute: nach Hause und einlagern
-    if (b.cargo.length >= Math.min(b.cap, b.want) && b.home != null) { b.state = 'home'; b.goal = hoverAt(b.home); b.boost = dMe < 70; return; }
+    if (b.cargo.length >= Math.min(b.cap, b.want) && b.home != null) { b.state = 'home'; b.lane = 2; b.goal = hoverAt(b.home); b.boost = dMe < 70; return; }
     // 3. Jagen: Ziel mit Ladung in Reichweite (Spieler bevorzugt)
     if (mood.hunt && b.cargo.length < b.cap && !(b.huntCd > 0)) {
       let best = null, bs = 0;
       for (const o of all()) { if (o === b || !o.cargo.length || o.inv > 0 || (!o.me && o.cargo.length < 2)) continue; const d = o.p.distanceTo(b.p); if (d > mood.hunt) continue; const s = (o.cargo.length + 1) * (o.me ? 2 : 1) / (d + 20); if (s > bs) { bs = s; best = o; } }
-      if (best) { b.state = 'hunt'; b.target = best; return; }
+      if (best) { b.state = 'hunt'; b.target = best; b.lane = best.me ? best.lane : best.lane != null ? best.lane : 1; return; }
     }
     // 3. Kisten einsammeln
     if (b.cargo.length < b.cap) { let bc = null, bd = 170; for (const c of crates) { const d = c.p.distanceTo(b.p); if (d < bd) { bd = d; bc = c; } } if (bc) { b.state = 'crate'; b.goal = bc.p; b.boost = bd > 40; return; } }
     // 5. Planeten looten
     if (b.cargo.length < b.cap) {
       let bi = null, bd = 1e9; for (const i of X.near(b.p.x, b.p.z, 300)) { if (!lootableFor(b, i)) continue; const d = X.pAt(i, tmp).distanceTo(b.p) + (X.own.has(i) ? -40 : 0); if (d < bd) { bd = d; bi = i; } }
-      if (bi != null) { b.state = 'loot'; b.li = bi; b.goal = hoverAt(bi); return; }
+      if (bi != null) { b.state = 'loot'; b.lane = 2; b.li = bi; b.goal = hoverAt(bi); return; }
     }
     b.goal = me.p.clone().add(new V3(Math.sin(b.k * 7.3) * 120, 0, Math.cos(b.k * 5.1) * 120));
   }
@@ -329,7 +333,7 @@ const PvP = (() => {
     else if (b.chan) { b.v.multiplyScalar(Math.exp(-6 * dt)); b.p.lerp(b.chan.at, 1 - Math.exp(-dt * 4)); }
     else {
       let goal = b.goal;
-      if (b.state === 'hunt' && b.target) { const tg = b.target; goal = tmp3.copy(tg.p).addScaledVector(tg.v, Math.min(0.6, tg.p.distanceTo(b.p) / 120)); const d = tg.p.distanceTo(b.p); b.boost = d > 45; const aim = Math.atan2(-(goal.x - b.p.x), -(goal.z - b.p.z)); let da = aim - b.yaw; da = Math.atan2(Math.sin(da), Math.cos(da)); if (d < 24 && Math.abs(da) < 0.28 && Math.abs(tg.p.y - b.p.y) < 4 && b.dashCd <= 0 && tg.inv <= 0) dash(b); }
+      if (b.state === 'hunt' && b.target) { const tg = b.target; goal = tmp3.copy(tg.p).addScaledVector(tg.v, Math.min(0.6, tg.p.distanceTo(b.p) / 120)); const d = tg.p.distanceTo(b.p); b.boost = d > 45; const aim = Math.atan2(-(goal.x - b.p.x), -(goal.z - b.p.z)); let da = aim - b.yaw; da = Math.atan2(Math.sin(da), Math.cos(da)); if (d < 24 && Math.abs(da) < 0.28 && Math.abs(tg.p.y - b.p.y) < 5 && b.dashCd <= 0 && tg.inv <= 0) dash(b); }
       if (goal) {
         const to = tmp.copy(goal).sub(b.p), d = to.length();
         const aim = Math.atan2(-to.x, -to.z); let da = aim - b.yaw; da = Math.atan2(Math.sin(da), Math.cos(da));
@@ -339,7 +343,6 @@ const PvP = (() => {
         const tgt = top * arrive * Math.max(0, Math.cos(da));
         const fw = b.v.dot(f), lat = tmp3.copy(b.v).addScaledVector(f, -fw); lat.y = 0; b.v.addScaledVector(lat, -(1 - Math.exp(-4 * dt)));
         if (b.dashT <= 0) b.v.addScaledVector(f, (tgt - fw) * (1 - Math.exp(-(nit ? 6 : 3) * dt)));
-        b.v.y += (clamp(to.y * 0.8, -20, 20) - b.v.y) * Math.min(1, dt * 2.5);
         // Ankunft: Looten / Einlagern starten
         if (b.state === 'loot' && d < 3.5 && lootableFor(b, b.li)) startChan(b, 'loot', b.li);
         if (b.state === 'home' && d < 3.5) startChan(b, 'bank', b.home);
@@ -347,6 +350,7 @@ const PvP = (() => {
       // Planeten ausweichen
       for (const i of X.near(b.p.x, b.p.z, 24)) { const c = X.pAt(i, tmp); const off = tmp3.copy(b.p).sub(c), dd = off.length(); if (dd < 10 && dd > 0.01 && !(b.chan)) b.v.addScaledVector(off.normalize(), (10 - dd) * 14 * dt); }
     }
+    if (!b.chan) b.v.y += ((LANES[b.lane] - b.p.y) * 5 - b.v.y) * Math.min(1, dt * (b.stun > 0 ? 2 : 6));
     if (b.nitroOn && b.stun <= 0) b.nitro = Math.max(0, b.nitro - dt / R().NITRO_S); else b.nitro = Math.min(1, b.nitro + dt / R().NITRO_REFILL_S);
     b.p.addScaledVector(b.v, dt);
     collidePlanets(b);
@@ -373,10 +377,10 @@ const PvP = (() => {
   function collideShips() {
     const L = all();
     for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) {
-      const A0 = L[a], B0 = L[b], d = A0.p.distanceTo(B0.p);
+      const A0 = L[a], B0 = L[b], d = A0.p.distanceTo(B0.p), dh = Math.hypot(A0.p.x - B0.p.x, A0.p.z - B0.p.z), sameLane = Math.abs(A0.p.y - B0.p.y) < 6;
       if (d > T.hitR + 2) continue;
       const aRam = A0.dashT > 0 && B0.inv <= 0, bRam = B0.dashT > 0 && A0.inv <= 0;
-      if ((aRam || bRam) && d < T.hitR) { if (aRam && bRam) { if (A0.v.length() >= B0.v.length()) ram(A0, B0); else ram(B0, A0); } else if (aRam) ram(A0, B0); else ram(B0, A0); continue; }
+      if ((aRam || bRam) && sameLane && dh < T.hitR) { if (aRam && bRam) { if (A0.v.length() >= B0.v.length()) ram(A0, B0); else ram(B0, A0); } else if (aRam) ram(A0, B0); else ram(B0, A0); continue; }
       if (d < T.body * 2) { // weicher Abprall ohne Beuteverlust
         const n = tmp.copy(B0.p).sub(A0.p); if (n.lengthSq() < 1e-4) n.set(1, 0, 0); n.normalize();
         const push = (T.body * 2 - d) / 2; A0.p.addScaledVector(n, -push); B0.p.addScaledVector(n, push);
@@ -393,11 +397,11 @@ const PvP = (() => {
     const dz = (v) => Math.abs(v) < 0.18 ? 0 : (v - Math.sign(v) * 0.18) / 0.82;
     pad.turn = -dz(g.axes[0] || 0); pad.thrust = -dz(g.axes[1] || 0);
     const bt = (i) => g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > 0.5);
-    pad.up = (bt(5) ? 1 : 0) - (bt(4) ? 1 : 0); pad.nitro = bt(7) || bt(10);
+    pad.nitro = bt(7) || bt(10);
     const rx = dz(g.axes[2] || 0), ry = dz(g.axes[3] || 0); if (rx || ry) X.camOrbit(rx * 0.05, ry * 0.035);
     const edge = (i) => { const on = bt(i), was = padPrev[i]; padPrev[i] = on; return on && !was; };
     const near = X.nearest && X.nearest.d < X.ENTER ? X.nearest.i : null;
-    if (edge(0)) key('KeyF', near); if (edge(2)) key('KeyQ', near); if (edge(3)) X.enterNearest(); if (edge(12)) key('KeyT', near); if (edge(8)) X.toggleMap(); if (edge(13)) key('KeyB', near);
+    if (edge(5)) key('Space', near); if (edge(4)) key('KeyC', near); if (edge(0)) key('KeyF', near); if (edge(2)) key('KeyQ', near); if (edge(3)) X.enterNearest(); if (edge(12)) key('KeyT', near); if (edge(8)) X.toggleMap(); if (edge(13)) key('KeyB', near);
   }
   function pre(dt) {
     pollPad();
@@ -415,8 +419,8 @@ const PvP = (() => {
     me.nitroOn = want && me.nitro > 0 && !me.nitroLock;
     if (me.nitroOn) { me.nitro = Math.max(0, me.nitro - dt / R().NITRO_S); if (me.nitro <= 0) { me.nitroLock = 1; A.nitroOut(); nitroEmptyFx(); } }
     else { me.nitro = Math.min(1, me.nitro + dt / R().NITRO_REFILL_S); if (me.nitroLock && me.nitro >= 0.25) me.nitroLock = 0; }
-    if (me.nitroOn && !was) { A.nitroOn(); fovKick = Math.max(fovKick, 8); shake(0.12); X.stopCourse(); const f = X.fwd(me.yaw, tmp); me.v.addScaledVector(f, 30); }
-    return { stun: me.stun > 0, nitro: me.nitroOn, pad, hold: !!me.chan, holdAt: me.chan ? me.chan.at : null };
+    if (me.nitroOn && !was) { A.nitroOn(); shake(0.12); X.stopCourse(); const f = X.fwd(me.yaw, tmp); me.v.addScaledVector(f, 30); }
+    return { laneY: LANES[me.lane], stun: me.stun > 0, nitro: me.nitroOn, pad, hold: !!me.chan, holdAt: me.chan ? me.chan.at : null };
   }
   function action(i) {
     if (me.chan) { const kd = me.chan.kind; endChan(me, true); A.cancel(); UI.toast(kd === 'loot' ? 'Looting cancelled' : kd === 'bank' ? 'Storing cancelled' : 'Wormhole cancelled', ''); return; }
@@ -429,11 +433,13 @@ const PvP = (() => {
       startChan(me, 'bank', i); return;
     }
     if (inf.burned || Gfx.isStar(inf.rarity)) { UI.toast('There is nothing to loot here.', 'err'); return; }
+    if (me.lane !== 2) { UI.toast('Loot from above: press Space until you fly above the planets.', 'err'); pulse('#pvLane'); return; }
     const cd = Game.lootCd(i); if (cd > 0) { UI.toast('This planet recharges in ' + fmtCd(cd) + '.', 'err'); return; }
     if (me.cargo.length >= me.cap) { UI.toast('Cargo hold full. Store it at one of your planets.', 'err'); pulse('#pvCargo'); return; }
     startChan(me, 'loot', i);
   }
   function key(code, i) {
+    if (code === 'Space' || code === 'KeyC' || code === 'ControlLeft') { setLane(me.lane + (code === 'Space' ? 1 : -1)); return true; }
     if (code === 'KeyQ') { action(i); return true; }
     if (code === 'KeyF') { if (!dash(me)) { if (me.dashCd > 0) pulse('#pvRam'); } return true; }
     if (code === 'KeyT') { hole(); return true; }
@@ -442,6 +448,12 @@ const PvP = (() => {
     if (code === 'Escape' && bpOpen) { bpToggle(false); return true; }
     return false;
   }
+  function setLane(n) {
+    n = clamp(n, 0, 2); if (n === me.lane) { pulse('#pvLane'); return; }
+    if (me.chan && me.chan.kind === 'loot') { endChan(me, true); A.cancel(); }
+    me.lane = n; A.dash(); X.stopCourse(); renderLane();
+  }
+  function renderLane() { const el = host && $('#pvLane', host); if (!el) return; el.querySelectorAll('[data-l]').forEach((x) => x.classList.toggle('on', +x.dataset.l === me.lane)); $('#pvLaneN', host).textContent = LANE_N[me.lane]; if (X.hud) $('#spPrompt', X.hud).dataset.k = ''; }
   function hole() {
     if (me.chan && me.chan.kind === 'hole') { endChan(me, true); A.cancel(); UI.toast('Wormhole cancelled', ''); return; }
     if (me.chan || me.stun > 0) return;
@@ -462,6 +474,7 @@ const PvP = (() => {
     <div class="pv-meter" id="pvMeter">
       <div class="pv-nitro" id="pvNitro"><span class="pvlb">Nitro ${kbd('Shift')}</span><span class="pvbar"><i id="pvNitroBar"></i></span></div>
       <button class="pv-ram" id="pvRam" data-sp="pvram"><span class="pvlb">Ram ${kbd('F')}</span><span class="pvbar"><i id="pvRamBar"></i></span></button>
+      <div class="pv-lane" id="pvLane"><span class="pvlb">Height ${kbd('Space')}${kbd('C')}</span><span class="pvlanes"><i data-l="2"></i><i data-l="1"></i><i data-l="0"></i><b id="pvLaneN"></b></span></div>
       <button class="pv-hole" id="pvHole" data-sp="pvhole"><span class="pvlb">Wormhole ${kbd('T')}</span><span class="pvam" id="pvAm"></span></button>
     </div>
     <div class="pv-test" id="pvTest"></div>
@@ -470,7 +483,7 @@ const PvP = (() => {
     host = el; if (!host) return; host.innerHTML = HTML; mounted = true;
     if (!bounds) bounds = makeBounds(); if (!streaks) streaks = makeStreaks();
     for (const b of bots) $('.pv-tags', host).appendChild(b.el);
-    syncBots(); renderCargo(); renderTest(); renderChan(); renderRam();
+    syncBots(); renderCargo(); renderTest(); renderChan(); renderRam(); renderLane();
   }
   function unmount() { if (me.chan) endChan(me, true); mounted = false; host = null; bpOpen = false; }
   function show(on) { shown = on; if (host) host.hidden = !on; for (const b of bots) b.g.visible = on; for (const c of crates) { c.m.visible = on; c.gl.visible = on; } }
@@ -498,6 +511,7 @@ const PvP = (() => {
       <div class="pvr"><span>Impact ${kbd('P')}</span><div class="pvseg"><button class="btn sm" data-sp="pvimp" data-d="-1">‹</button><b title="${UI.esc(I.d)}">${I.name}</b><button class="btn sm" data-sp="pvimp" data-d="1">›</button></div></div>
       <div class="pvr"><span>Rival UFOs</span><div class="pvseg"><button class="btn sm" data-sp="pvbots" data-d="-1">−</button><b>${cfg.bots}</b><button class="btn sm" data-sp="pvbots" data-d="1">+</button></div></div>
       <div class="pvr"><span>Rivals</span><div class="pvseg3">${MOODS.map((m, i) => `<button class="btn sm ${cfg.mood === i ? 'on' : ''}" data-sp="pvmood" data-i="${i}">${m.name}</button>`).join('')}</div></div>
+      <div class="pvr"><span>Camera shake</span><div class="pvseg3"><button class="btn sm ${cfg.shake ? '' : 'on'}" data-sp="pvshake" data-v="0">Off</button><button class="btn sm ${cfg.shake ? 'on' : ''}" data-sp="pvshake" data-v="1">On</button></div></div>
       <div class="pvr"><button class="btn sm" data-sp="pvbp">Blueprints ${kbd('B')} <span class="muted">${(Game.S.bp || []).length}</span></button><button class="btn sm" data-sp="pvfill">Fill cargo</button></div>`;
   }
   function click(a, b) {
@@ -506,6 +520,7 @@ const PvP = (() => {
     if (a === 'pvimp') { cfg.imp = (cfg.imp + IMPACTS.length + (+b.dataset.d)) % IMPACTS.length; saveCfg(); renderTest(); UI.toast('Impact: ' + IMP().name + ' · ' + IMP().d, 'ok'); }
     if (a === 'pvbots') { cfg.bots = clamp(cfg.bots + (+b.dataset.d), 0, 8); saveCfg(); syncBots(); renderTest(); }
     if (a === 'pvmood') { cfg.mood = +b.dataset.i; saveCfg(); renderTest(); }
+    if (a === 'pvshake') { cfg.shake = +b.dataset.v; saveCfg(); renderTest(); }
     if (a === 'pvbp') bpToggle();
     if (a === 'pvbpx') bpToggle(false);
     if (a === 'pvfill') { const P = Game.pvpS(); while (P.cargo.length < P.cap) P.cargo.push(RORD[Math.min(4, Math.floor(Math.random() * Math.random() * 5))]); Game.save(true); renderCargo(true); UI.toast('Test: cargo filled', 'ok'); }
@@ -542,6 +557,7 @@ const PvP = (() => {
     const cd = Game.lootCd(i);
     if (cd > 0) return { k: 'cd', html: `<span class="sp-done">Recharging <b data-cd="${i}">${fmtCd(cd)}</b></span>`, live: (pr) => { const b = pr.querySelector('[data-cd]'); if (b) { const c2 = Game.lootCd(i); if (c2 <= 0) pr.dataset.k = ''; else b.textContent = fmtCd(c2); } } };
     if (me.cargo.length >= me.cap) return { k: 'full', html: '<span class="sp-done">Cargo full · store it first</span>' };
+    if (me.lane !== 2) return { k: 'lane' + me.lane, html: `<span class="sp-done">Fly above to loot · ${kbd('Space')}</span>` };
     return { k: 'loot', html: `<button class="sp-enter sp-suck" data-sp="suck">${kbd('Q')} Loot · 1 ${RAR_LABEL[inf.rarity]} chest</button>` };
   }
   // Namensschilder über den Rivalen

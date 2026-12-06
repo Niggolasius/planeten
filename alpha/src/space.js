@@ -164,7 +164,9 @@ const Space = (() => {
       pending.add(i); const inf = infoOf(i), it = inf.item || { rarity: inf.rarity, seed: inf.seed };
       Gfx.build(it).then((g) => { pending.delete(i); if (!active || mode !== 'fly' || built.has(i)) { kit.disposePlanet(g); return; } pAt(i, g.position); g.rotation.set(0.25, i, 0.1); gScene.add(g); built.set(i, { g, t0: performance.now(), inf }); });
     }
-    nearest = cand.length ? { i: cand[0][0], d: Math.sqrt(cand[0][1]) } : null;
+    // Nähe waagerecht messen: über/unter dem Planeten zählt als „am Planeten“ (3 Flughöhen)
+    let ni = null, nd = 1e9; for (const [i] of cand) { const dd = Math.hypot(pos[i * 3] - ship.p.x, pos[i * 3 + 2] - ship.p.z); if (dd < nd) { nd = dd; ni = i; } }
+    nearest = ni != null ? { i: ni, d: nd } : null;
     let k = 0; for (const [i] of built) if (k < 16) U.uHide.value[k++].set(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]);
     for (; k < 16; k++) U.uHide.value[k].set(1e9, 1e9, 1e9);
   }
@@ -322,21 +324,21 @@ const Space = (() => {
     const inp = !typing() && !busyT && !$('#modal') && !pv.stun;
     const pad = pv.pad;
     const kW = inp && (keys.KeyW || keys.ArrowUp), kS = inp && (keys.KeyS || keys.ArrowDown), kA = inp && (keys.KeyA || keys.ArrowLeft), kD = inp && (keys.KeyD || keys.ArrowRight);
-    const kU = inp && (keys.Space || pad.up > 0.3), kC = inp && (keys.KeyC || keys.ControlLeft || pad.up < -0.3);
+    const kU = false, kC = false; // Höhe: 3 feste Ebenen (pvp.js, Space/C)
     let thr = inp ? clamp((kW ? 1 : 0) - (kS ? 1 : 0) + pad.thrust, -1, 1) : 0, str = inp ? clamp((kA ? 1 : 0) - (kD ? 1 : 0) + pad.turn, -1, 1) : 0;
     if (pv.hold) { thr = 0; str *= 0.3; }
     if (course != null && (Math.abs(thr) > 0.1 || Math.abs(str) > 0.1 || kU || kC)) { course = null; renderList(); }
     const f = fwd(ship.yaw, tmp);
     let want = tmp2.set(0, 0, 0), turn = 0;
     if (course != null) {
-      const c = pAt(course, tmp3), to = c.clone().sub(ship.p), d = to.length();
+      const c = pAt(course, tmp3), to = c.clone().sub(ship.p), d = Math.hypot(to.x, to.z);
       const aim = Math.atan2(-to.x, -to.z); let da = aim - ship.yaw; da = Math.atan2(Math.sin(da), Math.cos(da));
       ship.yaw += clamp(da, -2.2 * dt, 2.2 * dt); turn = Math.sign(da) * Math.min(1, Math.abs(da) * 2); yawRate = 0;
       const sp = Math.min(900, Math.sqrt(1200 * Math.max(0, d - 12))) * (Math.abs(da) < 0.6 ? 1 : 0.3);
-      want.copy(to).normalize().multiplyScalar(sp);
+      want.copy(to).setY(0).normalize().multiplyScalar(sp);
       for (const [i, b] of built) { if (i === course) continue; const off = tmp3.copy(ship.p).sub(b.g.position), dd = off.length(); if (dd < 22) want.addScaledVector(off.normalize(), (22 - dd) * 6); }
       if (d < 13.5 && !arrived) { const tg = course; arrived = true; course = null; ship.v.multiplyScalar(0.05); Sfx.bell(660, 0.08); UI.toast('Arrived: ' + infoOf(tg).name + ' · E to enter', 'ok'); renderList(); }
-      const dv = want.sub(ship.v), m = 900 * dt; if (dv.length() > m) dv.setLength(m); ship.v.add(dv);
+      want.y = ship.v.y; const dv = want.sub(ship.v), m = 900 * dt; if (dv.length() > m) dv.setLength(m); ship.v.add(dv);
     } else if (pv.stun) {
       // weggeschleudert: kaum Dämpfung, Schiff trudelt
       ship.v.multiplyScalar(Math.exp(-0.55 * dt)); yawRate *= Math.exp(-1.5 * dt);
@@ -349,9 +351,8 @@ const Space = (() => {
       const top = nit ? FL.nitro : FL.max, tgt = nit ? FL.nitro : thr > 0 ? thr * top : thr < 0 ? thr * top * 0.45 : 0;
       const k = nit ? 1 - Math.exp(-6 * dt) : thr > 0.05 ? 1 - Math.exp(-FL.acc * dt) : thr < -0.05 && fw > 0 ? 1 - Math.exp(-FL.brake * dt) : 1 - Math.exp(-FL.coast * dt);
       ship.v.addScaledVector(f, (tgt - fw) * k);
-      const vy = ((kU ? 1 : 0) - (kC ? 1 : 0)) * FL.vert * (nit ? 1.6 : 1);
-      ship.v.y += (vy - ship.v.y) * Math.min(1, dt * (vy ? 4 : 2.2));
     }
+    if (!pv.hold) ship.v.y += ((pv.laneY - ship.p.y) * 5 - ship.v.y) * Math.min(1, dt * (pv.stun ? 2 : 7)); // zur Ebene federn
     if (pv.hold && pv.holdAt) { ship.v.multiplyScalar(Math.exp(-6 * dt)); ship.p.lerp(pv.holdAt, 1 - Math.exp(-dt * 4)); }
     ship.p.addScaledVector(ship.v, dt);
     // Spielfeld-Grenzen: Höhe/Tiefe und Rand der Galaxie (weiche Feder, dann harte Kante)
@@ -460,7 +461,7 @@ const Space = (() => {
       : `<div class="sp-chip"><span class="sp-dot"></span><b>${UI.esc(shipName())}</b><span class="muted" id="spSpeed">0 km/s</span></div>`;
     $('#spKeys', hud).innerHTML = walk
       ? `${kbd('W')}${kbd('A')}${kbd('S')}${kbd('D')} walk · ${kbd('Shift')} run · ${kbd('Space')} jump · drag mouse: look around`
-      : `${kbd('W')}${kbd('S')} thrust · ${kbd('A')}${kbd('D')} turn · ${kbd('Space')}${kbd('C')} up/down · ${kbd('Shift')} nitro · ${kbd('F')} ram · ${kbd('Q')} loot / store · ${kbd('T')} wormhole · ${kbd('M')} map`;
+      : `${kbd('W')}${kbd('S')} thrust · ${kbd('A')}${kbd('D')} turn · ${kbd('Space')}${kbd('C')} height · ${kbd('Shift')} nitro · ${kbd('F')} ram · ${kbd('Q')} loot / store · ${kbd('T')} wormhole · ${kbd('M')} map`;
     $('#spSide', hud).hidden = !!walk; $('#spMapBtn', hud).hidden = !!walk; PvP.show(!walk);
     $('#spLabels', hud).hidden = !!walk; $('#spTarget', hud).hidden = true; $('#spCourse', hud).hidden = true;
     $('#spPrompt', hud).hidden = true; $('#spPrompt', hud).dataset.k = ''; $('#spLeave', hud).hidden = !walk;
@@ -483,7 +484,7 @@ const Space = (() => {
     let show = false;
     if (nearest && nearest.d < ENTER && !busyT && mapK < 0.3 && !PvP.busy) {
       const inf = infoOf(nearest.i), star = Gfx.isStar(inf.rarity);
-      const px = PvP.promptBits(nearest.i, inf), key = nearest.i + ':' + star + ':' + px.k;
+      const px = PvP.promptBits(nearest.i, inf), key = nearest.i + ':' + star + ':' + px.k + ':' + PvP.me.lane;
       if (pr.dataset.k !== key) { pr.dataset.k = key; pr.innerHTML = `<div class="sp-pl">${UI.rb(inf.rarity)}<b>${UI.esc(inf.name)}</b><span class="muted">${inf.own ? 'your planet' : 'owned by ' + UI.esc(inf.owner)}</span></div><div class="sp-btns">${star ? '<span class="muted">Cannot be entered</span>' : `<button class="sp-enter" data-sp="enter">${kbd('E')} Enter planet</button>`}${px.html}</div>`; }
       if (px.live) px.live(pr);
       show = true;
