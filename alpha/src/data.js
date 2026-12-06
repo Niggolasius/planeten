@@ -39,8 +39,24 @@ const RULES = {
   STEAM_FEE: 0.15,
   STEAM_PRICE: { planet: { common: 0.08, rare: 0.25, epic: 1.2, legendary: 9.5, mythic: 60, sun: 2500, blackhole: 8000 }, key: 0.95 },
   WALLET_START: 25,
-  // Saugstrahl in der Galaxie (Idee Nicolas 05.12.): jeder fremde Planet 1x pro Spieler. PLATZHALTER, Loot wird noch festgelegt.
+  // Saugstrahl in der Galaxie (Idee Nicolas 05.12.): alt, ersetzt durch PVP unten (Loot = Truhen im Laderaum).
   SUCK: { staub: { common: 3, rare: 6, epic: 12, legendary: 25, mythic: 50 } },
+  // ---------- Galaxie-PvP (Nicolas 06.12.) ----------
+  // ENTSCHIEDEN (Nicolas): fremde Planeten looten (eigene nicht), danach 5 min Cooldown; 1x looten = 1 Truhe in Planeten-Seltenheit;
+  // Laderaum 5, mit Schlüsseln bis 100; Einlagern 5 s (abbrechbar); Wurmloch mit Antimatter 3 s (abbrechbar, lagert sofort ein); Nitro ~3 s.
+  PVP: {
+    LOOT_S: 3,                   // Saugstrahl-Dauer (wie bisher)
+    LOOT_CD_MIN: 5,              // ENTSCHIEDEN
+    CARGO_START: 5, CARGO_MAX: 100, // ENTSCHIEDEN
+    CARGO_KEY: 1,                // OFFEN: 1 Schlüssel = +1 Laderaum-Platz
+    KEY_PCT: 1.5,                // OFFEN (Wahrscheinlichkeit, braucht Okay): % Schlüssel je Looten, vor Topf-Faktor; Schlüssel liegt im Laderaum und kann verloren gehen
+    BANK_S: 5, HOLE_S: 3,        // ENTSCHIEDEN
+    HOLE_AM: 1,                  // OFFEN: Antimatter je Wurmloch, wird erst beim Ankommen abgezogen
+    // OFFEN: Einlager-Bonus je Planeten-Seltenheit, fest (kein Zufall): Bonus-Truhen = abgerundet(Anzahl × Satz), Rest wird gutgeschrieben
+    BANK_BONUS: { common: 0, rare: 0.1, epic: 0.2, legendary: 0.34, mythic: 0.5 },
+    NITRO_S: 3, NITRO_REFILL_S: 4, // Nitro ~3 s (Nicolas), Auffüllen 4 s OFFEN
+    CRATE_LIFE_S: 90             // OFFEN: verlorene Kisten schweben 90 s
+  },
   GALAXY_START: 2400
 };
 

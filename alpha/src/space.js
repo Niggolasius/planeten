@@ -169,80 +169,7 @@ const Space = (() => {
     for (; k < 16; k++) U.uHide.value[k].set(1e9, 1e9, 1e9);
   }
 
-  // ---------- Saugstrahl (Q): 3 s fester Ablauf, danach Loot-Popup ----------
-  let SK = null, lastSK = null, suckCam = 0; const SUCK_D = 3;
-  const beamMat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { uT: { value: 0 }, uK: { value: 0 } },
-    vertexShader: 'varying vec2 vU; void main(){ vU=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-    fragmentShader: `uniform float uT,uK; varying vec2 vU;
-      vec3 pal(float x){ return 0.5+0.5*cos(6.2832*(x+vec3(0.0,0.33,0.67))); }
-      void main(){ float stripes=0.5+0.5*sin(vU.y*38.0+uT*16.0); float swirl=0.5+0.5*sin(vU.x*6.2832*3.0+vU.y*12.0-uT*7.0);
-        float edge=pow(sin(vU.x*3.14159),0.0)*1.0; float core=smoothstep(0.0,0.5,1.0-abs(vU.x*2.0-1.0));
-        vec3 c=mix(vec3(0.2,0.95,1.0),vec3(0.75,0.35,1.0),swirl); c=mix(c,pal(vU.y*0.6-uT*0.35),0.35); c+=vec3(1.0)*pow(stripes,6.0)*0.6;
-        float a=(0.25+0.55*stripes*swirl)*uK*(0.35+0.65*core)*smoothstep(0.0,0.08,vU.y)*smoothstep(1.0,0.9,vU.y); gl_FragColor=vec4(c*1.4,a); }` });
-  function suckStart(i) {
-    if (SK || busyT || mode !== 'fly') return;
-    const inf = infoOf(i);
-    if (inf.own) { UI.toast('You cannot drain your own planets.', 'err'); return; }
-    if (Gfx.isStar(inf.rarity) || inf.burned) { UI.toast('There is nothing to collect here.', 'err'); return; }
-    if (Game.looted(i)) { UI.toast('You already drained this planet. Each planet works only once.', 'err'); return; }
-    const b = built.get(i) || { g: null };
-    busyT = 1; course = null; mapOn = false;
-    const pc = b.g ? b.g.position.clone() : pAt(i), rad = 5;
-    const up = new V3(0, 1, 0), hover = pc.clone().addScaledVector(up, rad + 7.5);
-    // Strahl: offener Kegel vom Schiff (oben, schmal) zum Planeten (unten, breit)
-    const len = hover.y - pc.y - rad * 0.4;
-    const geo = new THREE.CylinderGeometry(0.55, rad * 0.95, len, 48, 24, true); geo.translate(0, -len / 2, 0);
-    const beam = new THREE.Mesh(geo, beamMat()); beam.position.copy(hover).y -= 0.6; beam.renderOrder = 5; gScene.add(beam);
-    // Teilchen: steigen vom Planeten spiralförmig in den Strahl
-    const NP = 420, pp = new Float32Array(NP * 3), pd = []; for (let k = 0; k < NP; k++) pd.push({ a: Math.random() * 6.2832, r: Math.random(), y: Math.random(), s: 0.35 + Math.random() * 0.9 });
-    const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pp, 3));
-    const pts2 = new THREE.Points(pg, new THREE.PointsMaterial({ map: core.material.map, color: 0x9ff3ff, size: 0.5, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); pts2.frustumCulled = false; gScene.add(pts2);
-    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: core.material.map, color: 0xb07dff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 })); glow.position.copy(pc); glow.scale.setScalar(rad * 5); gScene.add(glow);
-    SK = { i, inf, b, pc, rad, hover, beam, len, pts: pts2, pd, glow, t: 0, t0: performance.now(), D: SUCK_D, s0: b.g ? b.g.scale.x : 1, done: false };
-    Sfx.suck(SUCK_D); renderSuckHud(true);
-  }
-  function suckStep(dt) {
-    const S2 = SK; S2.t = (performance.now() - S2.t0) / 1000; const k = Math.min(1, S2.t / S2.D), up = Math.min(1, S2.t / 0.35), out = S2.t > S2.D ? Math.max(0, 1 - (S2.t - S2.D) / 0.35) : 1;
-    S2.beam.material.uniforms.uT.value = S2.t; S2.beam.material.uniforms.uK.value = up * out * (0.8 + 0.4 * Math.sin(S2.t * 22) * k);
-    S2.beam.scale.set(0.6 + 0.4 * up, up, 0.6 + 0.4 * up);
-    // Planet zittert, leuchtet auf und wird leicht nach oben gezogen
-    if (!S2.b.g && built.get(S2.i)) { S2.b = built.get(S2.i); S2.s0 = 1; }
-    const j = k * 0.12; if (S2.b.g) { S2.b.g.position.set(S2.pc.x + (Math.random() - 0.5) * j, S2.pc.y + k * 0.8 + (Math.random() - 0.5) * j, S2.pc.z + (Math.random() - 0.5) * j);
-    S2.b.g.scale.setScalar(S2.s0 * (1 - 0.06 * k + 0.02 * Math.sin(S2.t * 30) * k)); }
-    S2.glow.material.opacity = 0.65 * k * out; S2.glow.position.copy(S2.pc).y += k * 0.8;
-    const P = S2.pts.geometry.attributes.position.array, top = S2.hover.y - 0.6, bot = S2.pc.y + S2.rad * 0.6;
-    S2.pd.forEach((p, n) => { p.y += dt * p.s * (0.6 + 1.6 * k); if (p.y > 1) { p.y -= 1; p.r = Math.random(); }
-      const yy = bot + (top - bot) * p.y, rr = (S2.rad * 0.85 * (1 - p.y) + 0.4 * p.y) * (0.3 + 0.7 * p.r), a = p.a + S2.t * (2 + 4 * p.y);
-      P[n * 3] = S2.pc.x + Math.cos(a) * rr; P[n * 3 + 1] = yy; P[n * 3 + 2] = S2.pc.z + Math.sin(a) * rr; });
-    S2.pts.geometry.attributes.position.needsUpdate = true; S2.pts.material.opacity = 0.9 * up * out;
-    S2.pts.material.color.setHSL((0.5 + S2.t * 0.15) % 1, 0.9, 0.7);
-    const bar = $('#spSuckBar', hud); if (bar) bar.style.transform = `scaleX(${k.toFixed(3)})`;
-    if (S2.t >= S2.D && !S2.done) { S2.done = true; const r = Game.suck(S2.i, S2.inf.rarity); showSuckLoot(r.ok ? r.gain : null, S2.inf); }
-    if (S2.t >= S2.D + 0.4) suckEnd();
-  }
-  function suckEnd() {
-    const S2 = SK; if (!S2) return; SK = null; lastSK = S2;
-    gScene.remove(S2.beam, S2.pts, S2.glow); S2.beam.geometry.dispose(); S2.beam.material.dispose(); S2.pts.geometry.dispose(); S2.pts.material.dispose(); S2.glow.material.dispose();
-    if (S2.b.g) { S2.b.g.position.copy(S2.pc); S2.b.g.scale.setScalar(S2.s0); }
-    renderSuckHud(false); $('#spPrompt', hud).dataset.k = '';
-  }
-  function renderSuckHud(on) { const el = $('#spSuck', hud); if (!el) return; el.hidden = !on; if (on) el.innerHTML = `<div class="sp-suckt">Tractor beam active · ${UI.esc(SK.inf.name)}</div><div class="sp-suckb"><i id="spSuckBar"></i></div>`; }
-  function showSuckLoot(g, inf) {
-    const el = $('#spLoot', hud); if (!el) return;
-    const items = g ? [['staub', g.staub, 'Dust']].filter((x) => x[1] > 0) : [];
-    el.innerHTML = `<div class="sp-lootbox"><div class="sp-lh"><span>Loot</span><b>${UI.esc(inf.name)}</b></div>
-      <div class="sp-li">${items.map(([k, v, l], n) => `<div class="sp-it ${k}" style="animation-delay:${n * 90}ms"><span class="ic">${UI.IC[k]}</span><b>+${UI.de(v)}</b><small>${l}</small></div>`).join('') || '<div class="muted">Nothing found.</div>'}</div>
-      <div class="sp-lf"><span class="muted small">Each planet only once · values are placeholders</span><button class="btn primary" data-sp="lootok">Continue${kbd('Enter')}</button></div></div>`;
-    el.hidden = false; requestAnimationFrame(() => el.classList.add('on'));
-    
-    const onK = (e) => { if (e.key === 'Enter' || e.key === 'Escape' || e.code === 'KeyQ') { e.preventDefault(); e.stopPropagation(); suckClose(); } };
-    el._k = onK; addEventListener('keydown', onK, true);
-    setTimeout(() => { const b = el.querySelector('.btn'); if (b) b.focus({ preventScroll: true }); }, 50);
-  }
-  function suckClose() {
-    const el = $('#spLoot', hud); if (!el || el.hidden) return; if (el._k) removeEventListener('keydown', el._k, true);
-    el.classList.remove('on'); setTimeout(() => { el.hidden = true; el.innerHTML = ''; }, 130); busyT = 0; Sfx.close && Sfx.close();
-  }
+  // ---------- Looten / PvP: siehe pvp.js (Saugstrahl, Laderaum, NPC-UFOs, Rammen, Kisten, Einlagern, Wurmloch) ----------
 
   // ---------- Laufen ----------
   let mode = 'fly', W = null; // W = Lauf-Welt
@@ -303,7 +230,7 @@ const Space = (() => {
     return { g, legs, arms };
   }
   async function enterPlanet(i) {
-    if (mode !== 'fly' || busyT) return;
+    if (mode !== 'fly' || busyT || PvP.busy) return;
     const inf = infoOf(i);
     if (inf.burned) return;
     if (Gfx.isStar(inf.rarity)) { UI.toast(inf.rarity === 'sun' ? 'Far too hot to land.' : 'There is no ground here.', 'err'); Sfx.error(); return; }
@@ -382,68 +309,92 @@ const Space = (() => {
   function step(dt) {
     if (!active || !host || !host.isConnected) return;
     if (!resize()) return;
-    t += dt; U.uTime.value = t;
-    if (mode === 'walk' && W) return stepWalk(dt);
+    if (mode === 'walk' && W) { t += dt; U.uTime.value = t; return stepWalk(dt); }
+    dt = PvP.timeScale(dt); t += dt; U.uTime.value = t;
     stepFly(dt);
   }
+  // Flug-Gefühl (06.12.): Trägheit mit Seitengrip (leichtes Driften), schnelles Eindrehen, Nitro aus pvp.js, Spielfeld-Grenzen
+  const FL = { max: 46, nitro: 150, acc: 3.4, coast: 0.7, brake: 4.5, grip: 4.2, gripNitro: 1.8, turn: 2.15, turnNitro: 1.45, turnK: 11, vert: 22 };
+  let yawRate = 0, rLim = 0;
   function stepFly(dt) {
     ensureShip();
-    if (SK) suckStep(dt);
-    const inp = !typing() && !busyT && !$('#modal');
+    const pv = PvP.pre(dt);   // Gamepad, Nitro, Rammen, Kanalisieren
+    const inp = !typing() && !busyT && !$('#modal') && !pv.stun;
+    const pad = pv.pad;
     const kW = inp && (keys.KeyW || keys.ArrowUp), kS = inp && (keys.KeyS || keys.ArrowDown), kA = inp && (keys.KeyA || keys.ArrowLeft), kD = inp && (keys.KeyD || keys.ArrowRight);
-    const kU = inp && keys.Space, kC = inp && (keys.KeyC || keys.ControlLeft), boost = inp && (keys.ShiftLeft || keys.ShiftRight);
-    if (course != null && (kW || kS || kA || kD || kU || kC)) { course = null; renderList(); }
+    const kU = inp && (keys.Space || pad.up > 0.3), kC = inp && (keys.KeyC || keys.ControlLeft || pad.up < -0.3);
+    let thr = inp ? clamp((kW ? 1 : 0) - (kS ? 1 : 0) + pad.thrust, -1, 1) : 0, str = inp ? clamp((kA ? 1 : 0) - (kD ? 1 : 0) + pad.turn, -1, 1) : 0;
+    if (pv.hold) { thr = 0; str *= 0.3; }
+    if (course != null && (Math.abs(thr) > 0.1 || Math.abs(str) > 0.1 || kU || kC)) { course = null; renderList(); }
     const f = fwd(ship.yaw, tmp);
     let want = tmp2.set(0, 0, 0), turn = 0;
     if (course != null) {
       const c = pAt(course, tmp3), to = c.clone().sub(ship.p), d = to.length();
       const aim = Math.atan2(-to.x, -to.z); let da = aim - ship.yaw; da = Math.atan2(Math.sin(da), Math.cos(da));
-      ship.yaw += clamp(da, -2.2 * dt, 2.2 * dt); turn = Math.sign(da) * Math.min(1, Math.abs(da) * 2);
+      ship.yaw += clamp(da, -2.2 * dt, 2.2 * dt); turn = Math.sign(da) * Math.min(1, Math.abs(da) * 2); yawRate = 0;
       const sp = Math.min(900, Math.sqrt(1200 * Math.max(0, d - 12))) * (Math.abs(da) < 0.6 ? 1 : 0.3);
       want.copy(to).normalize().multiplyScalar(sp);
-      // anderen Planeten ausweichen
       for (const [i, b] of built) { if (i === course) continue; const off = tmp3.copy(ship.p).sub(b.g.position), dd = off.length(); if (dd < 22) want.addScaledVector(off.normalize(), (22 - dd) * 6); }
       if (d < 13.5 && !arrived) { const tg = course; arrived = true; course = null; ship.v.multiplyScalar(0.05); Sfx.bell(660, 0.08); UI.toast('Arrived: ' + infoOf(tg).name + ' · E to enter', 'ok'); renderList(); }
+      const dv = want.sub(ship.v), m = 900 * dt; if (dv.length() > m) dv.setLength(m); ship.v.add(dv);
+    } else if (pv.stun) {
+      // weggeschleudert: kaum Dämpfung, Schiff trudelt
+      ship.v.multiplyScalar(Math.exp(-0.55 * dt)); yawRate *= Math.exp(-1.5 * dt);
     } else {
-      turn = (kA ? 1 : 0) - (kD ? 1 : 0); ship.yaw += turn * 1.9 * dt;
-      const th = (kW ? 1 : 0) - (kS ? 0.6 : 0), max = boost ? 160 : 38;
-      want.copy(f).multiplyScalar(th * max); want.y += ((kU ? 1 : 0) - (kC ? 1 : 0)) * (boost ? 40 : 16);
+      const nit = pv.nitro;
+      turn = str; yawRate += (str * (nit ? FL.turnNitro : FL.turn) - yawRate) * Math.min(1, dt * FL.turnK); ship.yaw += yawRate * dt;
+      const fw = ship.v.dot(f), lat = tmp3.copy(ship.v).addScaledVector(f, -fw); lat.y = 0;
+      // Seitengrip: Querbewegung wird abgebaut (leichtes Driften, beim Nitro mehr)
+      ship.v.addScaledVector(lat, -(1 - Math.exp(-(nit ? FL.gripNitro : FL.grip) * dt)));
+      const top = nit ? FL.nitro : FL.max, tgt = nit ? FL.nitro : thr > 0 ? thr * top : thr < 0 ? thr * top * 0.45 : 0;
+      const k = nit ? 1 - Math.exp(-6 * dt) : thr > 0.05 ? 1 - Math.exp(-FL.acc * dt) : thr < -0.05 && fw > 0 ? 1 - Math.exp(-FL.brake * dt) : 1 - Math.exp(-FL.coast * dt);
+      ship.v.addScaledVector(f, (tgt - fw) * k);
+      const vy = ((kU ? 1 : 0) - (kC ? 1 : 0)) * FL.vert * (nit ? 1.6 : 1);
+      ship.v.y += (vy - ship.v.y) * Math.min(1, dt * (vy ? 4 : 2.2));
     }
-    if (course != null) { const dv = want.sub(ship.v), m = 900 * dt; if (dv.length() > m) dv.setLength(m); ship.v.add(dv); }
-    else ship.v.lerp(want, 1 - Math.exp(-(want.lengthSq() > 0.01 ? 1.6 : 1.1) * dt));
-    if (SK) { ship.v.set(0, 0, 0); ship.p.lerp(SK.hover, 1 - Math.exp(-dt * 5)); } else ship.p.addScaledVector(ship.v, dt);
-    // nicht in Planeten fliegen
+    if (pv.hold && pv.holdAt) { ship.v.multiplyScalar(Math.exp(-6 * dt)); ship.p.lerp(pv.holdAt, 1 - Math.exp(-dt * 4)); }
+    ship.p.addScaledVector(ship.v, dt);
+    // Spielfeld-Grenzen: Höhe/Tiefe und Rand der Galaxie (weiche Feder, dann harte Kante)
+    const Y = PvP.LIM.y, Ys = Y - 14;
+    if (Math.abs(ship.p.y) > Ys) { const o = Math.abs(ship.p.y) - Ys, sg = Math.sign(ship.p.y); ship.v.y -= sg * o * 9 * dt; if (ship.v.y * sg > 0) ship.v.y *= Math.exp(-5 * dt); if (Math.abs(ship.p.y) > Y) { ship.p.y = sg * Y; if (ship.v.y * sg > 0) ship.v.y = -ship.v.y * 0.4; } }
+    if (!rLim) { let m = 0; for (let i = 0; i < n; i++) m = Math.max(m, pos[i * 3] * pos[i * 3] + pos[i * 3 + 2] * pos[i * 3 + 2]); rLim = Math.sqrt(m) + PvP.LIM.r; }
+    const rr = Math.hypot(ship.p.x, ship.p.z), Rs = rLim - 60;
+    if (rr > Rs) { const nx = ship.p.x / rr, nz = ship.p.z / rr, o = rr - Rs, vo = ship.v.x * nx + ship.v.z * nz; ship.v.x -= nx * o * 6 * dt; ship.v.z -= nz * o * 6 * dt; if (vo > 0) { ship.v.x -= nx * vo * (1 - Math.exp(-4 * dt)); ship.v.z -= nz * vo * (1 - Math.exp(-4 * dt)); } if (rr > rLim) { ship.p.x = nx * rLim; ship.p.z = nz * rLim; } }
+    PvP.edge(Math.max(0, (Math.abs(ship.p.y) - (Y - 24)) / 24), Math.max(0, (rr - (rLim - 140)) / 140));
+    // nicht in Planeten fliegen (mit kleinem Abprall)
     for (const [i, b] of built) {
       const d = ship.p.distanceTo(b.g.position), min = 6.6; if (d >= min) continue;
       const nrm = tmp3.copy(ship.p).sub(b.g.position).normalize(); ship.p.copy(b.g.position).addScaledVector(nrm, min);
-      const vn = ship.v.dot(nrm); if (vn < 0) ship.v.addScaledVector(nrm, -vn); // abgleiten statt hängen bleiben
+      const vn = ship.v.dot(nrm); if (vn < 0) { ship.v.addScaledVector(nrm, -vn * (pv.stun ? 1.7 : 1.15)); if (vn < -25) PvP.bump(Math.min(1, -vn / 90)); }
     }
     const speed = ship.v.length();
+    PvP.step(dt, t);
     // Schiff zeichnen
     if (shipG) {
       shipG.position.copy(ship.p); shipG.position.y += Math.sin(t * 1.6) * 0.06;
-      ship.bank += (turn * 0.35 * Math.min(1, speed / 20 + 0.3) - ship.bank) * Math.min(1, dt * 4);
-      const fwdV = ship.v.dot(f); ship.pitchVis += (clamp(-fwdV / 160, -0.2, 0.2) - ship.pitchVis) * Math.min(1, dt * 3);
-      shipG.rotation.set(0, ship.yaw, 0); shipG.rotateZ(ship.bank); shipG.rotateX(ship.pitchVis);
+      ship.bank += (clamp(-yawRate * 0.22 - turn * 0.12, -0.6, 0.6) * Math.min(1, speed / 20 + 0.3) - ship.bank) * Math.min(1, dt * 6);
+      const fwdV = ship.v.dot(f); ship.pitchVis += (clamp(-fwdV / 220, -0.28, 0.2) - ship.pitchVis) * Math.min(1, dt * 4);
+      shipG.rotation.set(0, ship.yaw + (ship.spin || 0), 0); shipG.rotateZ(ship.bank + (ship.roll || 0)); shipG.rotateX(ship.pitchVis);
+      const sq = ship.squash || 0; shipG.scale.set(1 - sq * 0.35, 1 - sq * 0.35, 1 + sq * 0.9);
       if (shipG.userData.u) Gfx.kit.updatePlanet(shipG.userData.u, t);
-      shipGlow.material.opacity = 0.35 + Math.min(0.6, speed / 120);
+      shipGlow.material.opacity = 0.35 + Math.min(0.6, speed / 120) + (pv.nitro ? 0.4 : 0);
+      shipGlow.material.color.setHex(pv.nitro ? 0xffb35c : 0x7fe8ff);
     }
-    // Kamera
+    // Kamera: folgt mit leichtem Nachziehen, bei Tempo weiter weg und weiter Blickwinkel
     camIdle += dt; if (camIdle > 1.6) camYawOff *= Math.exp(-dt * 1.5);
     mapK += ((mapOn ? 1 : 0) - mapK) * Math.min(1, dt * 3.2);
-    const cy = ship.yaw + camYawOff, cd = camDist * (1 + Math.min(0.6, speed / 300));
+    const cy = ship.yaw + camYawOff - yawRate * 0.07, cd = camDist * (1 + Math.min(0.7, speed / 260));
     const chase = tmp3.set(Math.sin(cy) * Math.cos(camPitch) * cd, Math.sin(camPitch) * cd, Math.cos(cy) * Math.cos(camPitch) * cd).add(ship.p);
     U.uBoost.value = 1 + mapK * 1.2;
     const mh = 4200, mapPos = new V3(ship.p.x, ship.p.y + mh, ship.p.z + mh * 0.35);
     cam.position.copy(chase).lerp(mapPos, mapK * mapK * (3 - 2 * mapK));
     const look = new V3().copy(ship.p).addScaledVector(f, 3 * (1 - mapK));
     cam.lookAt(look);
-    if (SK || suckCam > 0.001) { suckCam += ((SK ? 1 : 0) - suckCam) * Math.min(1, dt * 3); const P0 = SK ? SK : lastSK; if (P0) { const mid = new V3().copy(P0.hover).lerp(P0.pc, 0.5), side = new V3(Math.sin(ship.yaw + 0.9), 0, Math.cos(ship.yaw + 0.9)).multiplyScalar(30); side.y = 6; const cp = mid.clone().add(side); cam.position.lerp(cp, suckCam * suckCam * (3 - 2 * suckCam)); if (SK) { const k = Math.min(1, SK.t / SK.D); cam.position.x += (Math.random() - 0.5) * k * 0.4; cam.position.y += (Math.random() - 0.5) * k * 0.4; } const lk = look.clone().lerp(mid, suckCam); cam.lookAt(lk); } }
-    cam.fov = 60 + Math.min(14, speed / 40) * (1 - mapK); cam.updateProjectionMatrix();
+    cam.fov = 60 + Math.min(16, speed / 9) * (1 - mapK); PvP.camFx(cam, dt, 1 - mapK); cam.updateProjectionMatrix();
     // nahe Planeten
     updateNear(t);
     const now = performance.now();
-    for (const [i, b] of built) { if (SK && SK.i === i && SK.b === b) { b.g.rotation.y = t * 0.05 + i; kit.updatePlanet(b.g, t); continue; } const s = Math.min(1, (now - b.t0) / 450); b.g.scale.setScalar(0.01 + 0.99 * s * s * (3 - 2 * s)); b.g.rotation.y = t * 0.05 + i; kit.updatePlanet(b.g, t); }
+    for (const [i, b] of built) { if (PvP.owns(i, b)) { kit.updatePlanet(b.g, t); continue; } const s = Math.min(1, (now - b.t0) / 450); b.g.scale.setScalar(0.01 + 0.99 * s * s * (3 - 2 * s)); b.g.rotation.y = t * 0.05 + i; kit.updatePlanet(b.g, t); }
     core.material.opacity = 0.25 + 0.4 * Math.min(1, cam.position.length() / 8000);
     R.render(gScene, cam);
     // Ton
@@ -509,8 +460,8 @@ const Space = (() => {
       : `<div class="sp-chip"><span class="sp-dot"></span><b>${UI.esc(shipName())}</b><span class="muted" id="spSpeed">0 km/s</span></div>`;
     $('#spKeys', hud).innerHTML = walk
       ? `${kbd('W')}${kbd('A')}${kbd('S')}${kbd('D')} walk · ${kbd('Shift')} run · ${kbd('Space')} jump · drag mouse: look around`
-      : `${kbd('W')}${kbd('S')} thrust · ${kbd('A')}${kbd('D')} turn · ${kbd('Space')}${kbd('C')} up/down · ${kbd('Shift')} boost · ${kbd('Q')} loot · ${kbd('M')} map`;
-    $('#spSide', hud).hidden = !!walk; $('#spMapBtn', hud).hidden = !!walk;
+      : `${kbd('W')}${kbd('S')} thrust · ${kbd('A')}${kbd('D')} turn · ${kbd('Space')}${kbd('C')} up/down · ${kbd('Shift')} nitro · ${kbd('F')} ram · ${kbd('Q')} loot / store · ${kbd('T')} wormhole · ${kbd('M')} map`;
+    $('#spSide', hud).hidden = !!walk; $('#spMapBtn', hud).hidden = !!walk; PvP.show(!walk);
     $('#spLabels', hud).hidden = !!walk; $('#spTarget', hud).hidden = true; $('#spCourse', hud).hidden = true;
     $('#spPrompt', hud).hidden = true; $('#spPrompt', hud).dataset.k = ''; $('#spLeave', hud).hidden = !walk;
     renderList();
@@ -530,11 +481,11 @@ const Space = (() => {
     // Aufforderung
     const pr = $('#spPrompt', hud);
     let show = false;
-    if (nearest && nearest.d < ENTER && !busyT && mapK < 0.3) {
+    if (nearest && nearest.d < ENTER && !busyT && mapK < 0.3 && !PvP.busy) {
       const inf = infoOf(nearest.i), star = Gfx.isStar(inf.rarity);
-      const lootable = !inf.own && !star && !inf.burned, done = lootable && Game.looted(nearest.i);
-      const key = nearest.i + ':' + star + ':' + done;
-      if (pr.dataset.k !== key) { pr.dataset.k = key; pr.innerHTML = `<div class="sp-pl">${UI.rb(inf.rarity)}<b>${UI.esc(inf.name)}</b><span class="muted">${inf.own ? 'your planet' : 'owned by ' + UI.esc(inf.owner)}</span></div><div class="sp-btns">${star ? '<span class="muted">Cannot be entered</span>' : `<button class="sp-enter" data-sp="enter">${kbd('E')} Enter planet</button>`}${lootable ? (done ? '<span class="sp-done">Already drained</span>' : `<button class="sp-enter sp-suck" data-sp="suck">${kbd('Q')} Loot</button>`) : ''}</div>`; }
+      const px = PvP.promptBits(nearest.i, inf), key = nearest.i + ':' + star + ':' + px.k;
+      if (pr.dataset.k !== key) { pr.dataset.k = key; pr.innerHTML = `<div class="sp-pl">${UI.rb(inf.rarity)}<b>${UI.esc(inf.name)}</b><span class="muted">${inf.own ? 'your planet' : 'owned by ' + UI.esc(inf.owner)}</span></div><div class="sp-btns">${star ? '<span class="muted">Cannot be entered</span>' : `<button class="sp-enter" data-sp="enter">${kbd('E')} Enter planet</button>`}${px.html}</div>`; }
+      if (px.live) px.live(pr);
       show = true;
     }
     pr.hidden = !show;
@@ -574,11 +525,11 @@ const Space = (() => {
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
     keys[e.code] = down;
     if (!down || e.repeat || busyT || $('#modal')) return;
-    if (e.code === 'KeyE') {
+    if (e.code === 'KeyE' && !PvP.busy) {
       if (mode === 'fly' && nearest && nearest.d < ENTER) enterPlanet(nearest.i);
       else if (mode === 'walk' && W && W.player.pos.distanceTo(W.parked.position) < 7.5) leavePlanet();
     }
-    if (e.code === 'KeyQ' && mode === 'fly' && nearest && nearest.d < ENTER) suckStart(nearest.i);
+    if (mode === 'fly' && PvP.key(e.code, nearest && nearest.d < ENTER ? nearest.i : null)) return;
     if (e.code === 'KeyM' && mode === 'fly') { mapOn = !mapOn; Sfx.tab(); }
     if (e.code === 'Escape' && mapOn) mapOn = false;
   }
@@ -608,8 +559,8 @@ const Space = (() => {
     if (a === 'course') { const i = +b.dataset.i; if (pAt(i, tmp).distanceTo(ship.p) < ENTER) { UI.toast('You are already here. Press E to enter.', 'ok'); return; } setCourse(i); }
     if (a === 'stop') { course = null; renderList(); }
     if (a === 'enter' && nearest) enterPlanet(nearest.i);
-    if (a === 'suck' && nearest) suckStart(nearest.i);
-    if (a === 'lootok') suckClose();
+    if (a === 'suck' || a === 'bank') { if (mode === 'fly') PvP.key('KeyQ', nearest && nearest.d < ENTER ? nearest.i : null); }
+    if (a.startsWith('pvp')) PvP.click(a, b);
     if (a === 'board' || a === 'leave') leavePlanet();
     if (a === 'map') { mapOn = !mapOn; }
 
@@ -624,10 +575,9 @@ const Space = (() => {
     <div class="sp-target" id="spTarget" hidden></div>
     <div class="sp-course" id="spCourse" hidden></div>
     <div class="sp-prompt" id="spPrompt" hidden></div>
-    <div class="sp-suckhud" id="spSuck" hidden></div>
-    <div class="sp-loot" id="spLoot" hidden></div>
+    <div class="pv-host" id="spPvp"></div>
     <div class="sp-keys" id="spKeys"></div>
-    <div class="sp-fade" id="spFade"><div><div class="sp-spin"></div><div id="spFadeT"></div></div></div>`;
+    <div class="sp-fade" id="spFade"><div><div id="spFadeT"></div></div></div>`;
   function mount(el) {
     if (!R) makeScene();
     host = el; host.appendChild(R.domElement);
@@ -637,17 +587,20 @@ const Space = (() => {
     labels.clear();
     buildPoints(); if (!ship.p.lengthSq()) loadFlight(); ensureShip();
     for (const [i, b] of built) { gScene.remove(b.g); kit.disposePlanet(b.g); } built.clear(); lastNear = -1;
-    active = true; renderHud();
+    active = true; PvP.attach(CTX); PvP.mount($('#spPvp', hud)); renderHud();
     if (!stopLoop) stopLoop = Gfx.loop((dt) => step(dt));
     if (mode === 'walk' && W) fade(false);
   }
   function unmount() {
-    if (SK) suckEnd(); busyT = 0;
+    PvP.unmount(); busyT = 0;
     active = false; for (const k in keys) keys[k] = false; Sfx.engine(0, 0); saveFlight();
     if (stopLoop) { stopLoop(); stopLoop = null; }
     if (hud) { hud.remove(); hud = null; }
     if (R && R.domElement.parentNode) R.domElement.remove();
     host = null; labels.clear();
   }
-  return { suck: (i) => suckStart(i), mount, unmount, setCourse, get course() { return course; }, get mode() { return mode; }, get ship() { return ship; }, enterNearest: () => nearest && enterPlanet(nearest.i), leavePlanet, infoOf, get nearest() { return nearest; }, place: (i) => { ensure(i + 1); return pAt(i); } };
+  const CTX = { get scene() { return gScene; }, get cam() { return cam; }, get hud() { return hud; }, get shipG() { return shipG; }, get mode() { return mode; }, get mapK() { return mapK; }, get busyT() { return busyT; },
+    ship, keys, built, pAt, infoOf, near, nearAll: (x, z, R2) => near(x, z, R2), get n() { return n; }, get own() { return own; }, get burned() { return burned; }, get glowTex() { return core.material.map; }, fwd, ENTER, kit, typing,
+    get rLim() { return rLim; }, setCourse, stopCourse: () => { course = null; renderList(); }, camOrbit: (dx, dy) => { camYawOff -= dx; camPitch = clamp(camPitch + dy, -0.5, 1.3); camIdle = 0; }, toggleMap: () => { mapOn = !mapOn; Sfx.tab(); }, enterNearest: () => nearest && nearest.d < ENTER && enterPlanet(nearest.i), get nearest() { return nearest; } };
+  return { suck: (i) => PvP.key('KeyQ', i), mount, unmount, setCourse, get course() { return course; }, get mode() { return mode; }, get ship() { return ship; }, enterNearest: () => nearest && enterPlanet(nearest.i), leavePlanet, infoOf, get nearest() { return nearest; }, place: (i) => { ensure(i + 1); return pAt(i); } };
 })();

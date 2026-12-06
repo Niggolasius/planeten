@@ -19,7 +19,7 @@ const Game = (() => {
     const s = {
       v: 3, created: t, skip: 0, speed: 1, lastTick: t, online: true, dropMs: 0, post: 1,
       bag: emptyBag(), wallet: RULES.WALLET_START, items: [], nextId: 1, slots: [],
-      graves: [], log: [], steam: null, ship: null, tut: { step: 0 }, tutV: 3, keyB: 0,
+      graves: [], log: [], steam: null, ship: null, tut: { step: 0 }, tutV: 3, keyB: 0, bp: [], bpV: 1,
       stats: { chests: 0, opened: 0, dust: 0, keys: 0, burned: 0 },
       server: { seed: 1048576 + Math.floor(Math.random() * 5000), serial: { common: 18342, rare: 7051, epic: 2256, legendary: 508, mythic: 57, sun: 0, blackhole: 0 },
         burned: { common: 3110, rare: 902, epic: 188, legendary: 31, mythic: 2, sun: 0, blackhole: 0 }, gal: RULES.GALAXY_START,
@@ -36,6 +36,8 @@ const Game = (() => {
     const b = emptyBag(); for (const k in b) if (S.bag[k] == null) S.bag[k] = 0;
     if (!S.tutV) { if (S.tut && S.tut.step >= 2) S.tut.step++; else if (S.tut && S.tut.step === 1) { S.bag.key++; S.keyB = (S.keyB || 0) + 1; } S.tutV = 2; } if (S.tutV === 2) { if (S.tut && S.tut.step >= 4) S.tut.step++; S.tutV = 3; } // Tutorial-Schritte „Platz 3“ eingefügt
     S.keyB = S.keyB || 0;
+    if (!S.bpV) { S.bp = S.bp || []; for (const it of S.items) if (it.t === 'planet' && !it.lock) addBp(it); for (const g of S.graves || []) if (!g.lock) addBp(g); S.bpV = 1; } // Blaupausen für schon vorhandene Planeten
+    pvpS();
     S.lastTick = now();
     return S;
   }
@@ -157,6 +159,7 @@ const Game = (() => {
       if (Math.random() * 100 < keyChance(RULES.KEY_SIG)) { key = 1; gotKey(1); log('Key found!', 'key'); }
       log(RAR_LABEL[rarity] + ' Planet #' + it.serial + ' found', 'drop');
     }
+    addBp(it); if (bonus) addBp(bonus);
     const am = it.lock ? 0 : 1; // 1 Antimatter je echtem Drop, Tutorial-Planeten geben keine (Nicolas 06.12.)
     if (am) { S.bag.am = (S.bag.am || 0) + am; S.stats.am = (S.stats.am || 0) + am; }
     save(true); emit({ t: 'inv' }); emit({ t: 'bag' });
@@ -255,16 +258,46 @@ const Game = (() => {
     save(true); emit({ t: 'slots' }); emit({ t: 'bag' }); return { ok: true, lvl: sl.lvl };
   }
 
-  // ---------- Saugstrahl: fremden Planeten in der Galaxie einmal plündern (Loot = Platzhalter) ----------
-  function looted(gi) { return !!(S.looted && S.looted[gi]); }
-  function suck(gi, rarity) {
-    if (!RAR.includes(rarity)) return fail('Suns and Black Holes cannot be drained');
-    S.looted = S.looted || {}; if (S.looted[gi]) return fail('You have already drained this planet');
-    const g = { staub: Math.max(1, Math.round(RULES.SUCK.staub[rarity] * (0.7 + Math.random() * 0.6))) };
-    S.bag.staub += g.staub; S.looted[gi] = now(); S.stats.sucked = (S.stats.sucked || 0) + 1;
-    log('Tractor beam: drained a ' + RAR_LABEL[rarity] + ' planet (+' + g.staub + ' Dust)', 'info');
-    save(true); emit({ t: 'bag' }); return { ok: true, gain: g };
+  // ---------- Galaxie-PvP: fremde Planeten looten (Cooldown), Laderaum, Einlagern mit Bonus (Nicolas 06.12.) ----------
+  // S.looted[gi] = Zeitpunkt des letzten Lootens. Laderaum = S.pvp.cargo (Liste aus Seltenheiten oder 'key'), bleibt im Schiff gespeichert.
+  function pvpS() { if (!S.pvp) S.pvp = { cap: RULES.PVP.CARGO_START, cargo: [], carry: {}, stats: { looted: 0, banked: 0, bonus: 0, lost: 0, rams: 0 } }; return S.pvp; }
+  const lootCd = (gi) => { const t = S.looted && S.looted[gi]; return t ? Math.max(0, t + RULES.PVP.LOOT_CD_MIN * MIN - now()) : 0; };
+  function looted(gi) { return lootCd(gi) > 0; }
+  // Looten: 1 Truhe der Planeten-Seltenheit in den Laderaum, kleine Schlüssel-Chance (Schlüssel liegt ebenfalls im Laderaum)
+  function pvpLoot(gi, rarity) {
+    if (!RAR.includes(rarity)) return fail('Suns and Black Holes cannot be looted');
+    const P = pvpS(); if (lootCd(gi) > 0) return fail('This planet recharges in ' + Math.ceil(lootCd(gi) / 1000) + ' s');
+    if (P.cargo.length >= P.cap) return fail('Cargo hold full. Store it at one of your planets.');
+    S.looted = S.looted || {}; S.looted[gi] = now(); P.cargo.push(rarity); P.stats.looted++;
+    let key = false; if (P.cargo.length < P.cap && Math.random() * 100 < keyChance(RULES.PVP.KEY_PCT)) { P.cargo.push('key'); key = true; }
+    save(true); return { ok: true, got: rarity, key };
   }
+  function pvpPick(kind) { const P = pvpS(); if (P.cargo.length >= P.cap) return false; P.cargo.push(kind); save(); return true; }
+  function pvpDrop() { const P = pvpS(), c = P.cargo.slice(); P.cargo = []; P.stats.lost += c.length; save(true); return c; }
+  // Einlagern: Truhen ins Inventar, Bonus nach Seltenheit des Planeten (fest, Rest wird gutgeschrieben), Schlüssel in den Beutel
+  function pvpBank(rarity, via) {
+    const P = pvpS(), c = P.cargo.slice(); if (!c.length) return fail('Your cargo hold is empty');
+    const chests = c.filter((x) => x !== 'key'), keys = c.length - chests.length;
+    const rate = RULES.PVP.BANK_BONUS[rarity] || 0, acc = (P.carry[rarity] || 0) + chests.length * rate, nb = Math.floor(acc + 1e-9);
+    P.carry[rarity] = acc - nb;
+    const bonus = []; for (let i = 0; i < nb; i++) bonus.push(chests[i % chests.length]);
+    for (const r of chests.concat(bonus)) S.bag['ch_' + r] += 1;
+    if (keys) gotKey(keys);
+    P.cargo = []; P.stats.banked += chests.length; P.stats.bonus += nb; S.stats.chests += chests.length + nb;
+    log('Cargo stored at a ' + RAR_LABEL[rarity] + ' planet' + (via === 'hole' ? ' (wormhole)' : '') + ': ' + chests.length + ' chests' + (nb ? ' + ' + nb + ' bonus' : '') + (keys ? ', ' + keys + ' Key' + (keys > 1 ? 's' : '') : ''), 'chest');
+    save(true); emit({ t: 'bag' }); return { ok: true, chests, bonus, keys, rate };
+  }
+  function pvpHole() { if ((S.bag.am || 0) < RULES.PVP.HOLE_AM) return fail('You need ' + RULES.PVP.HOLE_AM + ' Antimatter'); S.bag.am -= RULES.PVP.HOLE_AM; save(true); emit({ t: 'bag' }); return { ok: true }; }
+  function cargoUp() {
+    const P = pvpS(); if (P.cap >= RULES.PVP.CARGO_MAX) return fail('Cargo hold is at the maximum (' + RULES.PVP.CARGO_MAX + ')');
+    const k = RULES.PVP.CARGO_KEY; if ((S.bag.key || 0) < k) return fail('You need ' + k + ' Key');
+    S.bag.key -= k; if (S.keyB > 0) S.keyB = Math.max(0, S.keyB - k); else usedKey(k);
+    P.cap++; log('Cargo hold expanded to ' + P.cap + ' (−' + k + ' Key)', 'key'); save(true); emit({ t: 'bag' }); return { ok: true, cap: P.cap };
+  }
+  // Blaupausen: jeder Planeten-Drop legt 1 Blaupause in ein eigenes Inventar (Nicolas 06.12.); Nutzung (Kulisse, Fähigkeits-Skins) später
+  function addBp(it) { if (!it || it.lock) return; S.bp = S.bp || []; S.bp.unshift({ id: 'b' + (S.nextId++), rarity: it.rarity, seed: it.seed, serial: it.serial, kv: it.kv, at: now() }); }
+  // alt (Saugstrahl 1x pro Planet), bleibt für ältere Aufrufe
+  function suck(gi, rarity) { const r = pvpLoot(gi, rarity); return r.ok ? { ok: true, gain: { staub: 0 } } : r; }
 
   // ---------- Verbrennen ----------
   function canBurn(it) {
@@ -350,7 +383,8 @@ const Game = (() => {
     if (what === 'key') gotKey(1);
     if (what === 'chests') CHESTS.forEach((c, i) => { S.bag[c] += [20, 8, 4, 2, 1][i]; });
     if (what === 'wallet') S.wallet += 50;
-    if (what === 'planets') { for (let i = 0; i < 5; i++) S.items.push(newPlanetItem(S, rollRarity(Math.random))); emit({ t: 'inv' }); }
+    if (what === 'planets') { for (let i = 0; i < 5; i++) { const it = newPlanetItem(S, rollRarity(Math.random)); S.items.push(it); addBp(it); } emit({ t: 'inv' }); }
+    if (what === 'am') S.bag.am = (S.bag.am || 0) + 5;
     if (what === 'potUp') S.server.pot.circ = Math.round(S.server.pot.circ * 1.3);
     if (what === 'potDown') S.server.pot.circ = Math.round(S.server.pot.circ / 1.3);
     save(true); emit({ t: 'bag' }); emit({ t: 'slots' });
@@ -361,6 +395,6 @@ const Game = (() => {
   return {
     get S() { return S; }, load, save, reset, now, on: (f) => listeners.add(f), emit, byId, log, interval, tick, skip, setSpeed, setOnline,
     openPost, claimSignals, slotById, slotOf, nextSlotN, slotCost, assign, unassign, store, collect, collectAll, openChests, chestCount, unlockSlot, slotUp, lvlCost,
-    pot, keyChance, canBurn, burnGain, burn, suck, looted, steamBuy, steamSell, steamSellKey, steamValue, supply, cheat, tutSkip, euro, canPay, pay, missing, H, MIN
+    pot, keyChance, canBurn, burnGain, burn, suck, looted, lootCd, pvpS, pvpLoot, pvpPick, pvpDrop, pvpBank, pvpHole, cargoUp, steamBuy, steamSell, steamSellKey, steamValue, supply, cheat, tutSkip, euro, canPay, pay, missing, H, MIN
   };
 })();
