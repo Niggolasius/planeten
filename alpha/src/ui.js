@@ -1345,6 +1345,42 @@ const UI = (() => {
     requestAnimationFrame(padLoop);
   })();
   addEventListener('gamepadconnected', () => toast('Controller connected · A confirm, B back, LB/RB switch sections', 'ok'));
+  // Eigenes Aufklapp-Menü statt Browser-Liste (Nicolas 06.12.: native Liste sah nicht nach Spiel aus). Das echte <select> bleibt versteckt und bekommt change-Events.
+  const DD = { open: null };
+  function ddLabel(sel) { const o = sel.options[sel.selectedIndex]; return o ? o.textContent : ''; }
+  function ddEnhance(sel) {
+    if (sel.dataset.dd) return; sel.dataset.dd = '1';
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'ddb' + (sel.closest('.mfi') ? ' inl' : '') + (sel.closest('#ui2sw') ? ' sw' : ''); b._sel = sel; b.setAttribute('aria-haspopup', 'listbox');
+    if (sel.style.width) b.style.width = sel.style.width;
+    b.innerHTML = `<span class="ddv"></span><i class="ddc"></i>`; b.querySelector('.ddv').textContent = ddLabel(sel);
+    sel.hidden = true; sel.after(b); sel.addEventListener('change', () => { b.querySelector('.ddv').textContent = ddLabel(sel); });
+    b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); if (DD.open && DD.open.b === b) ddClose(); else ddOpen(sel, b); });
+    b.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); if (!DD.open) ddOpen(sel, b); } });
+  }
+  function ddOpen(sel, b) {
+    ddClose(true); Sfx.tab && Sfx.tab();
+    const m = document.createElement('div'); m.className = 'ddm'; m.setAttribute('role', 'listbox');
+    const opts = [...sel.options]; [...sel.children].forEach((c) => { if (c.tagName === 'OPTGROUP') { const g = document.createElement('div'); g.className = 'ddg'; g.textContent = c.label; m.append(g); [...c.children].forEach(add); } else add(c); });
+    function add(o) { const i = opts.indexOf(o); const it = document.createElement('button'); it.type = 'button'; it.className = 'ddi' + (i === sel.selectedIndex ? ' on' : ''); it.setAttribute('role', 'option'); it.dataset.i = i; it.innerHTML = `<span></span>${IC.check}`; it.firstChild.textContent = o.textContent; m.append(it); }
+    document.body.append(m);
+    const r = b.getBoundingClientRect(), w = Math.max(r.width, m.offsetWidth), h = m.offsetHeight; let top = r.bottom + 4; if (top + h > innerHeight - 8 && r.top - h - 4 > 8) { top = r.top - h - 4; m.classList.add('up'); }
+    m.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + 'px'; m.style.top = top + 'px'; m.style.minWidth = w + 'px';
+    b.classList.add('open'); DD.open = { m, b, sel, f: sel.selectedIndex };
+    requestAnimationFrame(() => m.classList.add('in')); ddFocus(sel.selectedIndex);
+    m.addEventListener('click', (e) => { const it = e.target.closest('.ddi'); if (it) { e.stopPropagation(); ddPick(+it.dataset.i); } });
+    m.addEventListener('pointermove', (e) => { const it = e.target.closest('.ddi'); if (it && +it.dataset.i !== DD.open.f) ddFocus(+it.dataset.i, true); });
+  }
+  function ddFocus(i, noScroll) { const o = DD.open; if (!o) return; const its = o.m.querySelectorAll('.ddi'); i = Math.max(0, Math.min(its.length - 1, i)); o.f = i; its.forEach((x, k) => x.classList.toggle('f', k === i)); its[i].focus({ preventScroll: !!noScroll }); }
+  function ddPick(i) { const o = DD.open; if (!o) return; const ch = o.sel.selectedIndex !== i; o.sel.selectedIndex = i; const b = o.b; ddClose(); b.focus(); if (ch) o.sel.dispatchEvent(new Event('change', { bubbles: true })); Sfx.ok && Sfx.ok(); }
+  function ddClose(now) { const o = DD.open; if (!o) return; DD.open = null; o.b.classList.remove('open'); const m = o.m; if (now) { m.remove(); return; } m.classList.remove('in'); m.classList.add('out'); setTimeout(() => m.remove(), 130); }
+  addEventListener('keydown', (e) => { const o = DD.open; if (!o) return; const k = e.key;
+    if (k === 'ArrowDown' || k === 'ArrowUp') ddFocus(o.f + (k === 'ArrowDown' ? 1 : -1)); else if (k === 'Home') ddFocus(0); else if (k === 'End') ddFocus(1e9);
+    else if (k === 'Enter' || k === ' ') ddPick(o.f); else if (k === 'Escape') { const b = o.b; ddClose(); b.focus(); } else if (k === 'Tab') ddClose(); else return;
+    e.preventDefault(); e.stopPropagation(); }, true);
+  addEventListener('pointerdown', (e) => { if (DD.open && !e.target.closest('.ddm, .ddb')) ddClose(); }, true);
+  addEventListener('resize', () => ddClose(true)); addEventListener('scroll', (e) => { if (DD.open && !(e.target.closest && e.target.closest('.ddm'))) ddClose(true); }, true);
+  setInterval(() => { document.querySelectorAll('.ddb').forEach((b) => { const v = b._sel && ddLabel(b._sel); if (v != null && b.firstChild.textContent !== v) b.firstChild.textContent = v; }); }, 400);
+  new MutationObserver(() => { document.querySelectorAll('select.input:not([data-dd]), #ui2sw select:not([data-dd])').forEach(ddEnhance); if (DD.open && !DD.open.b.isConnected) ddClose(true); }).observe(document.body, { childList: true, subtree: true });
   const OPENFX = [['whole', ['Whole', 'Card flies open, everything is ready at once']], ['flash', ['Flash', 'Flash of light, everything is ready underneath']], ['flip', ['Flip', 'Card flips over once']], ['unfold', ['Unfold', 'Stats unfold in one motion']], ['zoom', ['Zoom', 'Window is ready, planet rises from the depth']], ['steps', ['Step by step', 'Previous version: one thing after another']], ['i1', ['Spring · Sheet', 'Slides up from below, game blurs']], ['i2', ['Spring · App launch', 'Grows out of the card, corners round off']], ['i3', ['Spring · Bouncy', 'Pops open with a noticeable bounce']], ['i4', ['Spring · Alert', 'Shrinks in softly like a system alert']], ['i5', ['Spring · Rubber band', 'Drops from above and settles']], ['i6', ['Spring · Soft lens', 'Comes into focus from a blur']], ['i7', ['Spring · Island', 'Opens out of a pill at the top']], ['i8', ['Spring · Card tilt', 'Tips forward like a card in a slot']], ['i9', ['Spring · Depth', 'Game recedes, window lays over it']], ['i10', ['Spring · Pulse', 'Springs open and pulses once on a find']]];
   const openFxCur = () => { try { return localStorage.getItem('planet-alpha-openfx') || 'i3'; } catch (e) { return 'i3'; } };
   function forceOpt() { const v = $('#forceSel') ? $('#forceSel').value : ''; if (!v) return null; if (v[0] === '+') return { bonus: v.slice(1) }; return { rarity: v }; }
