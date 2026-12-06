@@ -29,7 +29,7 @@ openReveal = async function () {
   if (state !== 'notice') return;
   H().full(); pending = H().left();
   await new Promise((r) => setTimeout(r, 40));
-  if (!prep()) { closeDlg('Kein Signal mehr da.'); return; }
+  if (!prep()) { closeDlg('No Signal left.'); return; }
   return _openReveal();
 };
 const _closeDlg = closeDlg;
@@ -37,19 +37,19 @@ closeDlg = async function (msg) { const it = cur && cur.item;
   // Sicherheitsnetz: falls eine Animation hängt (Tab im Hintergrund o. Ä.), nach 700 ms hart schließen
   await Promise.race([(IOS[curFx] && state !== 'notice') ? iosClose() : _closeDlg(null), new Promise((r) => setTimeout(r, 700))]);
   if (state === 'closing') { try { scrim.classList.remove('on'); dlg.classList.remove('on', 'won', 'rv'); dlg.getAnimations().forEach((a) => a.cancel()); running = false; clearStage(); } catch (e) {} state = 'idle'; } if (state === 'idle') dlg.style.opacity = ''; if (state === 'idle') H().idle(msg, it); };
-const de = (n, d) => Number(n).toLocaleString('de-DE', { maximumFractionDigits: d || 0, minimumFractionDigits: d || 0 });
+const de = (n, d) => Number(n).toLocaleString('en-US', { maximumFractionDigits: d || 0, minimumFractionDigits: d || 0 });
 const eO = (k) => 1 - Math.pow(1 - k, 3);
 showResult = function (f) {
   const res = $('res'), acts = $('resActs'), tr = traits(f.json), it = f.item, st = H().stats(it), act = H().acts(it);
-  const stats = st ? `<div class="stats st"><div><div class="l">Staub</div><div class="v">${de(st.dust)}<small> /h</small></div></div><div><div class="l">Truhe</div><div class="v" style="font-family:inherit">${RAR_LABEL[f.rar]}<small> · 1 pro Stunde</small></div></div>${H().am ? `<div class="amc"><div class="l">Antimatter</div><div class="v"><span class="ami">${H().amIcon ? H().amIcon() : ''}</span>+${H().am}</div></div>` : ''}</div>`
-    : `<div class="stats st"><div style="grid-column:1/-1"><div class="l">Zusatz-Drop</div><div class="v" style="font-family:inherit">Sammlerstück · nicht verbrennbar</div></div></div>`;
+  const stats = st ? `<div class="stats st"><div><div class="l">Dust</div><div class="v">${de(st.dust)}<small> /h</small></div></div><div><div class="l">Chest</div><div class="v" style="font-family:inherit">${RAR_LABEL[f.rar]}<small> · 1 per hour</small></div></div>${H().am ? `<div class="amc"><div class="l">Antimatter</div><div class="v"><span class="ami">${H().amIcon ? H().amIcon() : ''}</span>+${H().am}</div></div>` : ''}</div>`
+    : `<div class="stats st"><div style="grid-column:1/-1"><div class="l">Bonus drop</div><div class="v" style="font-family:inherit">Collectible · cannot be burned</div></div></div>`;
   res.innerHTML = `<div class="st"><span class="tag r-${f.rar}"><i></i>${RAR_LABEL[f.rar]}</span></div>
-    <div class="st"><h2>Planet <span class="mono">#<span id="ser">00000</span></span></h2><div class="sub">${it.lock === 'start' ? 'Dein erster Planet · an dein Konto gebunden' : 'Als Steam-Item gutgeschrieben'}</div></div>
-    ${stats}<div class="chips st">${tr.length ? tr.map((t) => `<span class="chip${t[0] === '✦' ? ' hot' : ''}">${t}</span>`).join('') : '<span class="chip">schlicht</span>'}</div>`;
-  acts.innerHTML = `<button class="btn ghost" data-a="view">Ansehen</button><span style="flex:1"></span>${act.mine ? `${act.back ? `<button class="btn ghost" data-a="close">Schließen<kbd>Esc</kbd></button>` : ''}<button class="btn pri" data-a="mine">Auf einen Platz<kbd>Enter</kbd></button>` : `<button class="btn pri" data-a="close">Fertig<kbd>Enter</kbd></button>`}`;
+    <div class="st"><h2>Planet <span class="mono">#<span id="ser">00000</span></span></h2><div class="sub">${it.lock === 'start' ? 'Your first planet · bound to your account' : 'Added as a Steam item'}</div></div>
+    ${stats}<div class="chips st">${tr.length ? tr.map((t) => `<span class="chip${t[0] === '✦' ? ' hot' : ''}">${t}</span>`).join('') : '<span class="chip">plain</span>'}</div>`;
+  acts.innerHTML = `<button class="btn ghost" data-a="view">View</button><span style="flex:1"></span>${act.mine ? `${act.back ? `<button class="btn ghost" data-a="close">Close<kbd>Esc</kbd></button>` : ''}<button class="btn pri" data-a="mine">Place on a slot<kbd>Enter</kbd></button>` : `<button class="btn pri" data-a="close">Done<kbd>Enter</kbd></button>`}`;
   const bt = H().bonusTxt(); if (bt) res.insertAdjacentHTML('beforeend', `<div class="st bonus">${bt}</div>`);
   // Schlüssel-Fund: ruhige Zeile im Stil des Fensters, goldenes Schlüssel-Symbol, kleiner Feder-Moment (Nicolas 06.12.)
-  if (H().key) { const n = H().key, tot = H().keys ? H().keys() : 0; res.insertAdjacentHTML('beforeend', `<div class="st kgot"><span class="ki">${H().keyIcon ? H().keyIcon() : ''}</span><span class="kt"><b>Schlüssel gefunden</b><small>${H().keyB ? 'Gebunden · schaltet gleich Platz 2 frei' : 'Schaltet einen Mining-Platz frei'}</small></span><span class="kn">+${n}</span></div>`); }
+  if (H().key) { const n = H().key, tot = H().keys ? H().keys() : 0; res.insertAdjacentHTML('beforeend', `<div class="st kgot"><span class="ki">${H().keyIcon ? H().keyIcon() : ''}</span><span class="kt"><b>Key found</b><small>${H().keyB ? 'Account-bound · unlocks Slot 2 next' : 'Unlocks a mining slot'}</small></span><span class="kn">+${n}</span></div>`); }
   if (H().key) setTimeout(() => SX.key(), T(520));
   res.style.display = 'block'; acts.style.display = 'flex'; // Größe steht von Anfang an fest (kein Größenwechsel)
   const FX = H().openFx ? H().openFx() : 'steps';
@@ -84,7 +84,7 @@ const EMB = {
     document.documentElement.style.setProperty('--rc', c);
     dlg.classList.remove('won', 'big'); rimReset(); dlg.classList.add('rv');
     $('noteBox').style.display = 'none'; $('vp').style.display = 'block'; $('hud').innerHTML = ''; $('skip').style.display = 'none';
-    $('hdL').textContent = 'Signal-Karte · ' + timeStr(); $('hdR').innerHTML = ''; dlg.style.width = '600px';
+    $('hdL').textContent = 'Signal Card · ' + timeStr(); $('hdR').innerHTML = ''; dlg.style.width = '600px';
     showResult(f); state = 'reveal'; const res = $('res'), acts = $('resActs');
     scrim.classList.add('on'); dlg.classList.add('on'); dlg.style.opacity = '1';
     resize(); dist = frameDist(f.fr); camD = dist; running = true;
@@ -126,7 +126,7 @@ const EMB = {
       safe([a1, a2], 700); await wait(120); S.reveal(f.tier); burst(f.tier, c); shake = 0.25 + f.tier * 0.15;
     } else if (FX === 'flip') {
       // 3) Drehen: Fenster erscheint als Kartenrückseite und dreht sich einmal um, Vorderseite ist fertig.
-      const back = document.createElement('div'); back.className = 'cardback'; back.innerHTML = '<span class="sc-in"></span><span class="sc-t">SIGNAL-KARTE</span>'; dlg.appendChild(back);
+      const back = document.createElement('div'); back.className = 'cardback'; back.innerHTML = '<span class="sc-in"></span><span class="sc-t">SIGNAL CARD</span>'; dlg.appendChild(back);
       const m1 = dlg.animate([{ transform: 'translate(-50%,-50%) perspective(1400px) rotateY(0deg) scale(.92)' }, { transform: 'translate(-50%,-50%) perspective(1400px) rotateY(90deg) scale(.98)' }], { duration: T(220), easing: 'cubic-bezier(.5,0,.9,.5)', fill: 'forwards' });
       await wait(220); back.remove(); finalState(false); m1.cancel();
       const m2 = dlg.animate([{ transform: 'translate(-50%,-50%) perspective(1400px) rotateY(-90deg) scale(.98)' }, { transform: 'translate(-50%,-50%) perspective(1400px) rotateY(0deg) scale(1)' }], { duration: T(300), easing: 'cubic-bezier(.15,.7,.3,1.15)' });
@@ -147,7 +147,7 @@ const EMB = {
     } else {
       // 6) Schritt für Schritt (bisher): Karte hebt sich, klappt auf, Planet springt, Werte gestaffelt, Zahlen zählen hoch
       res.style.visibility = acts.style.visibility = 'hidden'; group.visible = false; group.scale.setScalar(0.001);
-      const gc = document.createElement('div'); gc.className = 'ghostcard'; gc.innerHTML = '<span class="sc-in"></span><span class="sc-t">SIGNAL-KARTE</span>';
+      const gc = document.createElement('div'); gc.className = 'ghostcard'; gc.innerHTML = '<span class="sc-in"></span><span class="sc-t">SIGNAL CARD</span>';
       Object.assign(gc.style, { left: r0.left + 'px', top: r0.top + 'px', width: r0.width + 'px', height: r0.height + 'px' }); document.body.append(gc);
       dlg.style.visibility = 'hidden';
       gc.animate([{ transform: 'none' }, { transform: 'translateY(-8px) scale(1.06)' }], { duration: T(150), easing: OUT, fill: 'forwards' }); await wait(150);
@@ -247,16 +247,16 @@ const sprAnim = (el, sp, frame, delay) => { const N = 48, kf = []; for (let i = 
   return el.animate(kf, { duration: T(sp.dur * 1000), delay: T(delay || 0), easing: 'linear', fill: 'both' }); };
 const BASE = 'translate(-50%,-50%)', SHEET = 'cubic-bezier(.32,.72,0,1)';
 const IOS = {
-  i1: { n: 'Blatt', sp: [0.5, 0.88], bg: { blur: 14, scale: 0.985 }, dim: 0.34, frame: (s) => ({ transform: `${BASE} translateY(${(1 - s) * innerHeight * 0.75}px)`, opacity: Math.min(1, 0.4 + s * 2) }), out: 'down' },
-  i2: { n: 'App-Start', sp: [0.42, 0.84], bg: { blur: 16, scale: 0.955 }, dim: 0.3, card: true, out: 'card' },
-  i3: { n: 'Federnd', sp: [0.5, 0.62], bg: { blur: 10, scale: 0.98 }, dim: 0.4, frame: (s) => ({ transform: `${BASE} scale(${0.55 + 0.45 * s})`, opacity: Math.min(1, s * 2.5) }), out: 'shrink' },
-  i4: { n: 'Hinweis', sp: [0.34, 1], bg: { blur: 8, scale: 1 }, dim: 0.42, frame: (s) => ({ transform: `${BASE} scale(${1.16 - 0.16 * s})`, opacity: Math.min(1, s * 1.8) }), out: 'fade' },
-  i5: { n: 'Gummiband', sp: [0.56, 0.55], bg: { blur: 12, scale: 0.98 }, dim: 0.36, frame: (s) => ({ transform: `${BASE} translateY(${-(1 - s) * 340}px) scaleY(${1 + Math.max(0, s - 1) * 0.6})`, opacity: Math.min(1, 0.3 + s * 2) }), out: 'up' },
-  i6: { n: 'Weiche Linse', sp: [0.46, 0.96], bg: { blur: 18, scale: 0.99 }, dim: 0.3, frame: (s) => ({ transform: `${BASE} scale(${1.07 - 0.07 * s})`, filter: `blur(${Math.max(0, (1 - s) * 16).toFixed(2)}px)`, opacity: Math.min(1, s * 1.4) }), out: 'lens' },
-  i7: { n: 'Insel', sp: [0.5, 0.8], bg: { blur: 12, scale: 0.98 }, dim: 0.36, island: true, out: 'island' },
-  i8: { n: 'Karte kippt', sp: [0.55, 0.72], bg: { blur: 10, scale: 0.97 }, dim: 0.38, frame: (s) => ({ transform: `${BASE} perspective(1200px) translateY(${(1 - s) * 160}px) rotateX(${(1 - s) * 34}deg) scale(${0.9 + 0.1 * s})`, opacity: Math.min(1, s * 2) }), out: 'tilt' },
-  i9: { n: 'Tiefe', sp: [0.52, 0.9], bg: { blur: 5, scale: 0.9, dim: true }, dim: 0.5, frame: (s) => ({ transform: `${BASE} translateY(${(1 - s) * innerHeight * 0.7}px) scale(${0.96 + 0.04 * s})`, opacity: 1 }), out: 'down' },
-  i10: { n: 'Puls', sp: [0.4, 0.78], bg: { blur: 12, scale: 0.975 }, dim: 0.36, pulse: true, frame: (s) => ({ transform: `${BASE} scale(${0.88 + 0.12 * s})`, opacity: Math.min(1, s * 2.2) }), out: 'shrink' }
+  i1: { n: 'Sheet', sp: [0.5, 0.88], bg: { blur: 14, scale: 0.985 }, dim: 0.34, frame: (s) => ({ transform: `${BASE} translateY(${(1 - s) * innerHeight * 0.75}px)`, opacity: Math.min(1, 0.4 + s * 2) }), out: 'down' },
+  i2: { n: 'App launch', sp: [0.42, 0.84], bg: { blur: 16, scale: 0.955 }, dim: 0.3, card: true, out: 'card' },
+  i3: { n: 'Bouncy', sp: [0.5, 0.62], bg: { blur: 10, scale: 0.98 }, dim: 0.4, frame: (s) => ({ transform: `${BASE} scale(${0.55 + 0.45 * s})`, opacity: Math.min(1, s * 2.5) }), out: 'shrink' },
+  i4: { n: 'Alert', sp: [0.34, 1], bg: { blur: 8, scale: 1 }, dim: 0.42, frame: (s) => ({ transform: `${BASE} scale(${1.16 - 0.16 * s})`, opacity: Math.min(1, s * 1.8) }), out: 'fade' },
+  i5: { n: 'Rubber band', sp: [0.56, 0.55], bg: { blur: 12, scale: 0.98 }, dim: 0.36, frame: (s) => ({ transform: `${BASE} translateY(${-(1 - s) * 340}px) scaleY(${1 + Math.max(0, s - 1) * 0.6})`, opacity: Math.min(1, 0.3 + s * 2) }), out: 'up' },
+  i6: { n: 'Soft lens', sp: [0.46, 0.96], bg: { blur: 18, scale: 0.99 }, dim: 0.3, frame: (s) => ({ transform: `${BASE} scale(${1.07 - 0.07 * s})`, filter: `blur(${Math.max(0, (1 - s) * 16).toFixed(2)}px)`, opacity: Math.min(1, s * 1.4) }), out: 'lens' },
+  i7: { n: 'Island', sp: [0.5, 0.8], bg: { blur: 12, scale: 0.98 }, dim: 0.36, island: true, out: 'island' },
+  i8: { n: 'Card tilt', sp: [0.55, 0.72], bg: { blur: 10, scale: 0.97 }, dim: 0.38, frame: (s) => ({ transform: `${BASE} perspective(1200px) translateY(${(1 - s) * 160}px) rotateX(${(1 - s) * 34}deg) scale(${0.9 + 0.1 * s})`, opacity: Math.min(1, s * 2) }), out: 'tilt' },
+  i9: { n: 'Depth', sp: [0.52, 0.9], bg: { blur: 5, scale: 0.9, dim: true }, dim: 0.5, frame: (s) => ({ transform: `${BASE} translateY(${(1 - s) * innerHeight * 0.7}px) scale(${0.96 + 0.04 * s})`, opacity: 1 }), out: 'down' },
+  i10: { n: 'Pulse', sp: [0.4, 0.78], bg: { blur: 12, scale: 0.975 }, dim: 0.36, pulse: true, frame: (s) => ({ transform: `${BASE} scale(${0.88 + 0.12 * s})`, opacity: Math.min(1, s * 2.2) }), out: 'shrink' }
 };
 async function iosOpen(v, f, o) {
   const sp = spring(v.sp[0], v.sp[1]); scrim.style.background = `rgba(5,6,8,${v.dim})`;

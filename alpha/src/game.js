@@ -31,7 +31,7 @@ const Game = (() => {
   }
   function load() {
     try { const raw = localStorage.getItem(KEY); if (raw) { S = JSON.parse(raw); if (S.v !== 3) S = null; } } catch (e) { S = null; }
-    if (!S) { S = fresh(); log('Willkommen! Deine erste Signal-Karte wartet aufs Abholen.', 'info'); }
+    if (!S) { S = fresh(); log('Welcome! Your first Signal Card is ready to collect.', 'info'); }
     if (!S.items.some((x) => x.t === 'ufo')) starterShip(S);
     const b = emptyBag(); for (const k in b) if (S.bag[k] == null) S.bag[k] = 0;
     if (!S.tutV) { if (S.tut && S.tut.step >= 2) S.tut.step++; else if (S.tut && S.tut.step === 1) { S.bag.key++; S.keyB = (S.keyB || 0) + 1; } S.tutV = 2; } if (S.tutV === 2) { if (S.tut && S.tut.step >= 4) S.tut.step++; S.tutV = 3; } // Tutorial-Schritte „Platz 3“ eingefügt
@@ -41,7 +41,7 @@ const Game = (() => {
   }
   let saveT = 0;
   function save(force) { const t = Date.now(); if (!force && t - saveT < 1500) return; saveT = t; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* voll oder blockiert */ } }
-  function reset() { S = fresh(); log('Neu gestartet. Deine erste Signal-Karte wartet aufs Abholen.', 'info'); save(true); emit({ t: 'reset' }); }
+  function reset() { S = fresh(); log('Fresh start. Your first Signal Card is ready to collect.', 'info'); save(true); emit({ t: 'reset' }); }
 
   const now = () => Date.now() + (S ? S.skip : 0);
   const byId = (id) => S.items.find((x) => x.id === id);
@@ -50,7 +50,7 @@ const Game = (() => {
 
   // ---------- Server (simuliert) ----------
   function starterShip(s) {
-    const u = { id: 'u' + (s.nextId++), t: 'ufo', rarity: 'common', seed: 4242 + Math.floor(Math.random() * 999), form: 'rund', serial: 0, name: 'Platzhalter-UFO', starter: true, got: Date.now() };
+    const u = { id: 'u' + (s.nextId++), t: 'ufo', rarity: 'common', seed: 4242 + Math.floor(Math.random() * 999), form: 'rund', serial: 0, name: 'Placeholder UFO', starter: true, got: Date.now() };
     s.items.push(u); s.ship = u.id; return u;
   }
   function nextGi(s) { s.server.gal = (s.server.gal || RULES.GALAXY_START) + 1 + Math.floor(Math.random() * 12); return s.server.gal - 1; }
@@ -95,7 +95,7 @@ const Game = (() => {
     if (S.online) {
       S.dropMs += dt; const iv = interval(); let got = 0;
       while (S.dropMs >= iv) { S.dropMs -= iv; S.post++; got++; }
-      if (got) { log(got === 1 ? 'Neue Signal-Karte zum Abholen' : got + ' neue Signal-Karten zum Abholen', 'drop'); emit({ t: 'post', n: got }); }
+      if (got) { log(got === 1 ? 'New Signal Card ready to collect' : got + ' new Signal Cards ready to collect', 'drop'); emit({ t: 'post', n: got }); }
     }
     S.potMs = (S.potMs || 0) + dt; let ph = 0; while (S.potMs >= H && ph < 2000) { S.potMs -= H; potHour(); ph++; }
     let ch = false; for (const sl of S.slots) { const before = sl.chests; advance(sl, t); if (sl.chests !== before) ch = true; }
@@ -114,7 +114,7 @@ const Game = (() => {
   // ---------- Kosten ----------
   function canPay(cost) { return Object.keys(cost).every((k) => (S.bag[k] || 0) >= cost[k]); }
   function pay(cost) { if (!canPay(cost)) return false; for (const k in cost) S.bag[k] -= cost[k]; return true; }
-  const missing = (cost) => Object.keys(cost).filter((k) => (S.bag[k] || 0) < cost[k]).map((k) => (cost[k] - (S.bag[k] || 0)).toLocaleString('de-DE') + ' ' + (GOODS[k].short || GOODS[k].label)).join(' und ');
+  const missing = (cost) => Object.keys(cost).filter((k) => (S.bag[k] || 0) < cost[k]).map((k) => (cost[k] - (S.bag[k] || 0)).toLocaleString('en-US') + ' ' + (GOODS[k].short || GOODS[k].label)).join(' and ');
 
   // ---------- Tutorial ----------
   // 0 Signal öffnen (gebundener Schlüssel) · 1 Start-Planet auf Platz 1 · 2 Platz 2 freischalten · 3 Übungs-Planet verbrennen (gebundener Schlüssel) · 4 Platz 3 freischalten · 5 Platz auf Level 2 · 6 fertig
@@ -122,7 +122,7 @@ const Game = (() => {
     if (!S.tut || S.tut.step !== step) return;
     S.tut.step = step + 1;
     if (step === 2) tutLateBurnItem();
-    if (S.tut.step >= 6) log('Tutorial geschafft. Jede Stunde kommt eine neue Signal-Karte, solange du online bist.', 'info');
+    if (S.tut.step >= 6) log('Tutorial complete. A new Signal Card arrives every hour while you are online.', 'info');
     emit({ t: 'tut' });
   }
   function tutSkip() {
@@ -130,22 +130,22 @@ const Game = (() => {
     while (S.tut.step < 6) { const st = S.tut.step; if (st === 0 && (S.post > 0 || S.bag.sig > 0)) { claimSignals(); openPost(); continue; } if (st === 1) { const p = S.items.find((x) => x.lock === 'start'); const f = S.slots.find((x) => !x.pid); if (p && f && !slotOf(p.id)) { assign(f.id, p.id); continue; } } if ((st === 2 || st === 4) && S.keyB > 0 && unlockSlot().ok) continue; if (st === 3) { S.bag.key++; S.keyB = (S.keyB || 0) + 1; } S.tut.step++; if (st === 2) tutLateBurnItem(); }
     save(true); emit({ t: 'tut' }); emit({ t: 'inv' });
   }
-  function tutLateBurnItem() { if (!S.items.some((x) => x.lock === 'burn')) { S.items.push(newPlanetItem(S, 'common', { lock: 'burn' })); log('Übungs-Planet angekommen (nur zum Verbrennen)', 'drop'); emit({ t: 'inv' }); } }
+  function tutLateBurnItem() { if (!S.items.some((x) => x.lock === 'burn')) { S.items.push(newPlanetItem(S, 'common', { lock: 'burn' })); log('Practice Planet arrived (for burning only)', 'drop'); emit({ t: 'inv' }); } }
 
   // ---------- Drop ----------
   function claimSignals() {
-    const n = S.post; if (n <= 0) return fail('Keine neue Signal-Karte');
-    S.post = 0; S.bag.sig += n; log((n > 1 ? n + ' Signal-Karten' : 'Signal-Karte') + ' abgeholt', 'drop'); save(true); emit({ t: 'bag' }); emit({ t: 'claim', n }); return { ok: true, n };
+    const n = S.post; if (n <= 0) return fail('No new Signal Card');
+    S.post = 0; S.bag.sig += n; log('Collected ' + (n > 1 ? n + ' Signal Cards' : 'Signal Card'), 'drop'); save(true); emit({ t: 'bag' }); emit({ t: 'claim', n }); return { ok: true, n };
   }
   // Signal-Karte einlösen: 100 % Planet, dazu Schlüssel-Chance (Topf-Faktor)
   function openPost(opt) {
-    if (S.bag.sig <= 0) return fail('Keine Signal-Karte im Inventar');
+    if (S.bag.sig <= 0) return fail('No Signal Card in your inventory');
     S.bag.sig--; emit({ t: 'bag' });
     let it, bonus = null, key = 0;
     if (S.tut && S.tut.step === 0) {
       it = newPlanetItem(S, 'common', { lock: 'start' });
-      S.items.push(it); log('Dein erster Planet: Common #' + it.serial, 'drop');
-      S.bag.key++; S.keyB = (S.keyB || 0) + 1; key = 1; log('Schlüssel gefunden (an dein Konto gebunden)', 'key'); // Tutorial-Schlüssel für Platz 3, zählt nicht zum Umlauf
+      S.items.push(it); log('Your first planet: Common #' + it.serial, 'drop');
+      S.bag.key++; S.keyB = (S.keyB || 0) + 1; key = 1; log('Key found (account-bound)', 'key'); // Tutorial-Schlüssel für Platz 3, zählt nicht zum Umlauf
       tut(0);
     } else {
       const r = Math.random;
@@ -154,12 +154,13 @@ const Game = (() => {
       const bonusKind = opt && opt.bonus ? opt.bonus : rollBonus(r);
       if (bonusKind) bonus = newPlanetItem(S, bonusKind);
       S.items.push(it); if (bonus) S.items.push(bonus);
-      if (Math.random() * 100 < keyChance(RULES.KEY_SIG)) { key = 1; gotKey(1); log('Schlüssel gefunden!', 'key'); }
-      log(RAR_LABEL[rarity] + '-Planet #' + it.serial + ' gefunden', 'drop');
+      if (Math.random() * 100 < keyChance(RULES.KEY_SIG)) { key = 1; gotKey(1); log('Key found!', 'key'); }
+      log(RAR_LABEL[rarity] + ' Planet #' + it.serial + ' found', 'drop');
     }
-    S.bag.am = (S.bag.am || 0) + 1; S.stats.am = (S.stats.am || 0) + 1; // 1 Antimatter je Drop
+    const am = it.lock ? 0 : 1; // 1 Antimatter je echtem Drop, Tutorial-Planeten geben keine (Nicolas 06.12.)
+    if (am) { S.bag.am = (S.bag.am || 0) + am; S.stats.am = (S.stats.am || 0) + am; }
     save(true); emit({ t: 'inv' }); emit({ t: 'bag' });
-    return { ok: true, item: it, bonus, key, keyB: it.lock === 'start' ? 1 : 0, am: 1 };
+    return { ok: true, item: it, bonus, key, keyB: it.lock === 'start' ? 1 : 0, am };
   }
 
   // ---------- Plätze und Truhen ----------
@@ -185,26 +186,26 @@ const Game = (() => {
       toNextMin: full ? 0 : (1 - sl.prog) * st.chestMin, toFullMin: full ? 0 : ((RULES.CHEST_CAP - sl.chests) - sl.prog) * st.chestMin };
   }
   function assign(slotId, itemId) {
-    const sl = slotById(slotId); if (!sl) return fail('Platz fehlt');
-    const it = byId(itemId); if (!it) return fail('Planet fehlt');
-    if (it.t !== 'planet' || !RAR.includes(it.rarity)) return fail('Sonnen und Schwarze Löcher sind Sammlerstücke und fördern nichts');
-    if (it.lock === 'burn') return fail('Der Übungs-Planet ist nur zum Verbrennen da');
-    if (slotOf(itemId)) return fail('Schon auf einem Platz');
-    if (sl.pid) return fail('Platz belegt');
+    const sl = slotById(slotId); if (!sl) return fail('Slot not found');
+    const it = byId(itemId); if (!it) return fail('Planet not found');
+    if (it.t !== 'planet' || !RAR.includes(it.rarity)) return fail('Suns and Black Holes are collectibles and do not mine');
+    if (it.lock === 'burn') return fail('The Practice Planet can only be burned');
+    if (slotOf(itemId)) return fail('Already on a slot');
+    if (sl.pid) return fail('Slot is occupied');
     sl.pid = itemId; sl.chests = 0; sl.prog = 0; sl.at = now();
     if (it.lock === 'start') tut(1);
     save(true); emit({ t: 'slots' }); return { ok: true };
   }
   function unassign(slotId) {
-    const sl = slotById(slotId); if (!sl || !sl.pid) return fail('Platz ist leer');
+    const sl = slotById(slotId); if (!sl || !sl.pid) return fail('Slot is empty');
     const r = sl.chests ? collect(slotId, true) : null; sl.pid = null; sl.chests = 0; sl.prog = 0;
     save(true); emit({ t: 'slots' }); emit({ t: 'bag' }); return { ok: true, got: r && r.ok ? r.gain : null };
   }
   // Abholen: alle fertigen Truhen des Platzes wandern ins Inventar (stapeln nach Seltenheit)
   function collect(slotId, quiet) {
-    const sl = slotById(slotId); if (!sl || !sl.pid) return fail('Platz ist leer');
+    const sl = slotById(slotId); if (!sl || !sl.pid) return fail('Slot is empty');
     const s = store(sl), it = s.it;
-    if (!s.n) return fail('Noch keine Truhe · nächste in ' + Math.ceil(s.toNextMin) + ' min');
+    if (!s.n) return fail('No chest yet · next in ' + Math.ceil(s.toNextMin) + ' min');
     const k = 'ch_' + it.rarity, n = sl.chests;
     S.bag[k] += n; S.stats.chests += n;
     const wasFull = s.full; sl.chests = 0; if (wasFull) { sl.prog = 0; sl.at = now(); }
@@ -229,27 +230,27 @@ const Game = (() => {
       for (let i = 0; i < take; i++) { const d = Math.max(1, Math.round(base * lerp(RULES.CHEST_ROLL, Math.random()))); rows.push({ rarity: r, staub: d }); staub += d; }
       S.bag[c] -= take;
     }
-    if (!rows.length) return fail('Keine Truhe da');
+    if (!rows.length) return fail('No chests to open');
     S.bag.staub += staub; S.stats.opened += rows.length; S.stats.dust += staub;
-    log(rows.length + (rows.length > 1 ? ' Truhen' : ' Truhe') + ' geöffnet: +' + staub.toLocaleString('de-DE') + ' Staub', 'chest');
+    log(rows.length + (rows.length > 1 ? ' chests' : ' chest') + ' opened: +' + staub.toLocaleString('en-US') + ' Dust', 'chest');
     save(true); emit({ t: 'bag' }); return { ok: true, rows, staub, n: rows.length };
   }
   const chestCount = () => CHESTS.reduce((a, c) => a + (S.bag[c] || 0), 0);
   function unlockSlot() {
-    const n = nextSlotN(); if (n > RULES.SLOT_CAP) return fail('Höchstens ' + RULES.SLOT_CAP + ' Plätze');
-    const c = slotCost(n); if (!pay(c)) return fail('Dir fehlt ' + missing(c));
+    const n = nextSlotN(); if (n > RULES.SLOT_CAP) return fail('Maximum of ' + RULES.SLOT_CAP + ' slots');
+    const c = slotCost(n); if (!pay(c)) return fail('You need ' + missing(c));
     if (S.keyB > 0) S.keyB--; else usedKey(c.key); // gebundener Schlüssel zuerst, zählt nicht im Topf
-    S.slots.push(newSlot(S, now())); log('Platz ' + n + ' freigeschaltet (−1 Schlüssel)', 'key');
+    S.slots.push(newSlot(S, now())); log('Slot ' + n + ' unlocked (−1 Key)', 'key');
     if (S.tut && S.tut.step === 4) tut(4); else tut(2);
     save(true); emit({ t: 'slots' }); emit({ t: 'bag' }); return { ok: true, n };
   }
   const lvlCost = (sl) => sl.lvl >= RULES.SLOT_LVL_MAX ? null : RULES.SLOT_LVL_COST[sl.lvl - 1];
   function slotUp(slotId) {
-    const sl = slotById(slotId); if (!sl) return fail('Platz fehlt');
-    const c = lvlCost(sl); if (c == null) return fail('Platz ist schon auf Level ' + RULES.SLOT_LVL_MAX);
+    const sl = slotById(slotId); if (!sl) return fail('Slot not found');
+    const c = lvlCost(sl); if (c == null) return fail('Slot is already at level ' + RULES.SLOT_LVL_MAX);
     advance(sl);
-    if (!pay({ staub: c })) return fail('Dir fehlen ' + missing({ staub: c }));
-    sl.lvl++; log('Platz ' + (S.slots.indexOf(sl) + 1) + ' auf Level ' + sl.lvl + ' (−' + c + ' Staub)', 'key');
+    if (!pay({ staub: c })) return fail('You need ' + missing({ staub: c }));
+    sl.lvl++; log('Slot ' + (S.slots.indexOf(sl) + 1) + ' upgraded to level ' + sl.lvl + ' (−' + c + ' Dust)', 'key');
     tut(5);
     save(true); emit({ t: 'slots' }); emit({ t: 'bag' }); return { ok: true, lvl: sl.lvl };
   }
@@ -257,19 +258,19 @@ const Game = (() => {
   // ---------- Saugstrahl: fremden Planeten in der Galaxie einmal plündern (Loot = Platzhalter) ----------
   function looted(gi) { return !!(S.looted && S.looted[gi]); }
   function suck(gi, rarity) {
-    if (!RAR.includes(rarity)) return fail('Sonnen und Schwarze Löcher lassen sich nicht aussaugen');
-    S.looted = S.looted || {}; if (S.looted[gi]) return fail('Diesen Planeten hast du schon ausgesaugt');
+    if (!RAR.includes(rarity)) return fail('Suns and Black Holes cannot be drained');
+    S.looted = S.looted || {}; if (S.looted[gi]) return fail('You have already drained this planet');
     const g = { staub: Math.max(1, Math.round(RULES.SUCK.staub[rarity] * (0.7 + Math.random() * 0.6))) };
     S.bag.staub += g.staub; S.looted[gi] = now(); S.stats.sucked = (S.stats.sucked || 0) + 1;
-    log('Saugstrahl: ' + RAR_LABEL[rarity] + '-Planet ausgesaugt (+' + g.staub + ' Staub)', 'info');
+    log('Tractor beam: drained a ' + RAR_LABEL[rarity] + ' planet (+' + g.staub + ' Dust)', 'info');
     save(true); emit({ t: 'bag' }); return { ok: true, gain: g };
   }
 
   // ---------- Verbrennen ----------
   function canBurn(it) {
-    if (!it || it.t !== 'planet') return 'Kein Planet';
-    if (!RAR.includes(it.rarity)) return 'Sonnen und Schwarze Löcher können nicht verbrannt werden';
-    if (slotOf(it.id)) return 'Erst vom Platz nehmen';
+    if (!it || it.t !== 'planet') return 'Not a planet';
+    if (!RAR.includes(it.rarity)) return 'Suns and Black Holes cannot be burned';
+    if (slotOf(it.id)) return 'Remove it from its slot first';
     return '';
   }
   const burnGain = (r, it) => ({ staub: it && it.lock === 'burn' ? RULES.TUT_BURN_STAUB : it && it.lock === 'start' ? RULES.START_BURN_STAUB : RULES.BURN_STAUB[r], keyP: it && it.lock ? 0 : keyChance(RULES.KEY_BURN[r]) });
@@ -284,7 +285,7 @@ const Game = (() => {
     const sp = supply(it.rarity);
     const g = { id: it.id, gi: it.gi, seed: it.seed, rarity: it.rarity, serial: it.serial, kv: it.kv, style, at: now(), staub: res.staub, key: res.key, keyB: res.keyB || 0, aliveAfter: sp.alive, lock: it.lock };
     S.graves.unshift(g); if (S.graves.length > 300) S.graves.length = 300;
-    log(RAR_LABEL[it.rarity] + ' #' + it.serial + ' verbrannt: +' + res.staub + ' Staub' + (res.key ? ', +1 Schlüssel' + (res.keyB ? ' (gebunden)' : '!') : ''), 'burn');
+    log(RAR_LABEL[it.rarity] + ' #' + it.serial + ' burned: +' + res.staub + ' Dust' + (res.key ? ', +1 Key' + (res.keyB ? ' (account-bound)' : '!') : ''), 'burn');
     if (it.lock === 'burn') tut(3); if (it.lock === 'start') tut(1);
     save(true); emit({ t: 'inv' }); emit({ t: 'bag' });
     return { ok: true, res, grave: g };
@@ -316,29 +317,29 @@ const Game = (() => {
     save(); emit({ t: 'mkt', add, gone });
   }
   function steamBuy(listId) {
-    const L = S.steam.list.find((x) => x.id === listId); if (!L) return fail('Angebot weg');
-    if (S.wallet + 1e-9 < L.price) return fail('Steam-Guthaben reicht nicht');
+    const L = S.steam.list.find((x) => x.id === listId); if (!L) return fail('This listing is gone');
+    if (S.wallet + 1e-9 < L.price) return fail('Not enough Steam Wallet funds');
     S.wallet = Math.round((S.wallet - L.price) * 100) / 100;
     let got = null;
     if (L.kind === 'planet') { got = { id: 'p' + (S.nextId++), t: 'planet', rarity: L.rarity, seed: L.seed, serial: L.serial, kv: 'B2', got: now(), bought: true, gi: nextGi(S) }; S.items.push(got); }
     else S.bag[L.kind]++;
     if (L.stock) { L.stock--; if (!L.stock) S.steam.list = S.steam.list.filter((x) => x !== L); }
     else S.steam.list = S.steam.list.filter((x) => x !== L);
-    log('Steam-Markt: ' + (got ? RAR_LABEL[got.rarity] + ' #' + got.serial : '1 Schlüssel') + ' gekauft für ' + euro(L.price), 'steam'); save(true); emit({ t: 'inv' }); emit({ t: 'bag' });
+    log('Steam Market: bought ' + (got ? RAR_LABEL[got.rarity] + ' #' + got.serial : '1 Key') + ' for ' + euro(L.price), 'steam'); save(true); emit({ t: 'inv' }); emit({ t: 'bag' });
     return { ok: true, item: got };
   }
   function steamSell(itemId) {
-    const it = byId(itemId); if (!it || it.t !== 'planet') return fail('Kein Planet');
-    if (it.lock) return fail('Dieser Planet ist an dein Konto gebunden und nicht handelbar');
-    if (slotOf(itemId)) return fail('Erst vom Platz nehmen');
+    const it = byId(itemId); if (!it || it.t !== 'planet') return fail('Not a planet');
+    if (it.lock) return fail('This planet is bound to your account and cannot be traded');
+    if (slotOf(itemId)) return fail('Remove it from its slot first');
     const v = Math.round(steamValue(it) * (1 - RULES.STEAM_FEE) * 100) / 100;
     S.items = S.items.filter((x) => x !== it); S.wallet = Math.round((S.wallet + v) * 100) / 100;
-    log('Steam-Markt: ' + RAR_LABEL[it.rarity] + ' #' + it.serial + ' verkauft für ' + euro(v), 'steam'); save(true); emit({ t: 'inv' }); emit({ t: 'bag' }); return { ok: true, v };
+    log('Steam Market: sold ' + RAR_LABEL[it.rarity] + ' #' + it.serial + ' for ' + euro(v), 'steam'); save(true); emit({ t: 'inv' }); emit({ t: 'bag' }); return { ok: true, v };
   }
   function steamSellKey() {
-    if ((S.bag.key || 0) - (S.keyB || 0) < 1) return fail(S.keyB ? 'Dein Schlüssel ist gebunden (nicht handelbar)' : 'Du hast keinen Schlüssel');
+    if ((S.bag.key || 0) - (S.keyB || 0) < 1) return fail(S.keyB ? 'Your Key is account-bound (not tradable)' : 'You have no Key');
     const v = Math.round(RULES.STEAM_PRICE.key * (1 - RULES.STEAM_FEE) * 100) / 100;
-    S.bag.key--; S.wallet = Math.round((S.wallet + v) * 100) / 100; log('Steam-Markt: 1 Schlüssel verkauft für ' + euro(v), 'steam'); save(true); emit({ t: 'bag' }); return { ok: true, v };
+    S.bag.key--; S.wallet = Math.round((S.wallet + v) * 100) / 100; log('Steam Market: sold 1 Key for ' + euro(v), 'steam'); save(true); emit({ t: 'bag' }); return { ok: true, v };
   }
 
   // ---------- Test ----------
@@ -355,7 +356,7 @@ const Game = (() => {
     save(true); emit({ t: 'bag' }); emit({ t: 'slots' });
   }
 
-  const euro = (v) => v.toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
+  const euro = (v) => v.toLocaleString('en-US', { style: 'currency', currency: 'EUR' });
 
   return {
     get S() { return S; }, load, save, reset, now, on: (f) => listeners.add(f), emit, byId, log, interval, tick, skip, setSpeed, setOnline,

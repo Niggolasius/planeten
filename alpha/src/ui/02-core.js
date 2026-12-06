@@ -19,7 +19,7 @@
     t.innerHTML = (icon || (kind === 'err' ? IC.warn : kind === 'ok' ? IC.check : '')) + '<span>' + esc(msg) + '</span>';
     if (kind === 'err') { Sfx.error(); lastErr++; }
     if (undo) {
-      const u = document.createElement('button'); u.className = 'undo'; u.innerHTML = 'Rückgängig<kbd>Strg Z</kbd>';
+      const u = document.createElement('button'); u.className = 'undo'; u.innerHTML = 'Undo<kbd>Ctrl Z</kbd>';
       const run = () => { if (t._done) return; t._done = true; lastUndo = null; u.disabled = true; Sfx.close(); undo(); kill(); };
       u.onclick = run; t.append(u); lastUndo = run;
     }
@@ -50,14 +50,14 @@
   function modal(title, body, foot, opts) {
     closeModal(true); opts = opts || {};
     const bg = document.createElement('div'); bg.className = 'modal-bg'; bg.id = 'modal';
-    bg.innerHTML = `<div class="modal ${opts.wide ? 'wide' : ''} ${opts.cls || ''}" role="dialog" aria-modal="true">${title !== null ? `<div class="mh"><h3>${title}</h3><span class="sp"></span><button class="btn ghost icon sm" data-act="closeModal" aria-label="Schließen">${IC.x}</button></div>` : ''}<div class="mb ${opts.flush ? 'flush' : ''}">${body}</div>${foot ? `<div class="mf">${foot}</div>` : ''}</div>`;
+    bg.innerHTML = `<div class="modal ${opts.wide ? 'wide' : ''} ${opts.cls || ''}" role="dialog" aria-modal="true">${title !== null ? `<div class="mh"><h3>${title}</h3><span class="sp"></span><button class="btn ghost icon sm" data-act="closeModal" aria-label="Close">${IC.x}</button></div>` : ''}<div class="mb ${opts.flush ? 'flush' : ''}">${body}</div>${foot ? `<div class="mf">${foot}</div>` : ''}</div>`;
     bg.addEventListener('pointerdown', (e) => { if (e.target === bg) closeModal(); });
     document.body.append(bg); if (!opts.silent) Sfx.open(); bind(bg); return bg;
   }
   function closeModal(quiet) { const m = $('#modal'); if (m) { m.remove(); if (quiet !== true) Sfx.close(); } }
   // Ja/Nein-Abfrage. Enter = Ja, Esc = Nein. Ja zeigt kurz "lädt".
   function confirmBox(title, text, okLabel, kind, onOk) {
-    const m = modal(title, `<p style="margin:0">${text}</p>`, `<span class="hint">Enter = ${okLabel} · Esc = Abbrechen</span><button class="btn" data-act="closeModal">Nein</button><button class="btn ${kind || 'primary'}" id="cOk">${okLabel}</button>`);
+    const m = modal(title, `<p style="margin:0">${text}</p>`, `<span class="hint">Enter = ${okLabel} · Esc = Cancel</span><button class="btn" data-act="closeModal">No</button><button class="btn ${kind || 'primary'}" id="cOk">${okLabel}</button>`);
     const ok = $('#cOk', m);
     let done = false; ok.onclick = () => { if (done) return; done = true; closeModal(true); onOk(); }; // sofort, kein Lade-Kreis (Nicolas 06.12.)
     m._enter = () => ok.click(); setTimeout(() => ok.focus(), 30);
@@ -68,7 +68,7 @@
   // ======================================================================
   const slot = (id) => Game.slotById(id) || {};
   let serverMs = 38;
-  const hm = (h) => { h = Math.max(0, h); const d = Math.floor(h / 24); return d >= 2 ? d + ' T ' + Math.floor(h % 24) + ' h' : dur(h * 3600e3, true); };
+  const hm = (h) => { h = Math.max(0, h); const d = Math.floor(h / 24); return d >= 2 ? d + ' d ' + Math.floor(h % 24) + ' h' : dur(h * 3600e3, true); };
   const pct = (v) => de(v, v < 1 ? 3 : 2) + ' %';
   const B = {
     bag: (k) => de(k === 'chests' ? Game.chestCount() : S().bag[k] || 0),
@@ -77,12 +77,12 @@
     post: () => S().post,
     hasPost: () => S().post > 0,
     noPost: () => S().post <= 0,
-    dropLeft: () => S().online ? dur(Game.interval() - S().dropMs) : 'pausiert',
+    dropLeft: () => S().online ? dur(Game.interval() - S().dropMs) : 'paused',
     dropP: () => S().dropMs / Game.interval(),
     online: () => S().online,
     offline: () => !S().online,
     interval: () => dur(Game.interval(), true),
-    clock: () => { const d = new Date(Game.now()); return d.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); },
+    clock: () => { const d = new Date(Game.now()); return d.toLocaleDateString('en-US', { weekday: 'short', day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }); },
     skipped: () => S().skip > 1000 ? '+' + hm(S().skip / 3600e3) : '–',
     isSkipped: () => S().skip > 1000,
     canKey: () => false,
@@ -90,54 +90,54 @@
     hasChest: () => Game.chestCount() > 0,
     chestN: () => de(Game.chestCount()),
     keyChance: () => de(Game.pot().sig, 1) + ' %',
-    potTxt: () => { const p = Game.pot(); return de(p.circ) + ' im Umlauf · Ziel ' + de(p.target); },
+    potTxt: () => { const p = Game.pot(); return de(p.circ) + ' in circulation · target ' + de(p.target); },
     potF: () => '×' + de(Game.pot().f, 2),
     hasSig: () => S().bag.sig > 0,
-    invBadge: () => S().bag.sig > 0 ? S().bag.sig + ' Signal' + (S().bag.sig > 1 ? 'e' : '') : Game.chestCount() ? Game.chestCount() + ' Truhen' : S().items.filter((x) => x.t === 'planet').length,
-    claimTxt: () => S().post ? 'Karte abholen' + (S().post > 1 ? ' ×' + S().post : '') : S().online ? 'Signal in ' + dur(Game.interval() - S().dropMs) : 'Signal pausiert',
+    invBadge: () => S().bag.sig > 0 ? S().bag.sig + ' Signal' + (S().bag.sig > 1 ? 's' : '') : Game.chestCount() ? Game.chestCount() + (Game.chestCount() > 1 ? ' Chests' : ' Chest') : S().items.filter((x) => x.t === 'planet').length,
+    claimTxt: () => S().post ? 'Collect card' + (S().post > 1 ? ' ×' + S().post : '') : S().online ? 'Signal in ' + dur(Game.interval() - S().dropMs) : 'Signal paused',
     heroCan: () => S().post > 0 || S().bag.sig > 0,
-    heroTxt: () => S().post > 0 ? 'Abholen' : S().bag.sig > 0 ? 'Karte öffnen' : 'Kommt noch',
-    claimTxtP: () => 'Karte abholen' + (S().post > 1 ? ' ×' + S().post : ''),
-    sigWord: () => S().bag.sig === 1 ? 'Signal-Karte im Inventar' : 'Signal-Karten im Inventar',
+    heroTxt: () => S().post > 0 ? 'Collect' : S().bag.sig > 0 ? 'Open card' : 'On its way',
+    claimTxtP: () => 'Collect card' + (S().post > 1 ? ' ×' + S().post : ''),
+    sigWord: () => S().bag.sig === 1 ? 'Signal Card in inventory' : 'Signal Cards in inventory',
     maxKeys: () => '0',
     keysTxt: () => '',
-    postWord: () => S().post === 1 ? 'neue Signal-Karte' : 'neue Signal-Karten',
+    postWord: () => S().post === 1 ? 'new Signal Card' : 'new Signal Cards',
     mineDustS: (id) => { const st = Game.store(slot(id)); return st.n ? '+' + st.n : ''; },
     // Platz
-    mineAmt: (id) => { const st = Game.store(slot(id)); return st.it ? st.chests + ' / ' + st.cap + ' Truhen' : ''; },
-    mineDust: (id) => { const st = Game.store(slot(id)); if (!st.it) return ''; return st.n ? st.n + (st.n > 1 ? ' Truhen' : ' Truhe') + ' abholbar' : 'nächste in ' + Math.ceil(st.toNextMin) + ' min'; },
+    mineAmt: (id) => { const st = Game.store(slot(id)); return st.it ? st.chests + ' / ' + st.cap + ' chests' : ''; },
+    mineDust: (id) => { const st = Game.store(slot(id)); if (!st.it) return ''; return st.n ? st.n + (st.n > 1 ? ' chests' : ' chest') + ' ready' : 'next in ' + Math.ceil(st.toNextMin) + ' min'; },
     mineP: (id) => { const st = Game.store(slot(id)); return st.it ? (st.chests + (st.full ? 0 : st.prog)) / st.cap : 0; },
     mineFull: (id) => Game.store(slot(id)).full,
-    mineLeft: (id) => { const st = Game.store(slot(id)); if (!st.it) return ''; return st.full ? 'Voll · Pause bis Abholen' : 'voll in ' + hm(st.toFullMin / 60); },
+    mineLeft: (id) => { const st = Game.store(slot(id)); if (!st.it) return ''; return st.full ? 'Full · paused until collected' : 'full in ' + hm(st.toFullMin / 60); },
     nextP: (id) => { const st = Game.store(slot(id)); return st.it ? st.prog : 0; },
     slotLvl: (id) => 'Lvl ' + slot(id).lvl,
     canCollect: (id) => Game.store(slot(id)).n >= 1,
     canTempo: (id) => { const c = Game.lvlCost(slot(id)); return c != null && S().bag.staub >= c; },
     tempoCost: (id) => { const c = Game.lvlCost(slot(id)); return c == null ? 'max' : de(c); },
-    mineTotal: () => { let n = 0; for (const s of S().slots) n += Game.store(s).n; return n ? n + (n > 1 ? ' Truhen' : ' Truhe') + ' abholbar' : 'noch keine Truhe'; },
+    mineTotal: () => { let n = 0; for (const s of S().slots) n += Game.store(s).n; return n ? n + (n > 1 ? ' chests' : ' chest') + ' ready' : 'no chests yet'; },
     anyCollect: () => S().slots.some((s) => Game.store(s).n >= 1),
-    mineRate: () => { let d = 0, n = 0; for (const s of S().slots) { const it = s.pid && Game.byId(s.pid); const st = it && pstats(it, s.lvl); if (st) { d += st.dustH; n++; } } return n ? 'Mining ≈ ' + de(d, 1) + ' Staub/h' : 'Mining aus'; },
+    mineRate: () => { let d = 0, n = 0; for (const s of S().slots) { const it = s.pid && Game.byId(s.pid); const st = it && pstats(it, s.lvl); if (st) { d += st.dustH; n++; } } return n ? 'Mining ≈ ' + de(d, 1) + ' Dust/h' : 'Mining off'; },
     readyN: () => S().slots.filter((x) => Game.store(x).full).length,
     hasReady: () => B.readyN() > 0,
     canUnlock: () => Game.nextSlotN() <= RULES.SLOT_CAP && Game.canPay(Game.slotCost(Game.nextSlotN())),
-    unlockTxt: () => { const n = Game.nextSlotN(); if (n > RULES.SLOT_CAP) return 'Maximum'; return '1 Schlüssel'; },
-    supplyA: (id) => { const it = Game.byId(id); if (!it) return ''; const s = Game.supply(it.rarity); return de(s.alive) + ' <span class="muted">von ' + de(s.dropped) + '</span>'; },
+    unlockTxt: () => { const n = Game.nextSlotN(); if (n > RULES.SLOT_CAP) return 'Maximum'; return '1 Key'; },
+    supplyA: (id) => { const it = Game.byId(id); if (!it) return ''; const s = Game.supply(it.rarity); return de(s.alive) + ' <span class="muted">of ' + de(s.dropped) + '</span>'; },
     supplyB: (id) => { const it = Game.byId(id); if (!it) return ''; return de(Game.supply(it.rarity).burned); },
     supply: (id) => { const it = Game.byId(id); if (!it) return ''; const s = Game.supply(it.rarity); return de(s.dropped) + ' / ' + de(s.alive) + ' / ' + de(s.burned); },
     canSteam: (id) => { const L = S().steam && S().steam.list.find((x) => x.id === id); return !!L && S().wallet + 1e-9 >= L.price; },
     has: (k) => (S().bag[k] || 0) > 0,
     keyFree: () => (S().bag.key || 0) - (S().keyB || 0) > 0,
-    keyBTxt: () => S().keyB ? S().keyB + ' gebunden (nicht handelbar, wird zuerst benutzt)' : 'keiner',
+    keyBTxt: () => S().keyB ? S().keyB + ' account-bound (not tradable, used first)' : 'none',
     hasN: (k) => de(S().bag[k] || 0),
-    srv: () => S().online ? 'Online · Server ' + serverMs + ' ms' : 'Offline · Drop-Timer steht',
-    postTxt: () => S().post ? '✦ ' + B.claimTxtP() : S().bag.sig ? S().bag.sig + ' Signal-Karte' + (S().bag.sig > 1 ? 'n' : '') + ' im Inventar' : 'keine Signal-Karten',
+    srv: () => S().online ? 'Online · Server ' + serverMs + ' ms' : 'Offline · drop timer paused',
+    postTxt: () => S().post ? '✦ ' + B.claimTxtP() : S().bag.sig ? S().bag.sig + ' Signal Card' + (S().bag.sig > 1 ? 's' : '') + ' in inventory' : 'no Signal Cards',
     slotsUsed: () => S().slots.filter((x) => x.pid).length + ' / ' + S().slots.length,
     nPlanets: () => S().items.filter((x) => x.t === 'planet').length,
     nGraves: () => S().graves.length,
     nSteam: () => (S().steam ? S().steam.list.length : 0)
   };
   const rankBadge = () => '';
-  function lifeBar(it) { const st = pstats(it); return st ? `<small>${de(st.dust)} Staub/h</small>` : '<span class="muted">Sammlerstück</span>'; }
+  function lifeBar(it) { const st = pstats(it); return st ? `<small>${de(st.dust)} Dust/h</small>` : '<span class="muted">Collectible</span>'; }
   function callB(spec) { const i = spec.indexOf(':'), k = i < 0 ? spec : spec.slice(0, i), a = i < 0 ? undefined : spec.slice(i + 1); const f = B[k]; if (!f) return undefined; try { return f(a); } catch (e) { return undefined; } }
   function bind(root) {
     root = root || document;
@@ -162,19 +162,19 @@
   }, { passive: true });
   const rr = (r) => `<span class="rr"><i style="background:${RAR_COLOR[r]}"></i>${RAR_LABEL[r]}</span>`;
   const thumb = (it) => Gfx.thumbImg(it);
-  const plCell = (it, sub) => `<div class="pl"><span class="pic">${thumb(it)}</span><span class="nm">${rnameH(it)}${isNew(it) ? ' <span class="job new">NEU</span>' : ''}${sub ? `<span class="sub">${sub}</span>` : ''}</span></div>`;
-  const cbx = (id, on) => `<td class="cbx"><button class="cb ${on ? 'on' : ''}" data-mark="${id}" aria-label="markieren"></button></td>`;
+  const plCell = (it, sub) => `<div class="pl"><span class="pic">${thumb(it)}</span><span class="nm">${rnameH(it)}${isNew(it) ? ' <span class="job new">NEW</span>' : ''}${sub ? `<span class="sub">${sub}</span>` : ''}</span></div>`;
+  const cbx = (id, on) => `<td class="cbx"><button class="cb ${on ? 'on' : ''}" data-mark="${id}" aria-label="select"></button></td>`;
   const kb = (k) => `<kbd>${k}</kbd>`;
   const euroNet = (v) => Game.euro(v * (1 - RULES.STEAM_FEE));
   function jobTag(it) {
     const so = Game.slotOf(it.id);
-    if (so) { const st = Game.store(so.slot); return st.full ? '<span class="job ok">10 Truhen · voll</span>' : `<span class="job m">${IC.pick.replace('<svg', '<svg style="width:12px;height:12px"')}fördert · Platz ${S().slots.indexOf(so.slot) + 1}</span>`; }
-    if (it.t === 'ufo') return S().ship === it.id ? '<span class="job ok">aktives Schiff</span>' : '<span class="job">im Hangar</span>';
-    if (it.lock === 'burn') return '<span class="job h">Übung · verbrennen</span>';
-    if (!RAR.includes(it.rarity)) return '<span class="job">Sammlerstück</span>';
-    return '<span class="job">frei</span>';
+    if (so) { const st = Game.store(so.slot); return st.full ? '<span class="job ok">10 chests · full</span>' : `<span class="job m">${IC.pick.replace('<svg', '<svg style="width:12px;height:12px"')}mining · Slot ${S().slots.indexOf(so.slot) + 1}</span>`; }
+    if (it.t === 'ufo') return S().ship === it.id ? '<span class="job ok">active ship</span>' : '<span class="job">in hangar</span>';
+    if (it.lock === 'burn') return '<span class="job h">Practice · burn</span>';
+    if (!RAR.includes(it.rarity)) return '<span class="job">Collectible</span>';
+    return '<span class="job">idle</span>';
   }
-  const lockTag = (it) => it.lock === 'start' ? '<span class="job">Erster Planet · gebunden</span>' : it.lock === 'burn' ? '<span class="job h">Übungs-Planet</span>' : '';
+  const lockTag = (it) => it.lock === 'start' ? '<span class="job">First Planet · bound</span>' : it.lock === 'burn' ? '<span class="job h">Practice Planet</span>' : '';
   const ORD = ['common', 'rare', 'epic', 'legendary', 'mythic', 'sun', 'blackhole'];
 
   // Auswahl pro Bildschirm: Cursor (eine Zeile, zeigt Details) und Markierungen (Mehrfachauswahl)
@@ -207,7 +207,7 @@
     if (!ids.length || !sc.bulk) { host.hidden = true; host.innerHTML = ''; return; }
     const acts = sc.bulk(ids);
     host.hidden = false;
-    host.innerHTML = `<b>${ids.length} markiert</b>${acts.map((a) => `<button class="ba ${a.d ? 'd' : ''}" data-bulk="${a.k}" ${a.off ? 'disabled title="' + esc(a.off) + '"' : ''}>${kb(a.k)}${a.label}</button>`).join('')}<span class="sp"></span><button class="ba" data-bulk="Esc">${kb('Esc')}aufheben</button>`;
+    host.innerHTML = `<b>${ids.length} selected</b>${acts.map((a) => `<button class="ba ${a.d ? 'd' : ''}" data-bulk="${a.k}" ${a.off ? 'disabled title="' + esc(a.off) + '"' : ''}>${kb(a.k)}${a.label}</button>`).join('')}<span class="sp"></span><button class="ba" data-bulk="Esc">${kb('Esc')}clear</button>`;
   }
   function runBulk(k) {
     const sc = SCREENS[cur], ids = [...sel().marks]; if (k === 'Esc') { markAll(false); Sfx.close(); return; }
@@ -253,7 +253,7 @@
     const sc = SCREENS[cur], host = $('#insp'); if (!sc.insp) { if (dViewer) dViewer.clear(); host.innerHTML = ''; inspKey = ''; return; }
     const id = sel().cur; const key = cur + ':' + id;
     const html = sc.insp(id);
-    host.innerHTML = `<button class="btn ghost icon sm inspx" data-act="inspClose" aria-label="Details schließen">${IC.x}</button><div class="in" ${key === inspKey && !force ? 'style="animation:none"' : ''}>${html}</div>`; inspKey = key;
+    host.innerHTML = `<button class="btn ghost icon sm inspx" data-act="inspClose" aria-label="Close details">${IC.x}</button><div class="in" ${key === inspKey && !force ? 'style="animation:none"' : ''}>${html}</div>`; inspKey = key;
     const slotEl = $('#dvslot', host);
     if (slotEl) { const it = Game.byId(id) || (sc.viewItem && sc.viewItem(id)); if (it) { slotEl.replaceWith(ensureViewer()); if (!dViewer.item || dViewer.item.id !== it.id || dViewer.item.seed !== it.seed || !dViewer.g) dViewer.set(it); } }
     else if (dViewer) dViewer.clear();
@@ -265,38 +265,38 @@
   }
   let dViewer = null, dHost = null;
   function ensureViewer() {
-    if (!dHost) { dHost = document.createElement('div'); dHost.className = 'dview'; dHost.innerHTML = `<div class="hint">Ziehen zum Drehen</div><button class="btn sm dvbig" data-act="viewBig" data-key="e" title="Groß ansehen (E)">${kb('E')}${IC.expand || ''}Ansehen</button>`; dViewer = new Gfx.Viewer(dHost); }
+    if (!dHost) { dHost = document.createElement('div'); dHost.className = 'dview'; dHost.innerHTML = `<div class="hint">Drag to rotate</div><button class="btn sm dvbig" data-act="viewBig" data-key="e" title="View large (E)">${kb('E')}${IC.expand || ''}View</button>`; dViewer = new Gfx.Viewer(dHost); }
     return dHost;
   }
   const NAV = [
-    ['Station', [['home', 'Übersicht', IC.home, ''], ['slots', 'Plätze', IC.slots, '<span class="c" data-cls="y|hasReady" data-b="slotsUsed"></span>'], ['galaxy', 'Galaxie', IC.galaxy, '']]],
-    ['Inventar', [['planets', 'Inventar', IC.planet, '<span class="c" data-cls="y|hasSig" data-b="invBadge"></span>'], ['history', 'Verlauf', IC.history, '']]],
-    ['Handel', [['smarket', 'Steam-Markt', IC.steam, '<span class="c" data-b="nSteam"></span>']]],
-    ['Archiv', [['graves', 'Friedhof', IC.grave, '<span class="c" data-b="nGraves"></span>'], ['log', 'Logbuch', IC.log, '']]],
-    ['Einstellungen', [['fonts', 'Schriften', IC.font, '<span class="c" data-b="nFonts"></span>']]]
+    ['Station', [['home', 'Overview', IC.home, ''], ['slots', 'Slots', IC.slots, '<span class="c" data-cls="y|hasReady" data-b="slotsUsed"></span>'], ['galaxy', 'Galaxy', IC.galaxy, '']]],
+    ['Inventory', [['planets', 'Inventory', IC.planet, '<span class="c" data-cls="y|hasSig" data-b="invBadge"></span>'], ['history', 'History', IC.history, '']]],
+    ['Trade', [['smarket', 'Steam Market', IC.steam, '<span class="c" data-b="nSteam"></span>']]],
+    ['Archive', [['graves', 'Graveyard', IC.grave, '<span class="c" data-b="nGraves"></span>'], ['log', 'Log', IC.log, '']]],
+    ['Settings', [['fonts', 'Fonts', IC.font, '<span class="c" data-b="nFonts"></span>']]]
   ];
   const NAVKEYS = ['home', 'slots', 'planets', 'history', 'smarket', 'galaxy', 'graves', 'log'];
   function renderSide() {
-    $('#side').innerHTML = NAV.map(([g, L]) => `<div class="grp">${g}</div>` + L.map(([k, l, i, c]) => `<button class="nav" data-go="${k}" title="${l}${NAVKEYS.indexOf(k) >= 0 ? ' (Taste ' + ((NAVKEYS.indexOf(k) + 1) % 10) + ')' : ''}">${i}<span>${l}</span>${c}</button>`).join('')).join('') +
-      `<div class="foot">Strg+K für alles · ? Tastenkürzel</div>`;
+    $('#side').innerHTML = NAV.map(([g, L]) => `<div class="grp">${g}</div>` + L.map(([k, l, i, c]) => `<button class="nav" data-go="${k}" title="${l}${NAVKEYS.indexOf(k) >= 0 ? ' (key ' + ((NAVKEYS.indexOf(k) + 1) % 10) + ')' : ''}">${i}<span>${l}</span>${c}</button>`).join('')).join('') +
+      `<div class="foot">Ctrl+K for everything · ? shortcuts</div>`;
   }
-  const PILLS = [['staub', 'Staub'], ['key', 'Schlüssel'], ['am', 'Antimatter'], ['chests', 'Truhen']];
+  const PILLS = [['staub', 'Dust'], ['key', 'Keys'], ['am', 'Antimatter'], ['chests', 'Chests']];
   function renderTop() {
-    $('#wallet').innerHTML = `<button class="claim" data-act="claim" data-cls="ready|hasPost" title="Signal-Karten abholen">${IC.sigcard}<span data-b="claimTxt"></span></button>` + PILLS.map(([k, l], i) => `<span class="pill" data-g="${k}" ${k === 'staub' ? '' : k === 'chests' ? 'data-go="planets"' : `data-act="openItem" data-id="i:${k}"`} title="${k === 'chests' ? 'Truhen im Inventar' : GOODS[k].long || GOODS[k].label}">${l} <b data-b="bag:${k}">0</b></span>`).join('') +
-      `<span class="pill" data-g="wallet" title="Steam-Guthaben (simuliert)">Steam <b data-b="wallet">0</b></span>`;
-    $('.cmd').innerHTML = `${IC.cmd}<span>Befehl oder Seriennummer …</span><kbd>Strg</kbd><kbd>K</kbd>`;
+    $('#wallet').innerHTML = `<button class="claim" data-act="claim" data-cls="ready|hasPost" title="Collect Signal Cards">${IC.sigcard}<span data-b="claimTxt"></span></button>` + PILLS.map(([k, l], i) => `<span class="pill" data-g="${k}" ${k === 'staub' ? '' : k === 'chests' ? 'data-go="planets"' : `data-act="openItem" data-id="i:${k}"`} title="${k === 'chests' ? 'Chests in inventory' : GOODS[k].long || GOODS[k].label}">${l} <b data-b="bag:${k}">0</b></span>`).join('') +
+      `<span class="pill" data-g="wallet" title="Steam Wallet (simulated)">Steam <b data-b="wallet">0</b></span>`;
+    $('.cmd').innerHTML = `${IC.cmd}<span>Command or serial number …</span><kbd>Ctrl</kbd><kbd>K</kbd>`;
     $('#testBtn').innerHTML = IC.test + '<span>Test</span>';
     renderFs();
     renderPalBtn(); renderMute();
   }
   function renderStatus() {
-    $('#status').innerHTML = `<span class="srv f1" data-cls="ok|online" data-b="srv"></span><span class="f2">Nächstes Signal <b data-b="dropLeft"></b></span><button class="f3" data-act="statusSig" data-cls="w|hasPost" data-b="postTxt"></button><span class="f4" data-b="mineRate"></span><span class="f5"><span data-show="isSkipped">Spielzeit <b data-b="clock"></b></span></span>
-      <span class="sp"></span><button data-act="palPick" id="stPal"></button><button data-act="help">? Tastenkürzel</button>`;
+    $('#status').innerHTML = `<span class="srv f1" data-cls="ok|online" data-b="srv"></span><span class="f2">Next signal <b data-b="dropLeft"></b></span><button class="f3" data-act="statusSig" data-cls="w|hasPost" data-b="postTxt"></button><span class="f4" data-b="mineRate"></span><span class="f5"><span data-show="isSkipped">Game time <b data-b="clock"></b></span></span>
+      <span class="sp"></span><button data-act="palPick" id="stPal"></button><button data-act="help">? Shortcuts</button>`;
   }
   const FS_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
   const FS_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
   const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
-  function renderFs() { const b = $('#fsBtn'); if (!b) return; const on = !!fsEl(); b.innerHTML = (on ? FS_OFF : FS_ON) + '<span>' + (on ? 'Fenster' : 'Vollbild') + '</span>'; b.classList.toggle('on', on); }
+  function renderFs() { const b = $('#fsBtn'); if (!b) return; const on = !!fsEl(); b.innerHTML = (on ? FS_OFF : FS_ON) + '<span>' + (on ? 'Window' : 'Fullscreen') + '</span>'; b.classList.toggle('on', on); }
   document.addEventListener('fullscreenchange', () => { renderFs(); Sfx.tab(); window.dispatchEvent(new Event('resize')); });
   document.addEventListener('webkitfullscreenchange', renderFs);
   function renderMute() { const b = $('#muteBtn'); if (b) b.innerHTML = Sfx.muted ? IC.mute : IC.sound; }
@@ -304,22 +304,22 @@
   // ======================================================================
   // Farbwelten und eigene Schriften
   // ======================================================================
-  const PALS = [['a', 'Abendrot', 0, ['#2a1640', '#f08a24', '#f6f3ef', '#e0452b']], ['b', 'Nordlicht', 1, ['#0b0d12', '#22c3ee', '#15171d', '#8b5cf6']], ['c', 'Kobalt', 0, ['#1530c9', '#ffe14d', '#f2f4f8', '#1530c9']], ['d', 'Mission Control', 1, ['#060c17', '#ffb000', '#0d1626', '#ffb000']],
-    ['e', 'Petrol & Koralle', 0, ['#123c46', '#ef5b45', '#fbf8f3', '#ef5b45']], ['f', 'Synthwave', 1, ['#3a1260', '#ff3d9a', '#161024', '#5ff3ff']], ['g', 'Eis', 0, ['#dbe6f5', '#5b5bf0', '#ffffff', '#7a6cff']], ['h', 'Graphit & Limette', 1, ['#0a0a0b', '#c6f432', '#16171a', '#c6f432']],
-    ['i', 'Graphit & Orange', 1, ['#0b0b0c', '#ff7a1a', '#141416', '#ffb02e']], ['j', 'Graphit & Cyan', 1, ['#0a0b0d', '#2de2e6', '#131518', '#7cf7ff']], ['k', 'Tinte & Limette', 1, ['#080d1a', '#b6f23a', '#101624', '#e4ff6b']], ['l', 'Nachtviolett & Mint', 1, ['#120c20', '#3df5b4', '#1c152b', '#5ff3ff']], ['m', 'Polarnacht', 1, ['#071318', '#5ff0d0', '#0f1d22', '#8b5cf6']], ['n', 'Sonnenuntergang', 1, ['#170d24', '#ffb84d', '#21162e', '#ff4f8b']], ['o', 'Ozon', 1, ['#081020', '#4d8bff', '#10192b', '#7cc4ff']], ['p', 'Glut', 1, ['#110c0b', '#ff5a3c', '#1b1514', '#ffa23c']], ['q', 'Graphit & Gold', 1, ['#0c0c0d', '#ffcc33', '#161516', '#ffe38a']], ['r', 'Neon auf Graphit', 1, ['#0c0b10', '#ff4fd8', '#16141b', '#8b5cf6']]];
+  const PALS = [['a', 'Afterglow', 0, ['#2a1640', '#f08a24', '#f6f3ef', '#e0452b']], ['b', 'Northern Lights', 1, ['#0b0d12', '#22c3ee', '#15171d', '#8b5cf6']], ['c', 'Cobalt', 0, ['#1530c9', '#ffe14d', '#f2f4f8', '#1530c9']], ['d', 'Mission Control', 1, ['#060c17', '#ffb000', '#0d1626', '#ffb000']],
+    ['e', 'Petrol & Coral', 0, ['#123c46', '#ef5b45', '#fbf8f3', '#ef5b45']], ['f', 'Synthwave', 1, ['#3a1260', '#ff3d9a', '#161024', '#5ff3ff']], ['g', 'Ice', 0, ['#dbe6f5', '#5b5bf0', '#ffffff', '#7a6cff']], ['h', 'Graphite & Lime', 1, ['#0a0a0b', '#c6f432', '#16171a', '#c6f432']],
+    ['i', 'Graphite & Orange', 1, ['#0b0b0c', '#ff7a1a', '#141416', '#ffb02e']], ['j', 'Graphite & Cyan', 1, ['#0a0b0d', '#2de2e6', '#131518', '#7cf7ff']], ['k', 'Ink & Lime', 1, ['#080d1a', '#b6f23a', '#101624', '#e4ff6b']], ['l', 'Night Violet & Mint', 1, ['#120c20', '#3df5b4', '#1c152b', '#5ff3ff']], ['m', 'Polar Night', 1, ['#071318', '#5ff0d0', '#0f1d22', '#8b5cf6']], ['n', 'Sunset', 1, ['#170d24', '#ffb84d', '#21162e', '#ff4f8b']], ['o', 'Ozone', 1, ['#081020', '#4d8bff', '#10192b', '#7cc4ff']], ['p', 'Ember', 1, ['#110c0b', '#ff5a3c', '#1b1514', '#ffa23c']], ['q', 'Graphite & Gold', 1, ['#0c0c0d', '#ffcc33', '#161516', '#ffe38a']], ['r', 'Neon on Graphite', 1, ['#0c0b10', '#ff4fd8', '#16141b', '#8b5cf6']]];
   const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } };
   const lsSet = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} };
   // Werkzeug-Neugestaltungen (Nicolas 05.12.): html[data-wz], 0 = bisher
-  const WZ = [['0', 'Bisher'], ['1', 'Ruhig'], ['2', 'Liste'], ['3', 'Zwei Spalten'], ['4', 'Kacheln'], ['5', 'Raster'], ['6', 'Ring'], ['7', 'Nummern'], ['8', 'Flach'], ['9', 'Leitstand'], ['10', 'Leise']];
+  const WZ = [['0', 'Original'], ['1', 'Calm'], ['2', 'List'], ['3', 'Two Columns'], ['4', 'Tiles'], ['5', 'Grid'], ['6', 'Ring'], ['7', 'Numbers'], ['8', 'Flat'], ['9', 'Control Room'], ['10', 'Quiet']];
   document.documentElement.dataset.wz = lsGet('wz-var2', '4'); document.documentElement.dataset.myth = lsGet('wz-myth', '2'); document.documentElement.dataset.cbg = lsGet('wz-cbg', '2'); document.documentElement.dataset.btn = lsGet('wz-btn', 'sanft');
-  function setWz(v, quiet) { if (!WZ.some((x) => x[0] === v)) return; document.documentElement.dataset.wz = v; lsSet('wz-var2', v); render(); if (!quiet) { Sfx.tab(); toast('Werkzeug-Variante: ' + WZ.find((x) => x[0] === v)[1], 'ok'); } }
+  function setWz(v, quiet) { if (!WZ.some((x) => x[0] === v)) return; document.documentElement.dataset.wz = v; lsSet('wz-var2', v); render(); if (!quiet) { Sfx.tab(); toast('Layout variant: ' + WZ.find((x) => x[0] === v)[1], 'ok'); } }
   const palNow = () => document.documentElement.dataset.pal || 'b';
   function setPal(k, quiet) {
     const p = PALS.find((x) => x[0] === k); if (!p) return; document.documentElement.dataset.pal = k; lsSet('planet-alpha-pal', k); lsSet(p[2] ? 'planet-alpha-pal-dark' : 'planet-alpha-pal-light', k);
-    renderPalBtn(); $$('.palbtn').forEach((b) => b.classList.toggle('on', b.dataset.pal === k)); if (!quiet) { Sfx.tab(); toast('Farbwelt: ' + p[1] + (p[2] ? ' (dunkel)' : ' (hell)'), 'ok'); }
+    renderPalBtn(); $$('.palbtn').forEach((b) => b.classList.toggle('on', b.dataset.pal === k)); if (!quiet) { Sfx.tab(); toast('Color theme: ' + p[1] + (p[2] ? ' (dark)' : ' (light)'), 'ok'); }
   }
   function toggleDark() { const p = PALS.find((x) => x[0] === palNow()); const want = p && p[2] ? lsGet('planet-alpha-pal-light', 'c') : lsGet('planet-alpha-pal-dark', 'b'); setPal(want); }
-  function renderPalBtn() { const p = PALS.find((x) => x[0] === palNow()) || PALS[1]; const b = $('#palBtn'); if (b) b.innerHTML = `<span class="sw" style="background:${p[3][2]}"><i style="background:${p[3][0]}"></i><i style="background:${p[3][1]}"></i></span><span>${p[0].toUpperCase()} · ${p[1]}</span>`; const s = $('#stPal'); if (s) s.textContent = 'Farbwelt ' + p[0].toUpperCase() + ' ' + p[1]; }
+  function renderPalBtn() { const p = PALS.find((x) => x[0] === palNow()) || PALS[1]; const b = $('#palBtn'); if (b) b.innerHTML = `<span class="sw" style="background:${p[3][2]}"><i style="background:${p[3][0]}"></i><i style="background:${p[3][1]}"></i></span><span>${p[0].toUpperCase()} · ${p[1]}</span>`; const s = $('#stPal'); if (s) s.textContent = 'Palette ' + p[0].toUpperCase() + ' ' + p[1]; }
   const GF = 'https://fonts.googleapis.com/css2?display=swap&family=';
   function link(id, href) { let l = document.getElementById(id); if (!href) { if (l) l.remove(); return; } if (!l) { l = document.createElement('link'); l.id = id; l.rel = 'stylesheet'; document.head.append(l); } if (l.href !== href) l.href = href; }
   function applyFonts() {
@@ -331,9 +331,9 @@
   }
   function palModal() {
     const cur0 = palNow();
-    const m = modal('Farbwelt und Schrift', `<div class="lab">Farbwelt · Taste D wechselt hell/dunkel</div><div class="palgrid">${PALS.map(([k, n, dk, c]) => `<button class="palbtn ${k === cur0 ? 'on' : ''}" data-pal="${k}"><span class="pv"><i style="background:${c[0]}"></i><em><i style="background:${dk ? c[0] : c[2]};opacity:.85"></i><i style="background:${c[2]};--x:${c[1]}"></i></em></span>${k.toUpperCase()} · ${esc(n)}<small>${dk ? 'dunkel' : 'hell'}</small></button>`).join('')}</div>
-      <div class="lab" style="margin-top:18px">Schrift</div><p class="note">Eigene Schriften (Datei oder ZIP hineinziehen) und Google-Fonts-Namen findest du im Tab <b>Schriften</b>.</p>`,
-      `<span class="sp"></span><button class="btn primary" data-go="fonts" data-act="closeModal">Zu den Schriften ${IC.arrowR}</button>`, { wide: true });
+    const m = modal('Color Theme and Font', `<div class="lab">Color theme · press D to switch light/dark</div><div class="palgrid">${PALS.map(([k, n, dk, c]) => `<button class="palbtn ${k === cur0 ? 'on' : ''}" data-pal="${k}"><span class="pv"><i style="background:${c[0]}"></i><em><i style="background:${dk ? c[0] : c[2]};opacity:.85"></i><i style="background:${c[2]};--x:${c[1]}"></i></em></span>${k.toUpperCase()} · ${esc(n)}<small>${dk ? 'dark' : 'light'}</small></button>`).join('')}</div>
+      <div class="lab" style="margin-top:18px">Font</div><p class="note">Custom fonts (drop a file or ZIP) and Google Fonts names are in the <b>Fonts</b> tab.</p>`,
+      `<span class="sp"></span><button class="btn primary" data-go="fonts" data-act="closeModal">Go to Fonts ${IC.arrowR}</button>`, { wide: true });
     m.addEventListener('click', (e) => { const b = e.target.closest('.palbtn'); if (b) setPal(b.dataset.pal); });
     m._enter = () => closeModal();
   }
@@ -343,37 +343,37 @@
   // ======================================================================
   function commands() {
     const L = [];
-    NAV.forEach(([g, items]) => items.forEach(([k, l, i]) => L.push({ g: 'Gehe zu', t: l, ic: i, d: g, run: () => go(k) })));
-    const A = (t, ic, d, run, en) => L.push({ g: 'Aktionen', t, ic, d, run, off: en === false });
-    A('Signal-Karte abholen', IC.sigcard, '', () => runAction('claim'), S().post > 0);
-    A('Signal-Karte öffnen', IC.sigcard, 'O', () => runAction('openSignal'), S().bag.sig > 0);
-    A('Alles abholen (Mining)', IC.pick, 'A', () => runAction('collectAll'), B.anyCollect());
-    A('Alle Truhen öffnen', IC.chest, B.chestN() + ' Truhen', () => runAction('openChests', { k: 'all' }), B.hasChest());
-    A('Platz freischalten', IC.lock, B.unlockTxt(), () => runAction('unlock'), B.canUnlock());
-    A(S().online ? 'Offline gehen' : 'Online gehen', IC.signal, '', () => runAction('online'));
-    A('Hell / Dunkel wechseln', IC.inv, 'D', toggleDark);
-    A('Farbwelt und Schrift …', IC.font, 'P', palModal);
-    A(Sfx.muted ? 'Ton an' : 'Ton aus', IC.sound, '', () => runAction('mute'));
-    A('Test-Werkzeuge', IC.test, 'T', () => runAction('testToggle'));
-    [[60, '+1 h'], [180, '+3 h'], [600, '+10 h']].forEach(([mm, l]) => A('Zeit vorspulen ' + l, IC.clock, 'Test', () => { Game.skip(mm * 60e3); toast('Zeit vorgespult: ' + l, 'ok', IC.clock); }));
-    A('Vollbild an/aus', IC.inv, 'Shift+F', () => ACT.fullscreen());
-    A('Tastenkürzel anzeigen', IC.keyb, '?', helpModal);
-    S().items.filter((it) => it.t === 'planet').forEach((it) => L.push({ g: 'Inventar', t: rname(it), ic: thumb(it), d: RAR_LABEL[it.rarity], q: String(it.serial) + ' ' + it.seed, run: () => go('planets', { cur: it.id }) }));
-    ['sig', 'key', 'am', ...CHESTS].forEach((k) => L.push({ g: 'Inventar', t: GOODS[k].label, ic: gIcon(k), d: de(S().bag[k]) + ' Stück', q: GOODS[k].short, run: () => go('planets', { cur: 'i:' + k }) }));
+    NAV.forEach(([g, items]) => items.forEach(([k, l, i]) => L.push({ g: 'Go to', t: l, ic: i, d: g, run: () => go(k) })));
+    const A = (t, ic, d, run, en) => L.push({ g: 'Actions', t, ic, d, run, off: en === false });
+    A('Collect Signal Card', IC.sigcard, '', () => runAction('claim'), S().post > 0);
+    A('Open Signal Card', IC.sigcard, 'O', () => runAction('openSignal'), S().bag.sig > 0);
+    A('Collect all (mining)', IC.pick, 'A', () => runAction('collectAll'), B.anyCollect());
+    A('Open all chests', IC.chest, B.chestN() + ' chests', () => runAction('openChests', { k: 'all' }), B.hasChest());
+    A('Unlock slot', IC.lock, B.unlockTxt(), () => runAction('unlock'), B.canUnlock());
+    A(S().online ? 'Go offline' : 'Go online', IC.signal, '', () => runAction('online'));
+    A('Toggle light / dark', IC.inv, 'D', toggleDark);
+    A('Color theme and font …', IC.font, 'P', palModal);
+    A(Sfx.muted ? 'Sound on' : 'Sound off', IC.sound, '', () => runAction('mute'));
+    A('Test tools', IC.test, 'T', () => runAction('testToggle'));
+    [[60, '+1 h'], [180, '+3 h'], [600, '+10 h']].forEach(([mm, l]) => A('Fast-forward ' + l, IC.clock, 'Test', () => { Game.skip(mm * 60e3); toast('Fast-forwarded: ' + l, 'ok', IC.clock); }));
+    A('Fullscreen on/off', IC.inv, 'Shift+F', () => ACT.fullscreen());
+    A('Show keyboard shortcuts', IC.keyb, '?', helpModal);
+    S().items.filter((it) => it.t === 'planet').forEach((it) => L.push({ g: 'Inventory', t: rname(it), ic: thumb(it), d: RAR_LABEL[it.rarity], q: String(it.serial) + ' ' + it.seed, run: () => go('planets', { cur: it.id }) }));
+    ['sig', 'key', 'am', ...CHESTS].forEach((k) => L.push({ g: 'Inventory', t: GOODS[k].label, ic: gIcon(k), d: '×' + de(S().bag[k]), q: GOODS[k].short, run: () => go('planets', { cur: 'i:' + k }) }));
     return L;
   }
   function palette() {
     if ($('#modal .pal')) return;
-    const m = modal(null, `<div class="pin">${IC.cmd}<input id="pq" placeholder="Befehl, Bereich oder Seriennummer …" autocomplete="off" spellcheck="false"><kbd>Esc</kbd></div><div class="pl-list" id="plist"></div><div class="pf"><span>${kb('↑')}${kb('↓')} wählen</span><span>${kb('Enter')} ausführen</span><span>Seriennummer tippen, z. B. 58</span></div>`, null, { cls: 'pal', flush: true });
+    const m = modal(null, `<div class="pin">${IC.cmd}<input id="pq" placeholder="Command, section or serial number …" autocomplete="off" spellcheck="false"><kbd>Esc</kbd></div><div class="pl-list" id="plist"></div><div class="pf"><span>${kb('↑')}${kb('↓')} select</span><span>${kb('Enter')} run</span><span>Type a serial number, e.g. 58</span></div>`, null, { cls: 'pal', flush: true });
     const inp = $('#pq', m), list = $('#plist', m); let items = [], idx = 0; const all = commands();
     const draw = () => {
       const q = inp.value.trim().toLowerCase().replace('#', '');
-      items = (q ? all.filter((c) => (c.t + ' ' + c.d + ' ' + (c.q || '') + ' ' + c.g).toLowerCase().includes(q)) : all.filter((c) => c.g !== 'Inventar')).slice(0, 60);
+      items = (q ? all.filter((c) => (c.t + ' ' + c.d + ' ' + (c.q || '') + ' ' + c.g).toLowerCase().includes(q)) : all.filter((c) => c.g !== 'Inventory')).slice(0, 60);
       idx = Math.min(idx, Math.max(0, items.length - 1)); let g = '';
-      list.innerHTML = items.length ? items.map((c, i) => (c.g !== g ? `<div class="pg">${(g = c.g)}</div>` : '') + `<button class="pi ${i === idx ? 'on' : ''}" data-i="${i}" ${c.off ? 'style="opacity:.45"' : ''}><span class="ic">${c.ic || ''}</span>${esc(c.t)}<span class="d">${esc(c.d || '')}</span></button>`).join('') : '<div class="empty"><b>Nichts gefunden</b>Anderes Wort oder eine Seriennummer probieren.</div>';
+      list.innerHTML = items.length ? items.map((c, i) => (c.g !== g ? `<div class="pg">${(g = c.g)}</div>` : '') + `<button class="pi ${i === idx ? 'on' : ''}" data-i="${i}" ${c.off ? 'style="opacity:.45"' : ''}><span class="ic">${c.ic || ''}</span>${esc(c.t)}<span class="d">${esc(c.d || '')}</span></button>`).join('') : '<div class="empty"><b>Nothing found</b>Try another word or a serial number.</div>';
       const on = $('.pi.on', list); if (on) on.scrollIntoView({ block: 'nearest' });
     };
-    const runI = (i) => { const c = items[i]; if (!c) return; if (c.off) { toast('Gerade nicht möglich: ' + c.t, 'err'); return; } closeModal(true); Sfx.ok(); c.run(); };
+    const runI = (i) => { const c = items[i]; if (!c) return; if (c.off) { toast('Not possible right now: ' + c.t, 'err'); return; } closeModal(true); Sfx.ok(); c.run(); };
     inp.oninput = () => { idx = 0; draw(); };
     inp.onkeydown = (e) => {
       if (['ArrowDown', 'ArrowUp', 'Enter'].includes(e.key)) e.stopPropagation();
@@ -387,9 +387,9 @@
   }
   function helpModal() {
     const K = (l, ...k) => `<div>${l}<span>${k.map(kb).join('')}</span></div>`;
-    modal('Tastenkürzel', `<div class="keys"><h4>Überall</h4>${K('Befehle und Suche', 'Strg', 'K')}${K('Tastenkürzel', '?')}${K('Bereich 1–9, 0', '1', '…', '0')}${K('Signal-Karte öffnen', 'O')}${K('Alles abholen', 'A')}${K('Hell / Dunkel', 'D')}${K('Farbwelt und Schrift', 'P')}${K('Test-Werkzeuge', 'T')}${K('Vollbild an/aus', 'Shift', 'F')}${K('Rückgängig', 'Strg', 'Z')}
-      <h4>In Tabellen und Rastern</h4>${K('Zeile runter / hoch', 'J', 'K')}${K('Kacheln mit Pfeilen', '←', '↑', '↓', '→')}${K('Markieren', 'X')}${K('Bereich markieren', 'Shift', 'Klick')}${K('Alle markieren', 'Strg', 'A')}${K('Markierung aufheben', 'Esc')}${K('Hauptaktion der Zeile', 'Enter')}
-      <h4>Planeten und Plätze</h4>${K('Auf einen Platz', 'M')}${K('Auf Steam verkaufen', 'V')}${K('Verbrennen', 'B')}${K('Vom Platz nehmen', 'U')}${K('Abholen', 'C')}${K('Platz-Level kaufen', 'G')}${K('In der Galaxie anfliegen', 'F')}${K('Klang des Planeten', 'L')}</div>`, `<span class="hint">Tasten wirken auf die markierten Zeilen, sonst auf die aktuelle Zeile.</span><button class="btn primary" data-act="closeModal">Alles klar</button>`, { wide: true });
+    modal('Keyboard Shortcuts', `<div class="keys"><h4>Everywhere</h4>${K('Commands and search', 'Ctrl', 'K')}${K('Keyboard shortcuts', '?')}${K('Section 1–9, 0', '1', '…', '0')}${K('Open Signal Card', 'O')}${K('Collect all', 'A')}${K('Light / Dark', 'D')}${K('Color theme and font', 'P')}${K('Test tools', 'T')}${K('Fullscreen on/off', 'Shift', 'F')}${K('Undo', 'Ctrl', 'Z')}
+      <h4>In tables and grids</h4>${K('Row down / up', 'J', 'K')}${K('Tiles with arrow keys', '←', '↑', '↓', '→')}${K('Select', 'X')}${K('Select range', 'Shift', 'Click')}${K('Select all', 'Ctrl', 'A')}${K('Clear selection', 'Esc')}${K('Main action of the row', 'Enter')}
+      <h4>Planets and slots</h4>${K('Place on a slot', 'M')}${K('Sell on Steam', 'V')}${K('Burn', 'B')}${K('Remove from slot', 'U')}${K('Collect', 'C')}${K('Buy slot level', 'G')}${K('Fly there in the Galaxy', 'F')}${K('Planet sound', 'L')}${K('View large', 'E')}</div>`, `<span class="hint">Keys act on the selected rows, otherwise on the current row.</span><button class="btn primary" data-act="closeModal">Got it</button>`, { wide: true });
   }
 
   // ======================================================================

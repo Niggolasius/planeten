@@ -4,7 +4,7 @@ const UI = (() => {
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => [...(el || document).querySelectorAll(s)];
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const de = (n, d) => Number(n).toLocaleString('de-DE', { maximumFractionDigits: d || 0, minimumFractionDigits: d || 0 });
+  const de = (n, d) => Number(n).toLocaleString('en-US', { maximumFractionDigits: d || 0, minimumFractionDigits: d || 0 });
   const S = () => Game.S;
   const pad2 = (n) => String(n).padStart(2, '0');
   function dur(ms, long) {
@@ -80,7 +80,7 @@ const UI = (() => {
       <circle cx="24" cy="46" r="5" fill="#a9b1d0"/><circle cx="76" cy="46" r="5" fill="#a9b1d0"/></svg>`;
   }
   const rb = (r) => `<span class="rb" style="--rc:${RAR_COLOR[r]}">${IC.gem2}${RAR_LABEL[r]}</span>`;
-  const lootChips = (l) => { const k = Object.keys(l || {}).filter((x) => l[x] > 0); return k.length ? k.map((x) => `<span class="chip">${gIcon(x)}${l[x]}× ${GOODS[x].label}</span>`).join('') : '<span class="muted small">noch nichts</span>'; };
+  const lootChips = (l) => { const k = Object.keys(l || {}).filter((x) => l[x] > 0); return k.length ? k.map((x) => `<span class="chip">${gIcon(x)}${l[x]}× ${GOODS[x].label}</span>`).join('') : '<span class="muted small">nothing yet</span>'; };
   const costChips = (c) => Object.keys(c).map((k) => `<span class="chip">${gIcon(k)}${c[k]}</span>`).join('');
   Object.assign(IC, {
     post: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 2h6l1-2h5"/></svg>',
@@ -115,7 +115,7 @@ const UI = (() => {
     t.innerHTML = (icon || (kind === 'err' ? IC.warn : kind === 'ok' ? IC.check : '')) + '<span>' + esc(msg) + '</span>';
     if (kind === 'err') { Sfx.error(); lastErr++; }
     if (undo) {
-      const u = document.createElement('button'); u.className = 'undo'; u.innerHTML = 'Rückgängig<kbd>Strg Z</kbd>';
+      const u = document.createElement('button'); u.className = 'undo'; u.innerHTML = 'Undo<kbd>Ctrl Z</kbd>';
       const run = () => { if (t._done) return; t._done = true; lastUndo = null; u.disabled = true; Sfx.close(); undo(); kill(); };
       u.onclick = run; t.append(u); lastUndo = run;
     }
@@ -146,14 +146,14 @@ const UI = (() => {
   function modal(title, body, foot, opts) {
     closeModal(true); opts = opts || {};
     const bg = document.createElement('div'); bg.className = 'modal-bg'; bg.id = 'modal';
-    bg.innerHTML = `<div class="modal ${opts.wide ? 'wide' : ''} ${opts.cls || ''}" role="dialog" aria-modal="true">${title !== null ? `<div class="mh"><h3>${title}</h3><span class="sp"></span><button class="btn ghost icon sm" data-act="closeModal" aria-label="Schließen">${IC.x}</button></div>` : ''}<div class="mb ${opts.flush ? 'flush' : ''}">${body}</div>${foot ? `<div class="mf">${foot}</div>` : ''}</div>`;
+    bg.innerHTML = `<div class="modal ${opts.wide ? 'wide' : ''} ${opts.cls || ''}" role="dialog" aria-modal="true">${title !== null ? `<div class="mh"><h3>${title}</h3><span class="sp"></span><button class="btn ghost icon sm" data-act="closeModal" aria-label="Close">${IC.x}</button></div>` : ''}<div class="mb ${opts.flush ? 'flush' : ''}">${body}</div>${foot ? `<div class="mf">${foot}</div>` : ''}</div>`;
     bg.addEventListener('pointerdown', (e) => { if (e.target === bg) closeModal(); });
     document.body.append(bg); if (!opts.silent) Sfx.open(); bind(bg); return bg;
   }
   function closeModal(quiet) { const m = $('#modal'); if (m) { m.remove(); if (quiet !== true) Sfx.close(); } }
   // Ja/Nein-Abfrage. Enter = Ja, Esc = Nein. Ja zeigt kurz "lädt".
   function confirmBox(title, text, okLabel, kind, onOk) {
-    const m = modal(title, `<p style="margin:0">${text}</p>`, `<span class="hint">Enter = ${okLabel} · Esc = Abbrechen</span><button class="btn" data-act="closeModal">Nein</button><button class="btn ${kind || 'primary'}" id="cOk">${okLabel}</button>`);
+    const m = modal(title, `<p style="margin:0">${text}</p>`, `<span class="hint">Enter = ${okLabel} · Esc = Cancel</span><button class="btn" data-act="closeModal">No</button><button class="btn ${kind || 'primary'}" id="cOk">${okLabel}</button>`);
     const ok = $('#cOk', m);
     let done = false; ok.onclick = () => { if (done) return; done = true; closeModal(true); onOk(); }; // sofort, kein Lade-Kreis (Nicolas 06.12.)
     m._enter = () => ok.click(); setTimeout(() => ok.focus(), 30);
@@ -164,7 +164,7 @@ const UI = (() => {
   // ======================================================================
   const slot = (id) => Game.slotById(id) || {};
   let serverMs = 38;
-  const hm = (h) => { h = Math.max(0, h); const d = Math.floor(h / 24); return d >= 2 ? d + ' T ' + Math.floor(h % 24) + ' h' : dur(h * 3600e3, true); };
+  const hm = (h) => { h = Math.max(0, h); const d = Math.floor(h / 24); return d >= 2 ? d + ' d ' + Math.floor(h % 24) + ' h' : dur(h * 3600e3, true); };
   const pct = (v) => de(v, v < 1 ? 3 : 2) + ' %';
   const B = {
     bag: (k) => de(k === 'chests' ? Game.chestCount() : S().bag[k] || 0),
@@ -173,12 +173,12 @@ const UI = (() => {
     post: () => S().post,
     hasPost: () => S().post > 0,
     noPost: () => S().post <= 0,
-    dropLeft: () => S().online ? dur(Game.interval() - S().dropMs) : 'pausiert',
+    dropLeft: () => S().online ? dur(Game.interval() - S().dropMs) : 'paused',
     dropP: () => S().dropMs / Game.interval(),
     online: () => S().online,
     offline: () => !S().online,
     interval: () => dur(Game.interval(), true),
-    clock: () => { const d = new Date(Game.now()); return d.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); },
+    clock: () => { const d = new Date(Game.now()); return d.toLocaleDateString('en-US', { weekday: 'short', day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }); },
     skipped: () => S().skip > 1000 ? '+' + hm(S().skip / 3600e3) : '–',
     isSkipped: () => S().skip > 1000,
     canKey: () => false,
@@ -186,54 +186,54 @@ const UI = (() => {
     hasChest: () => Game.chestCount() > 0,
     chestN: () => de(Game.chestCount()),
     keyChance: () => de(Game.pot().sig, 1) + ' %',
-    potTxt: () => { const p = Game.pot(); return de(p.circ) + ' im Umlauf · Ziel ' + de(p.target); },
+    potTxt: () => { const p = Game.pot(); return de(p.circ) + ' in circulation · target ' + de(p.target); },
     potF: () => '×' + de(Game.pot().f, 2),
     hasSig: () => S().bag.sig > 0,
-    invBadge: () => S().bag.sig > 0 ? S().bag.sig + ' Signal' + (S().bag.sig > 1 ? 'e' : '') : Game.chestCount() ? Game.chestCount() + ' Truhen' : S().items.filter((x) => x.t === 'planet').length,
-    claimTxt: () => S().post ? 'Karte abholen' + (S().post > 1 ? ' ×' + S().post : '') : S().online ? 'Signal in ' + dur(Game.interval() - S().dropMs) : 'Signal pausiert',
+    invBadge: () => S().bag.sig > 0 ? S().bag.sig + ' Signal' + (S().bag.sig > 1 ? 's' : '') : Game.chestCount() ? Game.chestCount() + (Game.chestCount() > 1 ? ' Chests' : ' Chest') : S().items.filter((x) => x.t === 'planet').length,
+    claimTxt: () => S().post ? 'Collect card' + (S().post > 1 ? ' ×' + S().post : '') : S().online ? 'Signal in ' + dur(Game.interval() - S().dropMs) : 'Signal paused',
     heroCan: () => S().post > 0 || S().bag.sig > 0,
-    heroTxt: () => S().post > 0 ? 'Abholen' : S().bag.sig > 0 ? 'Karte öffnen' : 'Kommt noch',
-    claimTxtP: () => 'Karte abholen' + (S().post > 1 ? ' ×' + S().post : ''),
-    sigWord: () => S().bag.sig === 1 ? 'Signal-Karte im Inventar' : 'Signal-Karten im Inventar',
+    heroTxt: () => S().post > 0 ? 'Collect' : S().bag.sig > 0 ? 'Open card' : 'On its way',
+    claimTxtP: () => 'Collect card' + (S().post > 1 ? ' ×' + S().post : ''),
+    sigWord: () => S().bag.sig === 1 ? 'Signal Card in inventory' : 'Signal Cards in inventory',
     maxKeys: () => '0',
     keysTxt: () => '',
-    postWord: () => S().post === 1 ? 'neue Signal-Karte' : 'neue Signal-Karten',
+    postWord: () => S().post === 1 ? 'new Signal Card' : 'new Signal Cards',
     mineDustS: (id) => { const st = Game.store(slot(id)); return st.n ? '+' + st.n : ''; },
     // Platz
-    mineAmt: (id) => { const st = Game.store(slot(id)); return st.it ? st.chests + ' / ' + st.cap + ' Truhen' : ''; },
-    mineDust: (id) => { const st = Game.store(slot(id)); if (!st.it) return ''; return st.n ? st.n + (st.n > 1 ? ' Truhen' : ' Truhe') + ' abholbar' : 'nächste in ' + Math.ceil(st.toNextMin) + ' min'; },
+    mineAmt: (id) => { const st = Game.store(slot(id)); return st.it ? st.chests + ' / ' + st.cap + ' chests' : ''; },
+    mineDust: (id) => { const st = Game.store(slot(id)); if (!st.it) return ''; return st.n ? st.n + (st.n > 1 ? ' chests' : ' chest') + ' ready' : 'next in ' + Math.ceil(st.toNextMin) + ' min'; },
     mineP: (id) => { const st = Game.store(slot(id)); return st.it ? (st.chests + (st.full ? 0 : st.prog)) / st.cap : 0; },
     mineFull: (id) => Game.store(slot(id)).full,
-    mineLeft: (id) => { const st = Game.store(slot(id)); if (!st.it) return ''; return st.full ? 'Voll · Pause bis Abholen' : 'voll in ' + hm(st.toFullMin / 60); },
+    mineLeft: (id) => { const st = Game.store(slot(id)); if (!st.it) return ''; return st.full ? 'Full · paused until collected' : 'full in ' + hm(st.toFullMin / 60); },
     nextP: (id) => { const st = Game.store(slot(id)); return st.it ? st.prog : 0; },
     slotLvl: (id) => 'Lvl ' + slot(id).lvl,
     canCollect: (id) => Game.store(slot(id)).n >= 1,
     canTempo: (id) => { const c = Game.lvlCost(slot(id)); return c != null && S().bag.staub >= c; },
     tempoCost: (id) => { const c = Game.lvlCost(slot(id)); return c == null ? 'max' : de(c); },
-    mineTotal: () => { let n = 0; for (const s of S().slots) n += Game.store(s).n; return n ? n + (n > 1 ? ' Truhen' : ' Truhe') + ' abholbar' : 'noch keine Truhe'; },
+    mineTotal: () => { let n = 0; for (const s of S().slots) n += Game.store(s).n; return n ? n + (n > 1 ? ' chests' : ' chest') + ' ready' : 'no chests yet'; },
     anyCollect: () => S().slots.some((s) => Game.store(s).n >= 1),
-    mineRate: () => { let d = 0, n = 0; for (const s of S().slots) { const it = s.pid && Game.byId(s.pid); const st = it && pstats(it, s.lvl); if (st) { d += st.dustH; n++; } } return n ? 'Mining ≈ ' + de(d, 1) + ' Staub/h' : 'Mining aus'; },
+    mineRate: () => { let d = 0, n = 0; for (const s of S().slots) { const it = s.pid && Game.byId(s.pid); const st = it && pstats(it, s.lvl); if (st) { d += st.dustH; n++; } } return n ? 'Mining ≈ ' + de(d, 1) + ' Dust/h' : 'Mining off'; },
     readyN: () => S().slots.filter((x) => Game.store(x).full).length,
     hasReady: () => B.readyN() > 0,
     canUnlock: () => Game.nextSlotN() <= RULES.SLOT_CAP && Game.canPay(Game.slotCost(Game.nextSlotN())),
-    unlockTxt: () => { const n = Game.nextSlotN(); if (n > RULES.SLOT_CAP) return 'Maximum'; return '1 Schlüssel'; },
-    supplyA: (id) => { const it = Game.byId(id); if (!it) return ''; const s = Game.supply(it.rarity); return de(s.alive) + ' <span class="muted">von ' + de(s.dropped) + '</span>'; },
+    unlockTxt: () => { const n = Game.nextSlotN(); if (n > RULES.SLOT_CAP) return 'Maximum'; return '1 Key'; },
+    supplyA: (id) => { const it = Game.byId(id); if (!it) return ''; const s = Game.supply(it.rarity); return de(s.alive) + ' <span class="muted">of ' + de(s.dropped) + '</span>'; },
     supplyB: (id) => { const it = Game.byId(id); if (!it) return ''; return de(Game.supply(it.rarity).burned); },
     supply: (id) => { const it = Game.byId(id); if (!it) return ''; const s = Game.supply(it.rarity); return de(s.dropped) + ' / ' + de(s.alive) + ' / ' + de(s.burned); },
     canSteam: (id) => { const L = S().steam && S().steam.list.find((x) => x.id === id); return !!L && S().wallet + 1e-9 >= L.price; },
     has: (k) => (S().bag[k] || 0) > 0,
     keyFree: () => (S().bag.key || 0) - (S().keyB || 0) > 0,
-    keyBTxt: () => S().keyB ? S().keyB + ' gebunden (nicht handelbar, wird zuerst benutzt)' : 'keiner',
+    keyBTxt: () => S().keyB ? S().keyB + ' account-bound (not tradable, used first)' : 'none',
     hasN: (k) => de(S().bag[k] || 0),
-    srv: () => S().online ? 'Online · Server ' + serverMs + ' ms' : 'Offline · Drop-Timer steht',
-    postTxt: () => S().post ? '✦ ' + B.claimTxtP() : S().bag.sig ? S().bag.sig + ' Signal-Karte' + (S().bag.sig > 1 ? 'n' : '') + ' im Inventar' : 'keine Signal-Karten',
+    srv: () => S().online ? 'Online · Server ' + serverMs + ' ms' : 'Offline · drop timer paused',
+    postTxt: () => S().post ? '✦ ' + B.claimTxtP() : S().bag.sig ? S().bag.sig + ' Signal Card' + (S().bag.sig > 1 ? 's' : '') + ' in inventory' : 'no Signal Cards',
     slotsUsed: () => S().slots.filter((x) => x.pid).length + ' / ' + S().slots.length,
     nPlanets: () => S().items.filter((x) => x.t === 'planet').length,
     nGraves: () => S().graves.length,
     nSteam: () => (S().steam ? S().steam.list.length : 0)
   };
   const rankBadge = () => '';
-  function lifeBar(it) { const st = pstats(it); return st ? `<small>${de(st.dust)} Staub/h</small>` : '<span class="muted">Sammlerstück</span>'; }
+  function lifeBar(it) { const st = pstats(it); return st ? `<small>${de(st.dust)} Dust/h</small>` : '<span class="muted">Collectible</span>'; }
   function callB(spec) { const i = spec.indexOf(':'), k = i < 0 ? spec : spec.slice(0, i), a = i < 0 ? undefined : spec.slice(i + 1); const f = B[k]; if (!f) return undefined; try { return f(a); } catch (e) { return undefined; } }
   function bind(root) {
     root = root || document;
@@ -258,19 +258,19 @@ const UI = (() => {
   }, { passive: true });
   const rr = (r) => `<span class="rr"><i style="background:${RAR_COLOR[r]}"></i>${RAR_LABEL[r]}</span>`;
   const thumb = (it) => Gfx.thumbImg(it);
-  const plCell = (it, sub) => `<div class="pl"><span class="pic">${thumb(it)}</span><span class="nm">${rnameH(it)}${isNew(it) ? ' <span class="job new">NEU</span>' : ''}${sub ? `<span class="sub">${sub}</span>` : ''}</span></div>`;
-  const cbx = (id, on) => `<td class="cbx"><button class="cb ${on ? 'on' : ''}" data-mark="${id}" aria-label="markieren"></button></td>`;
+  const plCell = (it, sub) => `<div class="pl"><span class="pic">${thumb(it)}</span><span class="nm">${rnameH(it)}${isNew(it) ? ' <span class="job new">NEW</span>' : ''}${sub ? `<span class="sub">${sub}</span>` : ''}</span></div>`;
+  const cbx = (id, on) => `<td class="cbx"><button class="cb ${on ? 'on' : ''}" data-mark="${id}" aria-label="select"></button></td>`;
   const kb = (k) => `<kbd>${k}</kbd>`;
   const euroNet = (v) => Game.euro(v * (1 - RULES.STEAM_FEE));
   function jobTag(it) {
     const so = Game.slotOf(it.id);
-    if (so) { const st = Game.store(so.slot); return st.full ? '<span class="job ok">10 Truhen · voll</span>' : `<span class="job m">${IC.pick.replace('<svg', '<svg style="width:12px;height:12px"')}fördert · Platz ${S().slots.indexOf(so.slot) + 1}</span>`; }
-    if (it.t === 'ufo') return S().ship === it.id ? '<span class="job ok">aktives Schiff</span>' : '<span class="job">im Hangar</span>';
-    if (it.lock === 'burn') return '<span class="job h">Übung · verbrennen</span>';
-    if (!RAR.includes(it.rarity)) return '<span class="job">Sammlerstück</span>';
-    return '<span class="job">frei</span>';
+    if (so) { const st = Game.store(so.slot); return st.full ? '<span class="job ok">10 chests · full</span>' : `<span class="job m">${IC.pick.replace('<svg', '<svg style="width:12px;height:12px"')}mining · Slot ${S().slots.indexOf(so.slot) + 1}</span>`; }
+    if (it.t === 'ufo') return S().ship === it.id ? '<span class="job ok">active ship</span>' : '<span class="job">in hangar</span>';
+    if (it.lock === 'burn') return '<span class="job h">Practice · burn</span>';
+    if (!RAR.includes(it.rarity)) return '<span class="job">Collectible</span>';
+    return '<span class="job">idle</span>';
   }
-  const lockTag = (it) => it.lock === 'start' ? '<span class="job">Erster Planet · gebunden</span>' : it.lock === 'burn' ? '<span class="job h">Übungs-Planet</span>' : '';
+  const lockTag = (it) => it.lock === 'start' ? '<span class="job">First Planet · bound</span>' : it.lock === 'burn' ? '<span class="job h">Practice Planet</span>' : '';
   const ORD = ['common', 'rare', 'epic', 'legendary', 'mythic', 'sun', 'blackhole'];
 
   // Auswahl pro Bildschirm: Cursor (eine Zeile, zeigt Details) und Markierungen (Mehrfachauswahl)
@@ -303,7 +303,7 @@ const UI = (() => {
     if (!ids.length || !sc.bulk) { host.hidden = true; host.innerHTML = ''; return; }
     const acts = sc.bulk(ids);
     host.hidden = false;
-    host.innerHTML = `<b>${ids.length} markiert</b>${acts.map((a) => `<button class="ba ${a.d ? 'd' : ''}" data-bulk="${a.k}" ${a.off ? 'disabled title="' + esc(a.off) + '"' : ''}>${kb(a.k)}${a.label}</button>`).join('')}<span class="sp"></span><button class="ba" data-bulk="Esc">${kb('Esc')}aufheben</button>`;
+    host.innerHTML = `<b>${ids.length} selected</b>${acts.map((a) => `<button class="ba ${a.d ? 'd' : ''}" data-bulk="${a.k}" ${a.off ? 'disabled title="' + esc(a.off) + '"' : ''}>${kb(a.k)}${a.label}</button>`).join('')}<span class="sp"></span><button class="ba" data-bulk="Esc">${kb('Esc')}clear</button>`;
   }
   function runBulk(k) {
     const sc = SCREENS[cur], ids = [...sel().marks]; if (k === 'Esc') { markAll(false); Sfx.close(); return; }
@@ -349,7 +349,7 @@ const UI = (() => {
     const sc = SCREENS[cur], host = $('#insp'); if (!sc.insp) { if (dViewer) dViewer.clear(); host.innerHTML = ''; inspKey = ''; return; }
     const id = sel().cur; const key = cur + ':' + id;
     const html = sc.insp(id);
-    host.innerHTML = `<button class="btn ghost icon sm inspx" data-act="inspClose" aria-label="Details schließen">${IC.x}</button><div class="in" ${key === inspKey && !force ? 'style="animation:none"' : ''}>${html}</div>`; inspKey = key;
+    host.innerHTML = `<button class="btn ghost icon sm inspx" data-act="inspClose" aria-label="Close details">${IC.x}</button><div class="in" ${key === inspKey && !force ? 'style="animation:none"' : ''}>${html}</div>`; inspKey = key;
     const slotEl = $('#dvslot', host);
     if (slotEl) { const it = Game.byId(id) || (sc.viewItem && sc.viewItem(id)); if (it) { slotEl.replaceWith(ensureViewer()); if (!dViewer.item || dViewer.item.id !== it.id || dViewer.item.seed !== it.seed || !dViewer.g) dViewer.set(it); } }
     else if (dViewer) dViewer.clear();
@@ -361,38 +361,38 @@ const UI = (() => {
   }
   let dViewer = null, dHost = null;
   function ensureViewer() {
-    if (!dHost) { dHost = document.createElement('div'); dHost.className = 'dview'; dHost.innerHTML = `<div class="hint">Ziehen zum Drehen</div><button class="btn sm dvbig" data-act="viewBig" data-key="e" title="Groß ansehen (E)">${kb('E')}${IC.expand || ''}Ansehen</button>`; dViewer = new Gfx.Viewer(dHost); }
+    if (!dHost) { dHost = document.createElement('div'); dHost.className = 'dview'; dHost.innerHTML = `<div class="hint">Drag to rotate</div><button class="btn sm dvbig" data-act="viewBig" data-key="e" title="View large (E)">${kb('E')}${IC.expand || ''}View</button>`; dViewer = new Gfx.Viewer(dHost); }
     return dHost;
   }
   const NAV = [
-    ['Station', [['home', 'Übersicht', IC.home, ''], ['slots', 'Plätze', IC.slots, '<span class="c" data-cls="y|hasReady" data-b="slotsUsed"></span>'], ['galaxy', 'Galaxie', IC.galaxy, '']]],
-    ['Inventar', [['planets', 'Inventar', IC.planet, '<span class="c" data-cls="y|hasSig" data-b="invBadge"></span>'], ['history', 'Verlauf', IC.history, '']]],
-    ['Handel', [['smarket', 'Steam-Markt', IC.steam, '<span class="c" data-b="nSteam"></span>']]],
-    ['Archiv', [['graves', 'Friedhof', IC.grave, '<span class="c" data-b="nGraves"></span>'], ['log', 'Logbuch', IC.log, '']]],
-    ['Einstellungen', [['fonts', 'Schriften', IC.font, '<span class="c" data-b="nFonts"></span>']]]
+    ['Station', [['home', 'Overview', IC.home, ''], ['slots', 'Slots', IC.slots, '<span class="c" data-cls="y|hasReady" data-b="slotsUsed"></span>'], ['galaxy', 'Galaxy', IC.galaxy, '']]],
+    ['Inventory', [['planets', 'Inventory', IC.planet, '<span class="c" data-cls="y|hasSig" data-b="invBadge"></span>'], ['history', 'History', IC.history, '']]],
+    ['Trade', [['smarket', 'Steam Market', IC.steam, '<span class="c" data-b="nSteam"></span>']]],
+    ['Archive', [['graves', 'Graveyard', IC.grave, '<span class="c" data-b="nGraves"></span>'], ['log', 'Log', IC.log, '']]],
+    ['Settings', [['fonts', 'Fonts', IC.font, '<span class="c" data-b="nFonts"></span>']]]
   ];
   const NAVKEYS = ['home', 'slots', 'planets', 'history', 'smarket', 'galaxy', 'graves', 'log'];
   function renderSide() {
-    $('#side').innerHTML = NAV.map(([g, L]) => `<div class="grp">${g}</div>` + L.map(([k, l, i, c]) => `<button class="nav" data-go="${k}" title="${l}${NAVKEYS.indexOf(k) >= 0 ? ' (Taste ' + ((NAVKEYS.indexOf(k) + 1) % 10) + ')' : ''}">${i}<span>${l}</span>${c}</button>`).join('')).join('') +
-      `<div class="foot">Strg+K für alles · ? Tastenkürzel</div>`;
+    $('#side').innerHTML = NAV.map(([g, L]) => `<div class="grp">${g}</div>` + L.map(([k, l, i, c]) => `<button class="nav" data-go="${k}" title="${l}${NAVKEYS.indexOf(k) >= 0 ? ' (key ' + ((NAVKEYS.indexOf(k) + 1) % 10) + ')' : ''}">${i}<span>${l}</span>${c}</button>`).join('')).join('') +
+      `<div class="foot">Ctrl+K for everything · ? shortcuts</div>`;
   }
-  const PILLS = [['staub', 'Staub'], ['key', 'Schlüssel'], ['am', 'Antimatter'], ['chests', 'Truhen']];
+  const PILLS = [['staub', 'Dust'], ['key', 'Keys'], ['am', 'Antimatter'], ['chests', 'Chests']];
   function renderTop() {
-    $('#wallet').innerHTML = `<button class="claim" data-act="claim" data-cls="ready|hasPost" title="Signal-Karten abholen">${IC.sigcard}<span data-b="claimTxt"></span></button>` + PILLS.map(([k, l], i) => `<span class="pill" data-g="${k}" ${k === 'staub' ? '' : k === 'chests' ? 'data-go="planets"' : `data-act="openItem" data-id="i:${k}"`} title="${k === 'chests' ? 'Truhen im Inventar' : GOODS[k].long || GOODS[k].label}">${l} <b data-b="bag:${k}">0</b></span>`).join('') +
-      `<span class="pill" data-g="wallet" title="Steam-Guthaben (simuliert)">Steam <b data-b="wallet">0</b></span>`;
-    $('.cmd').innerHTML = `${IC.cmd}<span>Befehl oder Seriennummer …</span><kbd>Strg</kbd><kbd>K</kbd>`;
+    $('#wallet').innerHTML = `<button class="claim" data-act="claim" data-cls="ready|hasPost" title="Collect Signal Cards">${IC.sigcard}<span data-b="claimTxt"></span></button>` + PILLS.map(([k, l], i) => `<span class="pill" data-g="${k}" ${k === 'staub' ? '' : k === 'chests' ? 'data-go="planets"' : `data-act="openItem" data-id="i:${k}"`} title="${k === 'chests' ? 'Chests in inventory' : GOODS[k].long || GOODS[k].label}">${l} <b data-b="bag:${k}">0</b></span>`).join('') +
+      `<span class="pill" data-g="wallet" title="Steam Wallet (simulated)">Steam <b data-b="wallet">0</b></span>`;
+    $('.cmd').innerHTML = `${IC.cmd}<span>Command or serial number …</span><kbd>Ctrl</kbd><kbd>K</kbd>`;
     $('#testBtn').innerHTML = IC.test + '<span>Test</span>';
     renderFs();
     renderPalBtn(); renderMute();
   }
   function renderStatus() {
-    $('#status').innerHTML = `<span class="srv f1" data-cls="ok|online" data-b="srv"></span><span class="f2">Nächstes Signal <b data-b="dropLeft"></b></span><button class="f3" data-act="statusSig" data-cls="w|hasPost" data-b="postTxt"></button><span class="f4" data-b="mineRate"></span><span class="f5"><span data-show="isSkipped">Spielzeit <b data-b="clock"></b></span></span>
-      <span class="sp"></span><button data-act="palPick" id="stPal"></button><button data-act="help">? Tastenkürzel</button>`;
+    $('#status').innerHTML = `<span class="srv f1" data-cls="ok|online" data-b="srv"></span><span class="f2">Next signal <b data-b="dropLeft"></b></span><button class="f3" data-act="statusSig" data-cls="w|hasPost" data-b="postTxt"></button><span class="f4" data-b="mineRate"></span><span class="f5"><span data-show="isSkipped">Game time <b data-b="clock"></b></span></span>
+      <span class="sp"></span><button data-act="palPick" id="stPal"></button><button data-act="help">? Shortcuts</button>`;
   }
   const FS_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
   const FS_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
   const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
-  function renderFs() { const b = $('#fsBtn'); if (!b) return; const on = !!fsEl(); b.innerHTML = (on ? FS_OFF : FS_ON) + '<span>' + (on ? 'Fenster' : 'Vollbild') + '</span>'; b.classList.toggle('on', on); }
+  function renderFs() { const b = $('#fsBtn'); if (!b) return; const on = !!fsEl(); b.innerHTML = (on ? FS_OFF : FS_ON) + '<span>' + (on ? 'Window' : 'Fullscreen') + '</span>'; b.classList.toggle('on', on); }
   document.addEventListener('fullscreenchange', () => { renderFs(); Sfx.tab(); window.dispatchEvent(new Event('resize')); });
   document.addEventListener('webkitfullscreenchange', renderFs);
   function renderMute() { const b = $('#muteBtn'); if (b) b.innerHTML = Sfx.muted ? IC.mute : IC.sound; }
@@ -400,22 +400,22 @@ const UI = (() => {
   // ======================================================================
   // Farbwelten und eigene Schriften
   // ======================================================================
-  const PALS = [['a', 'Abendrot', 0, ['#2a1640', '#f08a24', '#f6f3ef', '#e0452b']], ['b', 'Nordlicht', 1, ['#0b0d12', '#22c3ee', '#15171d', '#8b5cf6']], ['c', 'Kobalt', 0, ['#1530c9', '#ffe14d', '#f2f4f8', '#1530c9']], ['d', 'Mission Control', 1, ['#060c17', '#ffb000', '#0d1626', '#ffb000']],
-    ['e', 'Petrol & Koralle', 0, ['#123c46', '#ef5b45', '#fbf8f3', '#ef5b45']], ['f', 'Synthwave', 1, ['#3a1260', '#ff3d9a', '#161024', '#5ff3ff']], ['g', 'Eis', 0, ['#dbe6f5', '#5b5bf0', '#ffffff', '#7a6cff']], ['h', 'Graphit & Limette', 1, ['#0a0a0b', '#c6f432', '#16171a', '#c6f432']],
-    ['i', 'Graphit & Orange', 1, ['#0b0b0c', '#ff7a1a', '#141416', '#ffb02e']], ['j', 'Graphit & Cyan', 1, ['#0a0b0d', '#2de2e6', '#131518', '#7cf7ff']], ['k', 'Tinte & Limette', 1, ['#080d1a', '#b6f23a', '#101624', '#e4ff6b']], ['l', 'Nachtviolett & Mint', 1, ['#120c20', '#3df5b4', '#1c152b', '#5ff3ff']], ['m', 'Polarnacht', 1, ['#071318', '#5ff0d0', '#0f1d22', '#8b5cf6']], ['n', 'Sonnenuntergang', 1, ['#170d24', '#ffb84d', '#21162e', '#ff4f8b']], ['o', 'Ozon', 1, ['#081020', '#4d8bff', '#10192b', '#7cc4ff']], ['p', 'Glut', 1, ['#110c0b', '#ff5a3c', '#1b1514', '#ffa23c']], ['q', 'Graphit & Gold', 1, ['#0c0c0d', '#ffcc33', '#161516', '#ffe38a']], ['r', 'Neon auf Graphit', 1, ['#0c0b10', '#ff4fd8', '#16141b', '#8b5cf6']]];
+  const PALS = [['a', 'Afterglow', 0, ['#2a1640', '#f08a24', '#f6f3ef', '#e0452b']], ['b', 'Northern Lights', 1, ['#0b0d12', '#22c3ee', '#15171d', '#8b5cf6']], ['c', 'Cobalt', 0, ['#1530c9', '#ffe14d', '#f2f4f8', '#1530c9']], ['d', 'Mission Control', 1, ['#060c17', '#ffb000', '#0d1626', '#ffb000']],
+    ['e', 'Petrol & Coral', 0, ['#123c46', '#ef5b45', '#fbf8f3', '#ef5b45']], ['f', 'Synthwave', 1, ['#3a1260', '#ff3d9a', '#161024', '#5ff3ff']], ['g', 'Ice', 0, ['#dbe6f5', '#5b5bf0', '#ffffff', '#7a6cff']], ['h', 'Graphite & Lime', 1, ['#0a0a0b', '#c6f432', '#16171a', '#c6f432']],
+    ['i', 'Graphite & Orange', 1, ['#0b0b0c', '#ff7a1a', '#141416', '#ffb02e']], ['j', 'Graphite & Cyan', 1, ['#0a0b0d', '#2de2e6', '#131518', '#7cf7ff']], ['k', 'Ink & Lime', 1, ['#080d1a', '#b6f23a', '#101624', '#e4ff6b']], ['l', 'Night Violet & Mint', 1, ['#120c20', '#3df5b4', '#1c152b', '#5ff3ff']], ['m', 'Polar Night', 1, ['#071318', '#5ff0d0', '#0f1d22', '#8b5cf6']], ['n', 'Sunset', 1, ['#170d24', '#ffb84d', '#21162e', '#ff4f8b']], ['o', 'Ozone', 1, ['#081020', '#4d8bff', '#10192b', '#7cc4ff']], ['p', 'Ember', 1, ['#110c0b', '#ff5a3c', '#1b1514', '#ffa23c']], ['q', 'Graphite & Gold', 1, ['#0c0c0d', '#ffcc33', '#161516', '#ffe38a']], ['r', 'Neon on Graphite', 1, ['#0c0b10', '#ff4fd8', '#16141b', '#8b5cf6']]];
   const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } };
   const lsSet = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} };
   // Werkzeug-Neugestaltungen (Nicolas 05.12.): html[data-wz], 0 = bisher
-  const WZ = [['0', 'Bisher'], ['1', 'Ruhig'], ['2', 'Liste'], ['3', 'Zwei Spalten'], ['4', 'Kacheln'], ['5', 'Raster'], ['6', 'Ring'], ['7', 'Nummern'], ['8', 'Flach'], ['9', 'Leitstand'], ['10', 'Leise']];
+  const WZ = [['0', 'Original'], ['1', 'Calm'], ['2', 'List'], ['3', 'Two Columns'], ['4', 'Tiles'], ['5', 'Grid'], ['6', 'Ring'], ['7', 'Numbers'], ['8', 'Flat'], ['9', 'Control Room'], ['10', 'Quiet']];
   document.documentElement.dataset.wz = lsGet('wz-var2', '4'); document.documentElement.dataset.myth = lsGet('wz-myth', '2'); document.documentElement.dataset.cbg = lsGet('wz-cbg', '2'); document.documentElement.dataset.btn = lsGet('wz-btn', 'sanft');
-  function setWz(v, quiet) { if (!WZ.some((x) => x[0] === v)) return; document.documentElement.dataset.wz = v; lsSet('wz-var2', v); render(); if (!quiet) { Sfx.tab(); toast('Werkzeug-Variante: ' + WZ.find((x) => x[0] === v)[1], 'ok'); } }
+  function setWz(v, quiet) { if (!WZ.some((x) => x[0] === v)) return; document.documentElement.dataset.wz = v; lsSet('wz-var2', v); render(); if (!quiet) { Sfx.tab(); toast('Layout variant: ' + WZ.find((x) => x[0] === v)[1], 'ok'); } }
   const palNow = () => document.documentElement.dataset.pal || 'b';
   function setPal(k, quiet) {
     const p = PALS.find((x) => x[0] === k); if (!p) return; document.documentElement.dataset.pal = k; lsSet('planet-alpha-pal', k); lsSet(p[2] ? 'planet-alpha-pal-dark' : 'planet-alpha-pal-light', k);
-    renderPalBtn(); $$('.palbtn').forEach((b) => b.classList.toggle('on', b.dataset.pal === k)); if (!quiet) { Sfx.tab(); toast('Farbwelt: ' + p[1] + (p[2] ? ' (dunkel)' : ' (hell)'), 'ok'); }
+    renderPalBtn(); $$('.palbtn').forEach((b) => b.classList.toggle('on', b.dataset.pal === k)); if (!quiet) { Sfx.tab(); toast('Color theme: ' + p[1] + (p[2] ? ' (dark)' : ' (light)'), 'ok'); }
   }
   function toggleDark() { const p = PALS.find((x) => x[0] === palNow()); const want = p && p[2] ? lsGet('planet-alpha-pal-light', 'c') : lsGet('planet-alpha-pal-dark', 'b'); setPal(want); }
-  function renderPalBtn() { const p = PALS.find((x) => x[0] === palNow()) || PALS[1]; const b = $('#palBtn'); if (b) b.innerHTML = `<span class="sw" style="background:${p[3][2]}"><i style="background:${p[3][0]}"></i><i style="background:${p[3][1]}"></i></span><span>${p[0].toUpperCase()} · ${p[1]}</span>`; const s = $('#stPal'); if (s) s.textContent = 'Farbwelt ' + p[0].toUpperCase() + ' ' + p[1]; }
+  function renderPalBtn() { const p = PALS.find((x) => x[0] === palNow()) || PALS[1]; const b = $('#palBtn'); if (b) b.innerHTML = `<span class="sw" style="background:${p[3][2]}"><i style="background:${p[3][0]}"></i><i style="background:${p[3][1]}"></i></span><span>${p[0].toUpperCase()} · ${p[1]}</span>`; const s = $('#stPal'); if (s) s.textContent = 'Palette ' + p[0].toUpperCase() + ' ' + p[1]; }
   const GF = 'https://fonts.googleapis.com/css2?display=swap&family=';
   function link(id, href) { let l = document.getElementById(id); if (!href) { if (l) l.remove(); return; } if (!l) { l = document.createElement('link'); l.id = id; l.rel = 'stylesheet'; document.head.append(l); } if (l.href !== href) l.href = href; }
   function applyFonts() {
@@ -427,9 +427,9 @@ const UI = (() => {
   }
   function palModal() {
     const cur0 = palNow();
-    const m = modal('Farbwelt und Schrift', `<div class="lab">Farbwelt · Taste D wechselt hell/dunkel</div><div class="palgrid">${PALS.map(([k, n, dk, c]) => `<button class="palbtn ${k === cur0 ? 'on' : ''}" data-pal="${k}"><span class="pv"><i style="background:${c[0]}"></i><em><i style="background:${dk ? c[0] : c[2]};opacity:.85"></i><i style="background:${c[2]};--x:${c[1]}"></i></em></span>${k.toUpperCase()} · ${esc(n)}<small>${dk ? 'dunkel' : 'hell'}</small></button>`).join('')}</div>
-      <div class="lab" style="margin-top:18px">Schrift</div><p class="note">Eigene Schriften (Datei oder ZIP hineinziehen) und Google-Fonts-Namen findest du im Tab <b>Schriften</b>.</p>`,
-      `<span class="sp"></span><button class="btn primary" data-go="fonts" data-act="closeModal">Zu den Schriften ${IC.arrowR}</button>`, { wide: true });
+    const m = modal('Color Theme and Font', `<div class="lab">Color theme · press D to switch light/dark</div><div class="palgrid">${PALS.map(([k, n, dk, c]) => `<button class="palbtn ${k === cur0 ? 'on' : ''}" data-pal="${k}"><span class="pv"><i style="background:${c[0]}"></i><em><i style="background:${dk ? c[0] : c[2]};opacity:.85"></i><i style="background:${c[2]};--x:${c[1]}"></i></em></span>${k.toUpperCase()} · ${esc(n)}<small>${dk ? 'dark' : 'light'}</small></button>`).join('')}</div>
+      <div class="lab" style="margin-top:18px">Font</div><p class="note">Custom fonts (drop a file or ZIP) and Google Fonts names are in the <b>Fonts</b> tab.</p>`,
+      `<span class="sp"></span><button class="btn primary" data-go="fonts" data-act="closeModal">Go to Fonts ${IC.arrowR}</button>`, { wide: true });
     m.addEventListener('click', (e) => { const b = e.target.closest('.palbtn'); if (b) setPal(b.dataset.pal); });
     m._enter = () => closeModal();
   }
@@ -439,37 +439,37 @@ const UI = (() => {
   // ======================================================================
   function commands() {
     const L = [];
-    NAV.forEach(([g, items]) => items.forEach(([k, l, i]) => L.push({ g: 'Gehe zu', t: l, ic: i, d: g, run: () => go(k) })));
-    const A = (t, ic, d, run, en) => L.push({ g: 'Aktionen', t, ic, d, run, off: en === false });
-    A('Signal-Karte abholen', IC.sigcard, '', () => runAction('claim'), S().post > 0);
-    A('Signal-Karte öffnen', IC.sigcard, 'O', () => runAction('openSignal'), S().bag.sig > 0);
-    A('Alles abholen (Mining)', IC.pick, 'A', () => runAction('collectAll'), B.anyCollect());
-    A('Alle Truhen öffnen', IC.chest, B.chestN() + ' Truhen', () => runAction('openChests', { k: 'all' }), B.hasChest());
-    A('Platz freischalten', IC.lock, B.unlockTxt(), () => runAction('unlock'), B.canUnlock());
-    A(S().online ? 'Offline gehen' : 'Online gehen', IC.signal, '', () => runAction('online'));
-    A('Hell / Dunkel wechseln', IC.inv, 'D', toggleDark);
-    A('Farbwelt und Schrift …', IC.font, 'P', palModal);
-    A(Sfx.muted ? 'Ton an' : 'Ton aus', IC.sound, '', () => runAction('mute'));
-    A('Test-Werkzeuge', IC.test, 'T', () => runAction('testToggle'));
-    [[60, '+1 h'], [180, '+3 h'], [600, '+10 h']].forEach(([mm, l]) => A('Zeit vorspulen ' + l, IC.clock, 'Test', () => { Game.skip(mm * 60e3); toast('Zeit vorgespult: ' + l, 'ok', IC.clock); }));
-    A('Vollbild an/aus', IC.inv, 'Shift+F', () => ACT.fullscreen());
-    A('Tastenkürzel anzeigen', IC.keyb, '?', helpModal);
-    S().items.filter((it) => it.t === 'planet').forEach((it) => L.push({ g: 'Inventar', t: rname(it), ic: thumb(it), d: RAR_LABEL[it.rarity], q: String(it.serial) + ' ' + it.seed, run: () => go('planets', { cur: it.id }) }));
-    ['sig', 'key', 'am', ...CHESTS].forEach((k) => L.push({ g: 'Inventar', t: GOODS[k].label, ic: gIcon(k), d: de(S().bag[k]) + ' Stück', q: GOODS[k].short, run: () => go('planets', { cur: 'i:' + k }) }));
+    NAV.forEach(([g, items]) => items.forEach(([k, l, i]) => L.push({ g: 'Go to', t: l, ic: i, d: g, run: () => go(k) })));
+    const A = (t, ic, d, run, en) => L.push({ g: 'Actions', t, ic, d, run, off: en === false });
+    A('Collect Signal Card', IC.sigcard, '', () => runAction('claim'), S().post > 0);
+    A('Open Signal Card', IC.sigcard, 'O', () => runAction('openSignal'), S().bag.sig > 0);
+    A('Collect all (mining)', IC.pick, 'A', () => runAction('collectAll'), B.anyCollect());
+    A('Open all chests', IC.chest, B.chestN() + ' chests', () => runAction('openChests', { k: 'all' }), B.hasChest());
+    A('Unlock slot', IC.lock, B.unlockTxt(), () => runAction('unlock'), B.canUnlock());
+    A(S().online ? 'Go offline' : 'Go online', IC.signal, '', () => runAction('online'));
+    A('Toggle light / dark', IC.inv, 'D', toggleDark);
+    A('Color theme and font …', IC.font, 'P', palModal);
+    A(Sfx.muted ? 'Sound on' : 'Sound off', IC.sound, '', () => runAction('mute'));
+    A('Test tools', IC.test, 'T', () => runAction('testToggle'));
+    [[60, '+1 h'], [180, '+3 h'], [600, '+10 h']].forEach(([mm, l]) => A('Fast-forward ' + l, IC.clock, 'Test', () => { Game.skip(mm * 60e3); toast('Fast-forwarded: ' + l, 'ok', IC.clock); }));
+    A('Fullscreen on/off', IC.inv, 'Shift+F', () => ACT.fullscreen());
+    A('Show keyboard shortcuts', IC.keyb, '?', helpModal);
+    S().items.filter((it) => it.t === 'planet').forEach((it) => L.push({ g: 'Inventory', t: rname(it), ic: thumb(it), d: RAR_LABEL[it.rarity], q: String(it.serial) + ' ' + it.seed, run: () => go('planets', { cur: it.id }) }));
+    ['sig', 'key', 'am', ...CHESTS].forEach((k) => L.push({ g: 'Inventory', t: GOODS[k].label, ic: gIcon(k), d: '×' + de(S().bag[k]), q: GOODS[k].short, run: () => go('planets', { cur: 'i:' + k }) }));
     return L;
   }
   function palette() {
     if ($('#modal .pal')) return;
-    const m = modal(null, `<div class="pin">${IC.cmd}<input id="pq" placeholder="Befehl, Bereich oder Seriennummer …" autocomplete="off" spellcheck="false"><kbd>Esc</kbd></div><div class="pl-list" id="plist"></div><div class="pf"><span>${kb('↑')}${kb('↓')} wählen</span><span>${kb('Enter')} ausführen</span><span>Seriennummer tippen, z. B. 58</span></div>`, null, { cls: 'pal', flush: true });
+    const m = modal(null, `<div class="pin">${IC.cmd}<input id="pq" placeholder="Command, section or serial number …" autocomplete="off" spellcheck="false"><kbd>Esc</kbd></div><div class="pl-list" id="plist"></div><div class="pf"><span>${kb('↑')}${kb('↓')} select</span><span>${kb('Enter')} run</span><span>Type a serial number, e.g. 58</span></div>`, null, { cls: 'pal', flush: true });
     const inp = $('#pq', m), list = $('#plist', m); let items = [], idx = 0; const all = commands();
     const draw = () => {
       const q = inp.value.trim().toLowerCase().replace('#', '');
-      items = (q ? all.filter((c) => (c.t + ' ' + c.d + ' ' + (c.q || '') + ' ' + c.g).toLowerCase().includes(q)) : all.filter((c) => c.g !== 'Inventar')).slice(0, 60);
+      items = (q ? all.filter((c) => (c.t + ' ' + c.d + ' ' + (c.q || '') + ' ' + c.g).toLowerCase().includes(q)) : all.filter((c) => c.g !== 'Inventory')).slice(0, 60);
       idx = Math.min(idx, Math.max(0, items.length - 1)); let g = '';
-      list.innerHTML = items.length ? items.map((c, i) => (c.g !== g ? `<div class="pg">${(g = c.g)}</div>` : '') + `<button class="pi ${i === idx ? 'on' : ''}" data-i="${i}" ${c.off ? 'style="opacity:.45"' : ''}><span class="ic">${c.ic || ''}</span>${esc(c.t)}<span class="d">${esc(c.d || '')}</span></button>`).join('') : '<div class="empty"><b>Nichts gefunden</b>Anderes Wort oder eine Seriennummer probieren.</div>';
+      list.innerHTML = items.length ? items.map((c, i) => (c.g !== g ? `<div class="pg">${(g = c.g)}</div>` : '') + `<button class="pi ${i === idx ? 'on' : ''}" data-i="${i}" ${c.off ? 'style="opacity:.45"' : ''}><span class="ic">${c.ic || ''}</span>${esc(c.t)}<span class="d">${esc(c.d || '')}</span></button>`).join('') : '<div class="empty"><b>Nothing found</b>Try another word or a serial number.</div>';
       const on = $('.pi.on', list); if (on) on.scrollIntoView({ block: 'nearest' });
     };
-    const runI = (i) => { const c = items[i]; if (!c) return; if (c.off) { toast('Gerade nicht möglich: ' + c.t, 'err'); return; } closeModal(true); Sfx.ok(); c.run(); };
+    const runI = (i) => { const c = items[i]; if (!c) return; if (c.off) { toast('Not possible right now: ' + c.t, 'err'); return; } closeModal(true); Sfx.ok(); c.run(); };
     inp.oninput = () => { idx = 0; draw(); };
     inp.onkeydown = (e) => {
       if (['ArrowDown', 'ArrowUp', 'Enter'].includes(e.key)) e.stopPropagation();
@@ -483,9 +483,9 @@ const UI = (() => {
   }
   function helpModal() {
     const K = (l, ...k) => `<div>${l}<span>${k.map(kb).join('')}</span></div>`;
-    modal('Tastenkürzel', `<div class="keys"><h4>Überall</h4>${K('Befehle und Suche', 'Strg', 'K')}${K('Tastenkürzel', '?')}${K('Bereich 1–9, 0', '1', '…', '0')}${K('Signal-Karte öffnen', 'O')}${K('Alles abholen', 'A')}${K('Hell / Dunkel', 'D')}${K('Farbwelt und Schrift', 'P')}${K('Test-Werkzeuge', 'T')}${K('Vollbild an/aus', 'Shift', 'F')}${K('Rückgängig', 'Strg', 'Z')}
-      <h4>In Tabellen und Rastern</h4>${K('Zeile runter / hoch', 'J', 'K')}${K('Kacheln mit Pfeilen', '←', '↑', '↓', '→')}${K('Markieren', 'X')}${K('Bereich markieren', 'Shift', 'Klick')}${K('Alle markieren', 'Strg', 'A')}${K('Markierung aufheben', 'Esc')}${K('Hauptaktion der Zeile', 'Enter')}
-      <h4>Planeten und Plätze</h4>${K('Auf einen Platz', 'M')}${K('Auf Steam verkaufen', 'V')}${K('Verbrennen', 'B')}${K('Vom Platz nehmen', 'U')}${K('Abholen', 'C')}${K('Platz-Level kaufen', 'G')}${K('In der Galaxie anfliegen', 'F')}${K('Klang des Planeten', 'L')}</div>`, `<span class="hint">Tasten wirken auf die markierten Zeilen, sonst auf die aktuelle Zeile.</span><button class="btn primary" data-act="closeModal">Alles klar</button>`, { wide: true });
+    modal('Keyboard Shortcuts', `<div class="keys"><h4>Everywhere</h4>${K('Commands and search', 'Ctrl', 'K')}${K('Keyboard shortcuts', '?')}${K('Section 1–9, 0', '1', '…', '0')}${K('Open Signal Card', 'O')}${K('Collect all', 'A')}${K('Light / Dark', 'D')}${K('Color theme and font', 'P')}${K('Test tools', 'T')}${K('Fullscreen on/off', 'Shift', 'F')}${K('Undo', 'Ctrl', 'Z')}
+      <h4>In tables and grids</h4>${K('Row down / up', 'J', 'K')}${K('Tiles with arrow keys', '←', '↑', '↓', '→')}${K('Select', 'X')}${K('Select range', 'Shift', 'Click')}${K('Select all', 'Ctrl', 'A')}${K('Clear selection', 'Esc')}${K('Main action of the row', 'Enter')}
+      <h4>Planets and slots</h4>${K('Place on a slot', 'M')}${K('Sell on Steam', 'V')}${K('Burn', 'B')}${K('Remove from slot', 'U')}${K('Collect', 'C')}${K('Buy slot level', 'G')}${K('Fly there in the Galaxy', 'F')}${K('Planet sound', 'L')}${K('View large', 'E')}</div>`, `<span class="hint">Keys act on the selected rows, otherwise on the current row.</span><button class="btn primary" data-act="closeModal">Got it</button>`, { wide: true });
   }
 
   // ======================================================================
@@ -557,55 +557,55 @@ const UI = (() => {
   function assignMany(ids) {
     const done = []; let why = '';
     for (const id of ids) {
-      const it = Game.byId(id); if (!placeable(it)) { if (it && it.lock === 'burn') why = 'Der Übungs-Planet ist nur zum Verbrennen da.'; continue; }
+      const it = Game.byId(id); if (!placeable(it)) { if (it && it.lock === 'burn') why = 'The Practice Planet can only be burned.'; continue; }
       const f = freeSlot(); if (!f) break;
       if (Game.assign(f.id, id).ok) done.push([f.id, id]);
     }
-    if (!done.length) { toast(why || (freeSlot() ? 'Nichts Passendes zum Einsetzen.' : 'Kein freier Platz. Schalte einen frei (Plätze).'), 'err'); return 0; }
+    if (!done.length) { toast(why || (freeSlot() ? 'Nothing here can be placed.' : 'No free slot. Unlock one (Slots).'), 'err'); return 0; }
     Sfx.ok();
     const skipped = ids.length - done.length;
-    toast((done.length === 1 ? rname(Game.byId(done[0][1])) + ' fördert jetzt auf Platz ' + (S().slots.findIndex((x) => x.id === done[0][0]) + 1) + '.' : done.length + ' Planeten auf Plätze gesetzt.') + (skipped ? ' ' + skipped + ' übrig.' : ''), 'ok', null,
-      () => { done.forEach(([sid]) => Game.unassign(sid)); toast('Zurückgenommen', 'ok'); });
+    toast((done.length === 1 ? rname(Game.byId(done[0][1])) + ' is now mining on Slot ' + (S().slots.findIndex((x) => x.id === done[0][0]) + 1) + '.' : done.length + ' planets placed on slots.') + (skipped ? ' ' + skipped + ' left over.' : ''), 'ok', null,
+      () => { done.forEach(([sid]) => Game.unassign(sid)); toast('Undone', 'ok'); });
     flashRows(done.map((d) => d[1]));
     return done.length;
   }
   function unassignUndo(sid) {
     const id = slot(sid).pid;
     const r = Game.unassign(sid); if (!res(r)) return;
-    const nCh = r.got ? Object.values(r.got).reduce((a, b) => a + b, 0) : 0; Sfx.close(); toast('Vom Platz genommen' + (nCh ? ' · ' + nCh + (nCh > 1 ? ' Truhen' : ' Truhe') + ' ins Inventar' : ''), 'ok', null, () => { if (res(Game.assign(sid, id))) toast('Wieder eingesetzt', 'ok'); });
+    const nCh = r.got ? Object.values(r.got).reduce((a, b) => a + b, 0) : 0; Sfx.close(); toast('Removed from slot' + (nCh ? ' · ' + nCh + (nCh > 1 ? ' chests' : ' chest') + ' moved to inventory' : ''), 'ok', null, () => { if (res(Game.assign(sid, id))) toast('Placed again', 'ok'); });
   }
   function flashRows(ids) { requestAnimationFrame(() => setTimeout(() => ids.forEach((id) => { const tr = $(`#main [data-row][data-id="${CSS.escape(id)}"]`); if (tr) { tr.classList.remove('flash'); void tr.offsetWidth; tr.classList.add('flash'); } }), 60)); }
   function sellMany(ids) {
     const L = ids.map((id) => Game.byId(id)).filter((it) => it && it.t === 'planet' && !Game.slotOf(it.id) && !it.lock);
-    if (!L.length) { toast('Nichts davon ist verkaufbar (auf einem Platz oder an dein Konto gebunden).', 'err'); return; }
+    if (!L.length) { toast('None of these can be sold (on a slot or account-bound).', 'err'); return; }
     const sum = L.reduce((a, it) => a + Game.steamValue(it) * (1 - RULES.STEAM_FEE), 0);
-    confirmBox('Auf dem Steam-Markt verkaufen?', `${L.length === 1 ? '<b>' + esc(rname(L[0])) + '</b>' : '<b>' + L.length + ' Planeten</b>'} sofort für <b>${Game.euro(sum)}</b> verkaufen (nach ${RULES.STEAM_FEE * 100} % Gebühr, simuliert).${L.length < ids.length ? '<br><span class="muted">' + (ids.length - L.length) + ' markierte bleiben (auf einem Platz oder gebunden).</span>' : ''}`, 'Ja, verkaufen', 'steam', () => {
+    confirmBox('Sell on the Steam Market?', `Sell ${L.length === 1 ? '<b>' + esc(rname(L[0])) + '</b>' : '<b>' + L.length + ' planets</b>'} now for <b>${Game.euro(sum)}</b> (after the ${RULES.STEAM_FEE * 100}% fee, simulated).${L.length < ids.length ? '<br><span class="muted">' + (ids.length - L.length) + ' selected stay (on a slot or account-bound).</span>' : ''}`, 'Yes, sell', 'steam', () => {
       let n = 0, v = 0; for (const it of L) { const r = Game.steamSell(it.id); if (r.ok) { n++; v += r.v; } }
-      sel().marks.clear(); Sfx.coin(3); toast(n + ' verkauft für ' + Game.euro(v), 'ok', IC.steam);
+      sel().marks.clear(); Sfx.coin(3); toast(n + ' sold for ' + Game.euro(v), 'ok', IC.steam);
     });
   }
   function burnMany(ids) {
     const all = ids.map((id) => Game.byId(id)).filter(Boolean), L = all.filter((it) => !Game.canBurn(it));
-    if (!L.length) { toast(all.length === 1 ? Game.canBurn(all[0]) : 'Nichts davon ist verbrennbar (auf einem Platz, gebunden, Sonne oder Schwarzes Loch).', 'err'); return; }
+    if (!L.length) { toast(all.length === 1 ? Game.canBurn(all[0]) : 'None of these can be burned (on a slot, account-bound, Sun or Black Hole).', 'err'); return; }
     if (L.length === 1) { Flow.openBurn(L[0]); return; }
     const sum = { staub: 0 }; L.forEach((it) => { sum.staub += Game.burnGain(it.rarity, it).staub; });
-    confirmBox('Bist du sicher?', `<b>${L.length} Planeten</b> werden für immer verbrannt. Du bekommst <b>${de(sum.staub)} Sternenstaub</b> und pro Planet eine Chance auf einen Schlüssel. Jede Explosion kannst du im Friedhof als Replay ansehen.${L.length < all.length ? '<br><span class="muted">' + (all.length - L.length) + ' markierte bleiben (auf einem Platz oder nicht verbrennbar).</span>' : ''}`, 'Ja, verbrennen', 'danger', () => {
+    confirmBox('Are you sure?', `<b>${L.length} planets</b> will be burned forever. You get <b>${de(sum.staub)} Stardust</b> and a Key chance for each planet. You can replay every explosion in the Graveyard.${L.length < all.length ? '<br><span class="muted">' + (all.length - L.length) + ' selected stay (on a slot or not burnable).</span>' : ''}`, 'Yes, burn them', 'danger', () => {
       const style = lsGet('planet-alpha-burnstyle', 'supernova');
       let keys = 0; for (const it of L) { const r = Game.burn(it.id, style); if (r.ok) { keys += r.res.key; sum.staub = sum.staub; } }
-      sel().marks.clear(); Sfx.burnPop(Math.max(...L.map((x) => RAR.indexOf(x.rarity)))); toast(L.length + ' verbrannt: +' + de(sum.staub) + ' Staub' + (keys ? ', +' + keys + ' Schlüssel!' : ''), 'gold', IC.fire); if (keys) sum.key = keys;
+      sel().marks.clear(); Sfx.burnPop(Math.max(...L.map((x) => RAR.indexOf(x.rarity)))); toast(L.length + ' burned: +' + de(sum.staub) + ' Dust' + (keys ? ', +' + keys + (keys > 1 ? ' Keys!' : ' Key!') : ''), 'gold', IC.fire); if (keys) sum.key = keys;
       flyGain($('#main'), sum);
     });
   }
-  function flyTo(it) { if (!it || it.gi == null) { toast('Für dieses Item gibt es keinen Ort in der Galaxie.', 'err'); return; } go('galaxy'); setTimeout(() => { try { Space.setCourse(it.gi); } catch (e) {} }, 400); }
+  function flyTo(it) { if (!it || it.gi == null) { toast('This item has no location in the Galaxy.', 'err'); return; } go('galaxy'); setTimeout(() => { try { Space.setCourse(it.gi); } catch (e) {} }, 400); }
   const fmtH = (h) => h >= 1 ? de(h, 1) + ' h' : Math.round(h * 60) + ' min';
-  const statCols = (it, lvl) => { const st = pstats(it, lvl); if (!st) return '<td class="n">–</td><td></td>'; return `<td class="n">${de(st.dustH, 1)}</td><td class="nw"><span class="muted small">${RAR_LABEL[it.rarity]}-Truhe</span></td>`; };
+  const statCols = (it, lvl) => { const st = pstats(it, lvl); if (!st) return '<td class="n">–</td><td></td>'; return `<td class="n">${de(st.dustH, 1)}</td><td class="nw"><span class="muted small">${RAR_LABEL[it.rarity]} Chest</span></td>`; };
   const chestRange = (r) => { const lo = Math.max(1, Math.round(RULES.DUST_H[r] * RULES.CHEST_ROLL[0])), hi = Math.max(1, Math.round(RULES.DUST_H[r] * RULES.CHEST_ROLL[1])); return lo === hi ? String(lo) : lo + '–' + hi; };
   // Werte eines Planeten (Inspektor): nur noch Seltenheit → Staub/h und Truhen-Takt
   function statDl(it, lvl) {
     const st = pstats(it, lvl); if (!st) return '';
-    return `<dt>Staub</dt><dd>${chestRange(it.rarity)} pro Truhe</dd>
-      <dt>Truhe</dt><dd><span class="chipc" style="--rc:${RAR_COLOR[it.rarity]}">${IC.chest(RAR_COLOR[it.rarity])}${RAR_LABEL[it.rarity]}-Truhe</span> alle ${fmtH(st.chestMin / 60)}</dd>
-      <dt>Ergibt</dt><dd>≈ ${de(st.dustH, 1)} Staub/h${lvl > 1 ? ' <span class="muted small">(Platz Lvl ' + lvl + ')</span>' : ''}</dd>`;
+    return `<dt>Dust</dt><dd>${chestRange(it.rarity)} per chest</dd>
+      <dt>Chest</dt><dd><span class="chipc" style="--rc:${RAR_COLOR[it.rarity]}">${IC.chest(RAR_COLOR[it.rarity])}${RAR_LABEL[it.rarity]} Chest</span> every ${fmtH(st.chestMin / 60)}</dd>
+      <dt>Yield</dt><dd>≈ ${de(st.dustH, 1)} Dust/h${lvl > 1 ? ' <span class="muted small">(Slot Lvl ' + lvl + ')</span>' : ''}</dd>`;
   }
 
   // ======================================================================
@@ -621,7 +621,7 @@ const UI = (() => {
   }
   function rfBar(key, base) {
     const all = base.length, cnt = (r) => base.filter((x) => x.rarity === r).length; const rars = ORD.filter((r) => RAR.includes(r) || cnt(r));
-    return `<button class="fl ${RF[key].size ? '' : 'on'}" data-act="rfil" data-k="${key}" data-v="">Alle <span class="c">${all}</span></button>` + rars.map((r) => `<button class="fl ${RF[key].has(r) ? 'on' : ''}" data-act="rfil" data-k="${key}" data-v="${r}"><i style="background:${RAR_COLOR[r]}"></i>${RAR_LABEL[r]} <span class="c">${cnt(r)}</span></button>`).join('');
+    return `<button class="fl ${RF[key].size ? '' : 'on'}" data-act="rfil" data-k="${key}" data-v="">All <span class="c">${all}</span></button>` + rars.map((r) => `<button class="fl ${RF[key].has(r) ? 'on' : ''}" data-act="rfil" data-k="${key}" data-v="${r}"><i style="background:${RAR_COLOR[r]}"></i>${RAR_LABEL[r]} <span class="c">${cnt(r)}</span></button>`).join('');
   }
   // Inventar: oben Items (Key, Fragmente, Splitter) als Kacheln, darunter Planeten als Raster oder Liste
   const ITEMS = ['sig', 'key', 'am', ...CHESTS];
@@ -631,28 +631,28 @@ const UI = (() => {
   function itemTile(k, small, row) {
     const can = k === 'sig' ? 'hasSig' : GOODS[k].chest ? 'has:' + k : '';
     return `<div class="tile it ${MAT[k]} ${small ? 'sm' : ''}" ${small && !row ? `data-act="openItem" data-id="i:${k}"` : `data-row data-id="i:${k}"`} style="--rc:${GOODS[k].color}" title="${GOODS[k].label}">
-      <span class="ic">${wzOn() ? (k === 'key' ? IC.key : k === 'am' ? IC.amL : gIcon(k)) : gIcon(k)}</span><b class="cnt" data-b="bag:${k}"></b><span class="nm">${GOODS[k].chest && wzOn() ? `<span class="rw r-${GOODS[k].chest}" style="--rwc:${GOODS[k].color}">${GOODS[k].short}</span>` : GOODS[k].short}</span>${can ? `<span class="ready" data-show="${can}">öffnen</span>` : ''}</div>`;
+      <span class="ic">${wzOn() ? (k === 'key' ? IC.key : k === 'am' ? IC.amL : gIcon(k)) : gIcon(k)}</span><b class="cnt" data-b="bag:${k}"></b><span class="nm">${GOODS[k].chest && wzOn() ? `<span class="rw r-${GOODS[k].chest}" style="--rwc:${GOODS[k].color}">${GOODS[k].short}</span>` : GOODS[k].short}</span>${can ? `<span class="ready" data-show="${can}">open</span>` : ''}</div>`;
   }
   function planetTile(it, opt) {
     opt = opt || {}; const st = pstats(it), so = Game.slotOf(it.id), s = sel(), on = !opt.link && s.marks.has(it.id);
-    const tag = so ? `<span class="tg m">${IC.pick}Platz ${S().slots.indexOf(so.slot) + 1}</span>` : it.lock === 'burn' ? '<span class="tg h">Übung</span>' : it.lock === 'start' ? '<span class="tg">gebunden</span>' : '';
+    const tag = so ? `<span class="tg m">${IC.pick}Slot ${S().slots.indexOf(so.slot) + 1}</span>` : it.lock === 'burn' ? '<span class="tg h">Practice</span>' : it.lock === 'start' ? '<span class="tg">bound</span>' : '';
     const life = '';
     return `<div class="tile pt ${on ? 'sel' : ''}" ${opt.link ? `data-act="openItem" data-id="${it.id}"` : `data-row data-id="${it.id}"`} style="--rc:${RAR_COLOR[it.rarity]}" title="${esc(rname(it))}">
-      ${opt.link ? '' : `<button class="cb ${on ? 'on' : ''}" data-mark="${it.id}" aria-label="markieren"></button>`}
-      <span class="art">${thumb(it)}</span><span class="nm">${opt.link ? ser(it.serial) : rnameH(it)}</span><span class="meta">${isNew(it) ? '<span class="tg new">NEU</span>' : tag || (st ? '<span class="muted">' + de(st.dustH, 1) + ' Staub/h</span>' : '<span class="muted">Sammlerstück</span>')}</span>${life}</div>`;
+      ${opt.link ? '' : `<button class="cb ${on ? 'on' : ''}" data-mark="${it.id}" aria-label="select"></button>`}
+      <span class="art">${thumb(it)}</span><span class="nm">${opt.link ? ser(it.serial) : rnameH(it)}</span><span class="meta">${isNew(it) ? '<span class="tg new">NEW</span>' : tag || (st ? '<span class="muted">' + de(st.dustH, 1) + ' Dust/h</span>' : '<span class="muted">Collectible</span>')}</span>${life}</div>`;
   }
   SCREENS.planets = {
     insp: true, rows: () => ITEMS.map((k) => 'i:' + k).concat(planetList().map((x) => x.id)),
     html: () => {
       const base = S().items.filter((x) => x.t === 'planet'), L = planetList(), s = sel();
-      const seg = `<div class="seg"><button class="${invView === 'grid' ? 'on' : ''}" data-act="invView" data-v="grid">Raster</button><button class="${invView === 'list' ? 'on' : ''}" data-act="invView" data-v="list">Liste</button></div>`;
-      const planets = !L.length ? `<div class="empty"><b>${base.length ? 'Kein Planet passt zum Filter' : 'Noch keine Planeten'}</b>${base.length ? 'Filter auf „Alle“ stellen.' : 'Öffne ein Signal in der Post (Taste O).'}</div>`
+      const seg = `<div class="seg"><button class="${invView === 'grid' ? 'on' : ''}" data-act="invView" data-v="grid">Grid</button><button class="${invView === 'list' ? 'on' : ''}" data-act="invView" data-v="list">List</button></div>`;
+      const planets = !L.length ? `<div class="empty"><b>${base.length ? 'No planet matches the filter' : 'No planets yet'}</b>${base.length ? 'Set the filter to “All”.' : 'Open a Signal Card (key O).'}</div>`
         : invView === 'grid' ? `<div class="tiles">${L.map((it) => planetTile(it)).join('')}</div>`
-        : `<table class="tbl inv"><thead><tr><th class="cbx"><button class="cb" data-markall aria-label="alle markieren"></button></th>${th('rar', 'Planet')}${th('dust', 'Staub/h', 'r')}<th>Truhe</th>${th('job', 'Einsatz')}${th('steam', 'Steam', 'r')}</tr></thead><tbody>
-        ${L.map((it) => { const so = Game.slotOf(it.id); return `<tr data-row data-id="${it.id}">${cbx(it.id, s.marks.has(it.id))}<td>${plCell(it)}</td>${statCols(it, so ? so.slot.lvl : 1)}<td>${jobTag(it)}</td><td class="n">${it.lock ? '<span class="muted">gebunden</span>' : Game.euro(Game.steamValue(it))}</td></tr>`; }).join('')}</tbody></table>`;
-      return `<div class="hd"><h1>Inventar</h1><div class="r"><div class="search">${IC.search}<input class="input" id="invQ" placeholder="Seriennr. suchen" value="${esc(invQ)}"></div>${seg}</div></div><div class="tbar">${rfBar('planets', base)}</div>
-      <div class="body"><div class="sec"><div class="lab">Items <span class="muted">· stapeln sich ohne Grenze</span><span class="sp"></span><button class="btn sm gold" data-act="openChests" data-k="all" data-en="hasChest">${IC.chest('currentColor')}Alle Truhen öffnen</button></div><div class="tiles items">${ITEMS.map((k) => itemTile(k)).join('')}</div></div>
-        <div class="sec"><div class="lab">Planeten <span class="muted">· ${L.length}</span><span class="sp"></span><button class="lk" data-markall ${invView === 'grid' && L.length ? '' : 'style="visibility:hidden"'}>alle markieren</button></div>${planets}</div></div>`;
+        : `<table class="tbl inv"><thead><tr><th class="cbx"><button class="cb" data-markall aria-label="select all"></button></th>${th('rar', 'Planet')}${th('dust', 'Dust/h', 'r')}<th>Chest</th>${th('job', 'Status')}${th('steam', 'Steam', 'r')}</tr></thead><tbody>
+        ${L.map((it) => { const so = Game.slotOf(it.id); return `<tr data-row data-id="${it.id}">${cbx(it.id, s.marks.has(it.id))}<td>${plCell(it)}</td>${statCols(it, so ? so.slot.lvl : 1)}<td>${jobTag(it)}</td><td class="n">${it.lock ? '<span class="muted">bound</span>' : Game.euro(Game.steamValue(it))}</td></tr>`; }).join('')}</tbody></table>`;
+      return `<div class="hd"><h1>Inventory</h1><div class="r"><div class="search">${IC.search}<input class="input" id="invQ" placeholder="Search serial no." value="${esc(invQ)}"></div>${seg}</div></div><div class="tbar">${rfBar('planets', base)}</div>
+      <div class="body"><div class="sec"><div class="lab">Items <span class="muted">· stack without limit</span><span class="sp"></span><button class="btn sm gold" data-act="openChests" data-k="all" data-en="hasChest">${IC.chest('currentColor')}Open all chests</button></div><div class="tiles items">${ITEMS.map((k) => itemTile(k)).join('')}</div></div>
+        <div class="sec"><div class="lab">Planets <span class="muted">· ${L.length}</span><span class="sp"></span><button class="lk" data-markall ${invView === 'grid' && L.length ? '' : 'style="visibility:hidden"'}>select all</button></div>${planets}</div></div>`;
     },
     mount: (el) => { const q = $('#invQ', el); if (q) q.oninput = () => { invQ = q.value; const p = q.selectionStart; render(); const q2 = $('#invQ'); q2.focus(); q2.setSelectionRange(p, p); }; Gfx.prioritize(planetList().slice(0, 40).map((it) => it.rarity + ':' + it.seed)); },
     insp: (id) => isItem(id) ? itemInsp(id.slice(2)) : planetInsp(Game.byId(id)),
@@ -663,27 +663,27 @@ const UI = (() => {
       ids = ids.filter((id) => !isItem(id));
       const free = ids.filter((id) => !Game.slotOf(id)).length;
       const v = ids.map(Game.byId).filter((it) => it && !Game.slotOf(it.id) && !it.lock).reduce((a, it) => a + Game.steamValue(it) * (1 - RULES.STEAM_FEE), 0);
-      return [{ k: 'M', label: 'Auf Plätze', run: (L) => { assignMany(L); sel().marks.clear(); }, off: !free && 'Alle markierten fördern schon.' },
-        { k: 'V', label: 'Verkaufen ' + Game.euro(v), run: sellMany, off: !free && 'Erst vom Platz nehmen.' },
-        { k: 'B', label: 'Verbrennen', d: 1, run: burnMany, off: !free && 'Erst vom Platz nehmen.' }];
+      return [{ k: 'M', label: 'Place on slots', run: (L) => { assignMany(L); sel().marks.clear(); }, off: !free && 'All selected are already mining.' },
+        { k: 'V', label: 'Sell ' + Game.euro(v), run: sellMany, off: !free && 'Remove them from their slots first.' },
+        { k: 'B', label: 'Burn', d: 1, run: burnMany, off: !free && 'Remove them from their slots first.' }];
     },
     leave: () => stopDetailSound()
   };
   function planetInsp(it) {
-    if (!it) return `<div class="empty"><b>Nichts ausgewählt</b>Wähle links einen Planeten (J/K oder Klick).</div>`;
+    if (!it) return `<div class="empty"><b>Nothing selected</b>Pick a planet on the left (J/K or click).</div>`;
     const so = Game.slotOf(it.id), star = !RAR.includes(it.rarity), tr = Gfx.traits(it), bw = Game.canBurn(it), g = star ? null : Game.burnGain(it.rarity, it);
-    const d = new Date(it.got).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    const d = new Date(it.got).toLocaleString('en-US', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
     let btns;
-    if (so) btns = `<button class="btn primary" data-act="toSlotView" data-id="${it.id}">${kb('Enter')}Zum Platz</button><button class="btn" data-key="u" data-act="unassign" data-slot="${so.slot.id}">${kb('U')}Vom Platz</button>`;
-    else if (star) btns = `<button class="btn steam full" data-key="v" data-act="sellOne" data-id="${it.id}">${kb('V')}Verkaufen · ${euroNet(Game.steamValue(it))}</button>`;
-    else btns = `${it.lock === 'burn' ? '' : `<button class="btn primary" data-key="m" data-act="toSlot" data-id="${it.id}">${kb('M')}Auf einen Platz</button>`}${it.lock ? '' : `<button class="btn" data-key="v" data-act="sellOne" data-id="${it.id}">${kb('V')}Verkaufen</button>`}<button class="btn" data-key="f" data-act="flyTo" data-id="${it.id}">${kb('F')}Hinfliegen</button>
-          ${bw ? '' : `<button class="btn x ${it.lock === 'burn' ? 'primary' : ''} full" data-key="b" data-act="burn" data-id="${it.id}">${kb('B')}Verbrennen …</button>`}`;
-    return `<div id="dvslot"></div><h2>${rnameH(it)}</h2><div class="sub">seed ${it.seed} · ${it.lock === 'start' ? 'dein erster Planet, an dein Konto gebunden' : it.lock === 'burn' ? 'Übungs-Planet, nur zum Verbrennen' : it.bought ? 'vom Steam-Markt' : 'Steam-Item'}</div>
-      <dl><dt>Seltenheit</dt><dd>${rr(it.rarity)}</dd>${statDl(it, so ? so.slot.lvl : 1)}<dt>Einsatz</dt><dd>${jobTag(it)}</dd><dt>Merkmale</dt><dd><span class="traits">${tr.length ? tr.map((t) => `<span class="chip ${t[0] === '✦' ? 'hot' : ''}">${t}</span>`).join('') : '<span class="chip">schlicht</span>'}</span></dd>
-        ${star ? '<dt>Art</dt><dd>Zusatz-Drop, Sammlerstück, nicht verbrennbar</dd>' : `<dt>Burn-Ertrag</dt><dd>${bw ? '<span class="muted">' + esc(bw) + '</span>' : `<span class="loot"><span class="chip">${IC.staub}${de(g.staub)}</span>${g.keyP ? `<span class="chip">${IC.key}${de(g.keyP, 1)} %</span>` : ''}</span>`}</dd>`}
-        <dt>Gefunden</dt><dd>${d}</dd><dt>Im Umlauf</dt><dd data-bh="supplyA:${it.id}"></dd><dt>Verbrannt</dt><dd data-b="supplyB:${it.id}"></dd>
-        <dt>Steam (nach Gebühr)</dt><dd>${it.lock ? 'nicht handelbar' : euroNet(Game.steamValue(it))}</dd></dl>
-      <div class="btns">${btns}<button class="btn ghost full" data-key="l" data-act="detailSound">${kb('L')}${IC.sound} Klang des Planeten</button></div>`;
+    if (so) btns = `<button class="btn primary" data-act="toSlotView" data-id="${it.id}">${kb('Enter')}Go to slot</button><button class="btn" data-key="u" data-act="unassign" data-slot="${so.slot.id}">${kb('U')}Remove</button>`;
+    else if (star) btns = `<button class="btn steam full" data-key="v" data-act="sellOne" data-id="${it.id}">${kb('V')}Sell · ${euroNet(Game.steamValue(it))}</button>`;
+    else btns = `${it.lock === 'burn' ? '' : `<button class="btn primary" data-key="m" data-act="toSlot" data-id="${it.id}">${kb('M')}Place on a slot</button>`}${it.lock ? '' : `<button class="btn" data-key="v" data-act="sellOne" data-id="${it.id}">${kb('V')}Sell</button>`}<button class="btn" data-key="f" data-act="flyTo" data-id="${it.id}">${kb('F')}Fly there</button>
+          ${bw ? '' : `<button class="btn x ${it.lock === 'burn' ? 'primary' : ''} full" data-key="b" data-act="burn" data-id="${it.id}">${kb('B')}Burn …</button>`}`;
+    return `<div id="dvslot"></div><h2>${rnameH(it)}</h2><div class="sub">seed ${it.seed} · ${it.lock === 'start' ? 'your first planet, bound to your account' : it.lock === 'burn' ? 'Practice Planet, for burning only' : it.bought ? 'from the Steam Market' : 'Steam item'}</div>
+      <dl><dt>Rarity</dt><dd>${rr(it.rarity)}</dd>${statDl(it, so ? so.slot.lvl : 1)}<dt>Status</dt><dd>${jobTag(it)}</dd><dt>Traits</dt><dd><span class="traits">${tr.length ? tr.map((t) => `<span class="chip ${t[0] === '✦' ? 'hot' : ''}">${t}</span>`).join('') : '<span class="chip">plain</span>'}</span></dd>
+        ${star ? '<dt>Type</dt><dd>Bonus drop, collectible, cannot be burned</dd>' : `<dt>Burn reward</dt><dd>${bw ? '<span class="muted">' + esc(bw) + '</span>' : `<span class="loot"><span class="chip">${IC.staub}${de(g.staub)}</span>${g.keyP ? `<span class="chip">${IC.key}${de(g.keyP, 1)} %</span>` : ''}</span>`}</dd>`}
+        <dt>Found</dt><dd>${d}</dd><dt>In circulation</dt><dd data-bh="supplyA:${it.id}"></dd><dt>Burned</dt><dd data-b="supplyB:${it.id}"></dd>
+        <dt>Steam (after fee)</dt><dd>${it.lock ? 'not tradable' : euroNet(Game.steamValue(it))}</dd></dl>
+      <div class="btns">${btns}<button class="btn ghost full" data-key="l" data-act="detailSound">${kb('L')}${IC.sound} Planet sound</button></div>`;
   }
   // Planet groß ansehen (Nicolas 06.12.: es gab nirgends einen Knopf dafür): Vollbild, ziehen = drehen, Mausrad = zoomen, ◀ ▶ blättern
   let pv = null;
@@ -692,11 +692,11 @@ const UI = (() => {
     const L = S().items.filter((x) => x.t === 'planet'); let i = Math.max(0, L.findIndex((x) => x.id === it.id));
     if (pv) pv.close(true);
     const o = document.createElement('div'); o.className = 'pview';
-    o.innerHTML = `<div class="pv-stage"><div class="pv-hint">Ziehen = drehen · Mausrad = zoomen</div></div><aside class="pv-side"><div class="pv-info"></div><div class="pv-nav"><button class="btn" data-pv="prev">${kb('◀')}Zurück</button><span class="pv-n"></span><button class="btn" data-pv="next">Weiter${kb('▶')}</button></div><button class="btn ghost full" data-pv="snd">${kb('L')}${IC.sound} Klang</button><button class="btn primary full" data-pv="close">${kb('Esc')}Schließen</button></aside>`;
+    o.innerHTML = `<div class="pv-stage"><div class="pv-hint">Drag to rotate · scroll to zoom</div></div><aside class="pv-side"><div class="pv-info"></div><div class="pv-nav"><button class="btn" data-pv="prev">${kb('◀')}Back</button><span class="pv-n"></span><button class="btn" data-pv="next">Next${kb('▶')}</button></div><button class="btn ghost full" data-pv="snd">${kb('L')}${IC.sound} Sound</button><button class="btn primary full" data-pv="close">${kb('Esc')}Close</button></aside>`;
     document.body.append(o);
     const stage = $('.pv-stage', o), v = new Gfx.Viewer(stage, { dist: 0.8, spin: true, y: 0.12 });
     const show = () => { const x = L[i]; const so = Game.slotOf(x.id), tr = Gfx.traits(x);
-      $('.pv-info', o).innerHTML = `<div class="lab">${rr(x.rarity)}</div><h2>${rnameH(x)}</h2><div class="sub">seed ${x.seed}${so ? ' · auf Platz ' + (S().slots.indexOf(so.slot) + 1) : ''}</div><dl>${statDl(x, so ? so.slot.lvl : 1)}<dt>Merkmale</dt><dd><span class="traits">${tr.length ? tr.map((t) => `<span class="chip ${t[0] === '✦' ? 'hot' : ''}">${t}</span>`).join('') : '<span class="chip">schlicht</span>'}</span></dd></dl>`;
+      $('.pv-info', o).innerHTML = `<div class="lab">${rr(x.rarity)}</div><h2>${rnameH(x)}</h2><div class="sub">seed ${x.seed}${so ? ' · on Slot ' + (S().slots.indexOf(so.slot) + 1) : ''}</div><dl>${statDl(x, so ? so.slot.lvl : 1)}<dt>Traits</dt><dd><span class="traits">${tr.length ? tr.map((t) => `<span class="chip ${t[0] === '✦' ? 'hot' : ''}">${t}</span>`).join('') : '<span class="chip">plain</span>'}</span></dd></dl>`;
       $('.pv-n', o).textContent = (i + 1) + ' / ' + L.length; o.style.setProperty('--rc', RAR_COLOR[x.rarity] || '#888');
       v.o.dist = 0.8; v.d = null; v.set(x); if (snd) { stopSnd(); playSnd(); } };
     let snd = null; const stopSnd = () => { if (snd) { try { snd.stop(0.4); } catch (e) {} snd = null; } };
@@ -716,19 +716,19 @@ const UI = (() => {
   // Verlauf: alle gefundenen Planeten (auch verbrannte), einmal an einer Stelle
   // ======================================================================
   function historyList() {
-    const L = S().items.filter((x) => x.t === 'planet').map((it) => ({ id: it.id, it, at: it.got, st: Game.slotOf(it.id) ? 'fördert' : 'im Inventar' }));
-    S().graves.forEach((g, i) => L.push({ id: 'g:' + i, g, at: g.gotAt || g.at, st: 'verbrannt' }));
+    const L = S().items.filter((x) => x.t === 'planet').map((it) => ({ id: it.id, it, at: it.got, st: Game.slotOf(it.id) ? 'mining' : 'in inventory' }));
+    S().graves.forEach((g, i) => L.push({ id: 'g:' + i, g, at: g.gotAt || g.at, st: 'burned' }));
     return L.sort((a, b) => b.at - a.at);
   }
   SCREENS.history = {
     insp: true, rows: () => historyList().map((x) => x.id),
     html: () => { const L = historyList();
-      return `<div class="hd"><h1>Verlauf</h1><span class="muted small">Alle Planeten, die du je gefunden hast · ${L.length}</span></div>
-      <div class="body">${L.length ? `<table class="tbl hist"><thead><tr><th>Planet</th><th>Seltenheit</th><th>Gefunden</th><th>Status</th></tr></thead><tbody>
-        ${L.map((x) => x.it ? `<tr data-row data-id="${x.id}"><td>${plCell(x.it)}</td><td>${rr(x.it.rarity)}</td><td class="muted small">${new Date(x.at).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</td><td>${jobTag(x.it)}</td></tr>`
-          : `<tr data-row data-id="${x.id}" class="dim"><td><div class="pl"><span class="pic">${Gfx.thumbImg(x.g)}</span>${RAR_LABEL[x.g.rarity]} ${ser(x.g.serial)}</div></td><td>${rr(x.g.rarity)}</td><td class="muted small">${new Date(x.at).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</td><td><span class="job x">verbrannt</span></td></tr>`).join('')}</tbody></table>`
-        : '<div class="empty"><b>Noch nichts gefunden</b>Öffne eine Signal-Karte im Inventar.</div>'}</div>`; },
-    insp: (id) => { if (String(id).slice(0, 2) === 'g:') { const g = S().graves[+id.slice(2)]; return g ? `<h2>${RAR_LABEL[g.rarity]} ${ser(g.serial)}</h2><div class="sub">verbrannt am ${new Date(g.at).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}</div><button class="btn wide" data-act="replay" data-i="${id.slice(2)}">${IC.replay}Explosion ansehen</button>` : ''; } return planetInsp(Game.byId(id)); },
+      return `<div class="hd"><h1>History</h1><span class="muted small">Every planet you have ever found · ${L.length}</span></div>
+      <div class="body">${L.length ? `<table class="tbl hist"><thead><tr><th>Planet</th><th>Rarity</th><th>Found</th><th>Status</th></tr></thead><tbody>
+        ${L.map((x) => x.it ? `<tr data-row data-id="${x.id}"><td>${plCell(x.it)}</td><td>${rr(x.it.rarity)}</td><td class="muted small">${new Date(x.at).toLocaleString('en-US', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</td><td>${jobTag(x.it)}</td></tr>`
+          : `<tr data-row data-id="${x.id}" class="dim"><td><div class="pl"><span class="pic">${Gfx.thumbImg(x.g)}</span>${RAR_LABEL[x.g.rarity]} ${ser(x.g.serial)}</div></td><td>${rr(x.g.rarity)}</td><td class="muted small">${new Date(x.at).toLocaleString('en-US', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</td><td><span class="job x">burned</span></td></tr>`).join('')}</tbody></table>`
+        : '<div class="empty"><b>Nothing found yet</b>Open a Signal Card in your inventory.</div>'}</div>`; },
+    insp: (id) => { if (String(id).slice(0, 2) === 'g:') { const g = S().graves[+id.slice(2)]; return g ? `<h2>${RAR_LABEL[g.rarity]} ${ser(g.serial)}</h2><div class="sub">burned on ${new Date(g.at).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' })}</div><button class="btn wide" data-act="replay" data-i="${id.slice(2)}">${IC.replay}Watch explosion</button>` : ''; } return planetInsp(Game.byId(id)); },
     viewItem: (id) => Game.byId(id),
     enter: (id) => { const it = Game.byId(id); if (it) go('planets', { cur: id }); }
   };
@@ -736,27 +736,27 @@ const UI = (() => {
   // ======================================================================
   // Plätze: Karten. Level gehört zum PLATZ (mehr Truhen pro Stunde für jeden Planeten darauf).
   // ======================================================================
-  const lvlPips = (n) => `<span class="tpips" title="Platz-Level ${n} von ${RULES.SLOT_LVL_MAX}">${Array.from({ length: RULES.SLOT_LVL_MAX - 1 }, (_, i) => `<i class="${i < n - 1 ? 'on' : ''}"></i>`).join('')}</span>`;
+  const lvlPips = (n) => `<span class="tpips" title="Slot level ${n} of ${RULES.SLOT_LVL_MAX}">${Array.from({ length: RULES.SLOT_LVL_MAX - 1 }, (_, i) => `<i class="${i < n - 1 ? 'on' : ''}"></i>`).join('')}</span>`;
   const chestRow = (sid, it) => { const c = wzOn() ? 'currentColor' : RAR_COLOR[it.rarity]; return `<span class="chrow" style="--rc:${RAR_COLOR[it.rarity]}">${Array.from({ length: RULES.CHEST_CAP }, (_, i) => `<i data-cls="on|chestOn:${sid}:${i}" style="--i:${i}">${IC.chest(c)}</i>`).join('')}</span>`; };
   B.chestOn = (a) => { const [sid, i] = a.split(':'); return Game.store(slot(sid)).chests > +i; };
   function slotCard(s, i, link) {
     const it = s.pid && Game.byId(s.pid), st = it && pstats(it, s.lvl), on = link ? `data-act="openSlot" data-slot="${s.id}"` : `data-row data-id="${s.id}"`;
-    const head = `<div class="sh"><b>Platz ${i + 1}</b><span class="sp"></span><span class="lvl${s.lvl >= RULES.SLOT_LVL_MAX ? ' max' : ''}">Lvl ${s.lvl}</span>${lvlPips(s.lvl)}</div>`;
-    if (!it) return `<div class="scard free" ${on}>${head}<div class="fr">${IC.plus}<b>Frei</b><span>Setz einen Planeten ein. Er legt jede Stunde eine Truhe ab.</span></div><button class="btn primary wide" data-act="pickFor" data-slot="${s.id}">Planet einsetzen</button></div>`;
+    const head = `<div class="sh"><b>Slot ${i + 1}</b><span class="sp"></span><span class="lvl${s.lvl >= RULES.SLOT_LVL_MAX ? ' max' : ''}">Lvl ${s.lvl}</span>${lvlPips(s.lvl)}</div>`;
+    if (!it) return `<div class="scard free" ${on}>${head}<div class="fr">${IC.plus}<b>Empty</b><span>Place a planet here. It drops a chest every hour.</span></div><button class="btn primary wide" data-act="pickFor" data-slot="${s.id}">Place planet</button></div>`;
     return `<div class="scard" ${on} style="--rc:${RAR_COLOR[it.rarity]}" data-cls="full|mineFull:${s.id}">${head}
-      <div class="who"><span class="art">${thumb(it)}</span><span class="nm"><b>${rnameH(it)}</b><span class="muted small pr">${de(st.dustH, 1)} Staub/h${wzOn() ? '' : ' · ' + RAR_LABEL[it.rarity] + '-Truhen'}</span></span></div>
-      <div class="lag"><div class="row"><span class="lab">Truhen</span><span class="sp"></span><span class="small" data-b="mineAmt:${s.id}"></span></div>${chestRow(s.id, it)}<span class="meter thin"><i data-p="nextP:${s.id}"></i></span><div class="muted small st" data-b="mineDust:${s.id}"></div></div>
-      <button class="btn gold wide" data-act="collect" data-slot="${s.id}" data-en="canCollect:${s.id}">Abholen <span class="muted" data-b="mineDustS:${s.id}"></span></button></div>`;
+      <div class="who"><span class="art">${thumb(it)}</span><span class="nm"><b>${rnameH(it)}</b><span class="muted small pr">${de(st.dustH, 1)} Dust/h${wzOn() ? '' : ' · ' + RAR_LABEL[it.rarity] + ' Chests'}</span></span></div>
+      <div class="lag"><div class="row"><span class="lab">Chests</span><span class="sp"></span><span class="small" data-b="mineAmt:${s.id}"></span></div>${chestRow(s.id, it)}<span class="meter thin"><i data-p="nextP:${s.id}"></i></span><div class="muted small st" data-b="mineDust:${s.id}"></div></div>
+      <button class="btn gold wide" data-act="collect" data-slot="${s.id}" data-en="canCollect:${s.id}">Collect <span class="muted" data-b="mineDustS:${s.id}"></span></button></div>`;
   }
   function lockCard(link) {
     const n = Game.nextSlotN(); if (n > RULES.SLOT_CAP) return '';
-    return `<div class="scard lock" ${link ? 'data-go="slots"' : 'data-row data-id="lock"'}><div class="sh"><b>Platz ${n}</b><span class="sp"></span>${IC.lock}</div><div class="fr">${wzOn() ? IC.key : IC.key}<b>Gesperrt</b><span data-b="unlockTxt"></span></div><button class="btn gold wide" data-act="unlock" data-en="canUnlock">Freischalten</button></div>`;
+    return `<div class="scard lock" ${link ? 'data-go="slots"' : 'data-row data-id="lock"'}><div class="sh"><b>Slot ${n}</b><span class="sp"></span>${IC.lock}</div><div class="fr">${wzOn() ? IC.key : IC.key}<b>Locked</b><span data-b="unlockTxt"></span></div><button class="btn gold wide" data-act="unlock" data-en="canUnlock">Unlock</button></div>`;
   }
   SCREENS.slots = {
     insp: true, rows: () => S().slots.map((x) => x.id).concat(Game.nextSlotN() <= RULES.SLOT_CAP ? ['lock'] : []),
-    html: () => `<div class="hd"><h1>Plätze</h1><span class="muted small">belegt <b data-b="slotsUsed"></b> · max ${RULES.SLOT_CAP}</span><div class="r"><span class="muted small" data-b="mineTotal"></span><button class="btn gold" data-act="collectAll" data-en="anyCollect">${kb('A')}Alles abholen</button></div></div>
+    html: () => `<div class="hd"><h1>Slots</h1><span class="muted small">in use <b data-b="slotsUsed"></b> · max ${RULES.SLOT_CAP}</span><div class="r"><span class="muted small" data-b="mineTotal"></span><button class="btn gold" data-act="collectAll" data-en="anyCollect">${kb('A')}Collect all</button></div></div>
       <div class="body"><div class="scards">${S().slots.map((x, i) => slotCard(x, i)).join('')}${lockCard()}</div>
-      <p class="note pad">Jeder Planet legt pro Stunde eine Truhe seiner Seltenheit ab. Bei ${RULES.CHEST_CAP} Truhen pausiert der Platz, bis du abholst. Das Level gehört zum <b>Platz</b>: Level 1 bringt alle ${slotMin(1)} min eine Truhe, Level ${RULES.SLOT_LVL_MAX} alle ${slotMin(RULES.SLOT_LVL_MAX)} min (2 pro Stunde).</p></div>`,
+      <p class="note pad">Each planet drops one chest of its rarity per hour. At ${RULES.CHEST_CAP} chests the slot pauses until you collect. The level belongs to the <b>slot</b>: level 1 gives a chest every ${slotMin(1)} min, level ${RULES.SLOT_LVL_MAX} every ${slotMin(RULES.SLOT_LVL_MAX)} min (2 per hour).</p></div>`,
     insp: (id) => id === 'lock' ? lockInsp() : slotInsp(id),
     viewItem: (id) => { const s = slot(id); return s.pid ? Game.byId(s.pid) : null; },
     enter: (id) => { const b = $('#insp [data-main]'); if (b) { b.disabled ? nope(b) : b.click(); return; } if (slot(id).pid) runAction('collect', { slot: id }); },
@@ -764,28 +764,28 @@ const UI = (() => {
   };
   function lockInsp() {
     const n = Game.nextSlotN();
-    return `<div class="lab">Nächster Platz</div><h2>Platz ${n}</h2><div class="sub">bleibt für immer · höchstens ${RULES.SLOT_CAP} Plätze</div>
-      <dl><dt>Kostet</dt><dd>Schlüssel × 1</dd><dt>Du hast</dt><dd><b data-b="bag:key"></b> Schlüssel</dd>${S().keyB ? '<dt>Davon</dt><dd>' + S().keyB + ' gebunden</dd>' : ''}</dl>
-      <button class="btn gold wide" data-main data-act="unlock" data-en="canUnlock">${kb('Enter')}${IC.key}Freischalten</button>
-      <p class="note">Jeder Platz kostet genau 1 Schlüssel. Schlüssel findest du beim Öffnen von Signal-Karten (gerade <b data-b="keyChance"></b>) und beim Verbrennen, oder du kaufst sie auf dem Steam-Markt.</p>`;
+    return `<div class="lab">Next slot</div><h2>Slot ${n}</h2><div class="sub">yours forever · up to ${RULES.SLOT_CAP} slots</div>
+      <dl><dt>Cost</dt><dd>1 Key</dd><dt>You have</dt><dd><b data-b="bag:key"></b> Keys</dd>${S().keyB ? '<dt>Of these</dt><dd>' + S().keyB + ' account-bound</dd>' : ''}</dl>
+      <button class="btn gold wide" data-main data-act="unlock" data-en="canUnlock">${kb('Enter')}${IC.key}Unlock</button>
+      <p class="note">Every slot costs exactly 1 Key. You find Keys when opening Signal Cards (currently <b data-b="keyChance"></b>) and when burning planets, or you can buy them on the Steam Market.</p>`;
   }
   function candTable(sid) {
     const items = S().items.filter(placeable).sort((a, b) => ORD.indexOf(b.rarity) - ORD.indexOf(a.rarity));
-    if (!items.length) return `<p class="note">Kein freier Planet da. Öffne eine Signal-Karte im Inventar oder kauf einen auf dem Steam-Markt.</p>`;
-    return `<table class="tbl cand"><tbody>${items.slice(0, 12).map((it, i) => { const st = pstats(it); return `<tr><td>${plCell(it, '≈ ' + de(st.dustH, 1) + ' Staub/h')}</td><td class="r"><button class="btn sm ${i === 0 ? 'primary' : ''}" ${i === 0 ? 'data-main' : ''} data-act="assignTo" data-slot="${sid}" data-id="${it.id}">${i === 0 ? kb('Enter') : ''}Einsetzen</button></td></tr>`; }).join('')}</tbody></table>`;
+    if (!items.length) return `<p class="note">No free planet. Open a Signal Card in your inventory or buy one on the Steam Market.</p>`;
+    return `<table class="tbl cand"><tbody>${items.slice(0, 12).map((it, i) => { const st = pstats(it); return `<tr><td>${plCell(it, '≈ ' + de(st.dustH, 1) + ' Dust/h')}</td><td class="r"><button class="btn sm ${i === 0 ? 'primary' : ''}" ${i === 0 ? 'data-main' : ''} data-act="assignTo" data-slot="${sid}" data-id="${it.id}">${i === 0 ? kb('Enter') : ''}Place</button></td></tr>`; }).join('')}</tbody></table>`;
   }
   function slotInsp(sid) {
     const s = slot(sid); if (!s.id) return ''; const nr = S().slots.indexOf(s) + 1, max = s.lvl >= RULES.SLOT_LVL_MAX;
-    const up = `<div class="upg"><div class="lvh"><span class="lvt">Platz-Level</span><span class="lvn"><b>${s.lvl}</b> / ${RULES.SLOT_LVL_MAX}</span></div><div class="lvbar" role="meter" aria-valuemin="1" aria-valuemax="${RULES.SLOT_LVL_MAX}" aria-valuenow="${s.lvl}">${Array.from({ length: RULES.SLOT_LVL_MAX }, (_, i) => `<i class="${i < s.lvl ? 'on' : ''}"></i>`).join('')}</div>
-      <p class="note" style="margin:6px 0 8px">Gehört zu <b>Platz ${nr}</b>, nicht zum Planeten. Jetzt 1 Truhe alle <b>${slotMin(s.lvl)} min</b>${max ? '.' : ', mit Level ' + (s.lvl + 1) + ' alle ' + slotMin(s.lvl + 1) + ' min.'}</p>
-      <button class="btn wide" data-key="g" data-act="slotUp" data-slot="${sid}" data-en="canTempo:${sid}">${kb('G')}${IC.bolt}${max ? 'Höchstes Level erreicht' : 'Auf Level ' + (s.lvl + 1) + ' · <span data-b="tempoCost:' + sid + '"></span> Staub'}</button></div>`;
+    const up = `<div class="upg"><div class="lvh"><span class="lvt">Slot level</span><span class="lvn"><b>${s.lvl}</b> / ${RULES.SLOT_LVL_MAX}</span></div><div class="lvbar" role="meter" aria-valuemin="1" aria-valuemax="${RULES.SLOT_LVL_MAX}" aria-valuenow="${s.lvl}">${Array.from({ length: RULES.SLOT_LVL_MAX }, (_, i) => `<i class="${i < s.lvl ? 'on' : ''}"></i>`).join('')}</div>
+      <p class="note" style="margin:6px 0 8px">Belongs to <b>Slot ${nr}</b>, not to the planet. Now 1 chest every <b>${slotMin(s.lvl)} min</b>${max ? '.' : ', at level ' + (s.lvl + 1) + ' every ' + slotMin(s.lvl + 1) + ' min.'}</p>
+      <button class="btn wide" data-key="g" data-act="slotUp" data-slot="${sid}" data-en="canTempo:${sid}">${kb('G')}${IC.bolt}${max ? 'Max level reached' : 'Upgrade to level ' + (s.lvl + 1) + ' · <span data-b="tempoCost:' + sid + '"></span> Dust'}</button></div>`;
     const it = s.pid && Game.byId(s.pid);
-    if (!it) return `<div class="lab">Platz ${nr}</div><h2>Freier Platz</h2><div class="sub">Wähle einen Planeten zum Einsetzen</div>${candTable(sid)}${up}`;
-    return `<div id="dvslot"></div><h2>${rnameH(it)}</h2><div class="sub">auf Platz ${nr}</div>
+    if (!it) return `<div class="lab">Slot ${nr}</div><h2>Empty slot</h2><div class="sub">Pick a planet to place</div>${candTable(sid)}${up}`;
+    return `<div id="dvslot"></div><h2>${rnameH(it)}</h2><div class="sub">on Slot ${nr}</div>
       ${chestRow(sid, it)}<div class="meter" style="height:6px;margin:6px 0;--c:#c9b8ff"><i data-p="nextP:${sid}"></i></div>
-      <dl><dt>Truhen</dt><dd data-b="mineAmt:${sid}"></dd><dt>Abholbar</dt><dd data-b="mineDust:${sid}"></dd><dt>Status</dt><dd data-b="mineLeft:${sid}"></dd></dl>
-      <div class="btns"><button class="btn gold" data-main data-key="c" data-act="collect" data-slot="${sid}" data-en="canCollect:${sid}">${kb('C')}Abholen</button><button class="btn" data-key="u" data-act="unassign" data-slot="${sid}">${kb('U')}Vom Platz</button></div>
-      ${up}<hr><div class="lab">Planet</div><dl>${statDl(it, s.lvl)}</dl><button class="btn ghost wide" data-act="openItem" data-id="${it.id}">Planet im Inventar ${IC.arrowR}</button>`;
+      <dl><dt>Chests</dt><dd data-b="mineAmt:${sid}"></dd><dt>Ready</dt><dd data-b="mineDust:${sid}"></dd><dt>Status</dt><dd data-b="mineLeft:${sid}"></dd></dl>
+      <div class="btns"><button class="btn gold" data-main data-key="c" data-act="collect" data-slot="${sid}" data-en="canCollect:${sid}">${kb('C')}Collect</button><button class="btn" data-key="u" data-act="unassign" data-slot="${sid}">${kb('U')}Remove</button></div>
+      ${up}<hr><div class="lab">Planet</div><dl>${statDl(it, s.lvl)}</dl><button class="btn ghost wide" data-act="openItem" data-id="${it.id}">Planet in inventory ${IC.arrowR}</button>`;
   }
 
   // ======================================================================
@@ -793,42 +793,42 @@ const UI = (() => {
   // ======================================================================
   function itemInsp(k) {
     const g = GOODS[k]; if (!g) return '';
-    if (k === 'sig') return `<div class="img"><div class="sigcard-big"><span class="sc-in">${IC.signal}</span><span class="sc-t">SIGNAL-KARTE</span><span class="sc-n">×<b data-b="bag:sig"></b></span></div></div><h2>Signal-Karte</h2><div class="sub">Ingame-Item · Stapel <b data-b="bag:sig"></b></div>
-      <div class="btns"><button class="btn primary full lg" data-main data-act="openSignal" data-en="hasSig">${kb('Enter')}Signal-Karte öffnen</button></div>
-      <div class="lab" style="margin-top:16px">Was drin ist</div><div class="odds">${RAR.slice().reverse().map((r) => `<div>${rr(r)}<span class="meter" style="--c:${RAR_COLOR[r]};--p:${Math.max(0.02, Math.sqrt(RULES.ODDS[r] / 0.65))}"><i></i></span><span>${de(RULES.ODDS[r] * 100, r === 'mythic' || r === 'legendary' ? 1 : 0)} %</span></div>`).join('')}
-        <div><span class="kname">Schlüssel</span><span class="meter" style="--c:#ff5a5a;--p:${Math.max(0.02, Math.sqrt(Game.pot().sig / 100 / 0.65))}"><i></i></span><span data-b="keyChance"></span></div></div>
-      <p class="note">Jede Karte wird zu genau einem Planeten. Dazu die Chance auf einen Schlüssel: Sie sinkt, wenn insgesamt viele Schlüssel im Umlauf sind, und steigt, wenn es wenige sind (Umlauf: <span data-b="potTxt"></span>). Neue Karten kommen jede Stunde, solange du online bist.</p>`;
+    if (k === 'sig') return `<div class="img"><div class="sigcard-big"><span class="sc-in">${IC.signal}</span><span class="sc-t">SIGNAL CARD</span><span class="sc-n">×<b data-b="bag:sig"></b></span></div></div><h2>Signal Card</h2><div class="sub">In-game item · stack <b data-b="bag:sig"></b></div>
+      <div class="btns"><button class="btn primary full lg" data-main data-act="openSignal" data-en="hasSig">${kb('Enter')}Open Signal Card</button></div>
+      <div class="lab" style="margin-top:16px">What's inside</div><div class="odds">${RAR.slice().reverse().map((r) => `<div>${rr(r)}<span class="meter" style="--c:${RAR_COLOR[r]};--p:${Math.max(0.02, Math.sqrt(RULES.ODDS[r] / 0.65))}"><i></i></span><span>${de(RULES.ODDS[r] * 100, r === 'mythic' || r === 'legendary' ? 1 : 0)} %</span></div>`).join('')}
+        <div><span class="kname">Key</span><span class="meter" style="--c:#ff5a5a;--p:${Math.max(0.02, Math.sqrt(Game.pot().sig / 100 / 0.65))}"><i></i></span><span data-b="keyChance"></span></div></div>
+      <p class="note">Every card becomes exactly one planet, plus a chance at a Key. That chance drops when many Keys are in circulation and rises when there are few (now: <span data-b="potTxt"></span>). New cards arrive every hour while you're online.</p>`;
     if (g.chest) { const r = g.chest, lo = Math.max(1, Math.round(RULES.DUST_H[r] * RULES.CHEST_ROLL[0])), hi = Math.max(1, Math.round(RULES.DUST_H[r] * RULES.CHEST_ROLL[1]));
-      return `<div class="img"><div class="chestbig" style="--rc:${g.color}">${IC.chest(g.color)}<span class="sc-n">×<b data-b="bag:${k}"></b></span></div></div><h2>${g.label}</h2><div class="sub">Ingame-Item · Stapel <b data-b="bag:${k}"></b></div>
-      <dl><dt>Inhalt</dt><dd>${lo === hi ? lo : lo + '–' + hi} Sternenstaub</dd><dt>Kommt von</dt><dd>${RAR_LABEL[r]}-Planeten auf einem Platz, 1 pro Stunde</dd></dl>
-      <div class="btns"><button class="btn gold" data-main data-act="openChests" data-k="${k}" data-n="1" data-en="has:${k}">${kb('Enter')}1 öffnen</button><button class="btn" data-act="openChests" data-k="${k}" data-n="all" data-en="has:${k}">Alle öffnen</button><button class="btn ghost full" data-act="openChests" data-k="all" data-en="hasChest">Alle Truhen aller Sorten öffnen</button></div>`; }
-    if (k === 'am') return `<div class="img"><div class="chestbig amb" style="--rc:${g.color}">${IC.am}<span class="sc-n">×<b data-b="bag:am"></b></span></div></div><h2>Antimatter</h2><div class="sub">Ingame-Währung · Stapel <b data-b="bag:am"></b></div>
-      <dl><dt>Bekommst du</dt><dd>genau 1 bei jedem Planeten-Drop, egal welche Seltenheit</dd><dt>Gesammelt</dt><dd><b data-b="amTotal"></b> insgesamt</dd><dt>Wofür</dt><dd>kommt später</dd></dl>
-      <p class="note">Antimatter gibt es nur über Drops, nicht über Truhen, Burn oder den Markt. Deshalb ist sie selten und behält ihren Wert.</p>`;
-    return `<div class="img"><div class="sigcard-big dm"><span class="sc-in">${gIcon(k)}</span><span class="sc-t">Schlüssel</span><span class="sc-n">×<b data-b="bag:${k}"></b></span></div></div><h2>Schlüssel</h2><div class="sub">Steam-Item · handelbar · Stapel <b data-b="bag:${k}"></b></div>
-      <dl><dt>Wofür</dt><dd>1 Schlüssel = 1 neuer Platz</dd><dt>Gebunden</dt><dd data-b="keyBTxt"></dd><dt>Plätze</dt><dd><span data-b="slotsUsed"></span> belegt · max ${RULES.SLOT_CAP}</dd><dt>Chance je Signal</dt><dd data-b="keyChance"></dd><dt>Umlauf</dt><dd data-b="potTxt"></dd><dt>Steam (Vermutung)</dt><dd>${euroNet(RULES.STEAM_PRICE.key)} nach Gebühr</dd></dl>
-      <div class="btns"><button class="btn gold" data-main data-act="unlock" data-en="canUnlock">${kb('Enter')}Platz freischalten</button><button class="btn steam" data-act="steamSellKey" data-en="keyFree">1 auf Steam verkaufen</button></div>
-      <p class="note">Schlüssel findest du beim Öffnen von Signal-Karten und beim Verbrennen. Je mehr Schlüssel insgesamt im Umlauf sind, desto seltener fallen neue, damit sie ihren Wert behalten.</p>`;
+      return `<div class="img"><div class="chestbig" style="--rc:${g.color}">${IC.chest(g.color)}<span class="sc-n">×<b data-b="bag:${k}"></b></span></div></div><h2>${g.label}</h2><div class="sub">In-game item · Stack <b data-b="bag:${k}"></b></div>
+      <dl><dt>Contains</dt><dd>${lo === hi ? lo : lo + '–' + hi} Stardust</dd><dt>Comes from</dt><dd>${RAR_LABEL[r]} planets on a slot, 1 per hour</dd></dl>
+      <div class="btns"><button class="btn gold" data-main data-act="openChests" data-k="${k}" data-n="1" data-en="has:${k}">${kb('Enter')}Open 1</button><button class="btn" data-act="openChests" data-k="${k}" data-n="all" data-en="has:${k}">Open all</button><button class="btn ghost full" data-act="openChests" data-k="all" data-en="hasChest">Open all Chests of every kind</button></div>`; }
+    if (k === 'am') return `<div class="img"><div class="chestbig amb" style="--rc:${g.color}">${IC.am}<span class="sc-n">×<b data-b="bag:am"></b></span></div></div><h2>Antimatter</h2><div class="sub">In-game currency · Stack <b data-b="bag:am"></b></div>
+      <dl><dt>How to get it</dt><dd>exactly 1 with every planet drop, whatever the rarity</dd><dt>Collected</dt><dd><b data-b="amTotal"></b> in total</dd><dt>Used for</dt><dd>coming later</dd></dl>
+      <p class="note">Antimatter only comes from drops, never from Chests, burning or the market. That keeps it rare and keeps its value.</p>`;
+    return `<div class="img"><div class="sigcard-big dm"><span class="sc-in">${gIcon(k)}</span><span class="sc-t">Key</span><span class="sc-n">×<b data-b="bag:${k}"></b></span></div></div><h2>Key</h2><div class="sub">Steam item · tradable · Stack <b data-b="bag:${k}"></b></div>
+      <dl><dt>Used for</dt><dd>1 Key = 1 new slot</dd><dt>Account-bound</dt><dd data-b="keyBTxt"></dd><dt>Slots</dt><dd><span data-b="slotsUsed"></span> in use · max ${RULES.SLOT_CAP}</dd><dt>Chance per Signal</dt><dd data-b="keyChance"></dd><dt>In circulation</dt><dd data-b="potTxt"></dd><dt>Steam (estimate)</dt><dd>${euroNet(RULES.STEAM_PRICE.key)} after fee</dd></dl>
+      <div class="btns"><button class="btn gold" data-main data-act="unlock" data-en="canUnlock">${kb('Enter')}Unlock slot</button><button class="btn steam" data-act="steamSellKey" data-en="keyFree">Sell 1 on Steam</button></div>
+      <p class="note">You find Keys when opening Signal Cards and when burning planets. The more Keys are in circulation overall, the rarer new ones become, so they keep their value.</p>`;
   }
 
   // ======================================================================
   // Übersicht: Startseite mit Signal, Plätzen, Items
   // ======================================================================
   SCREENS.home = {
-    html: () => `<div class="hd"><h1>Übersicht</h1><span class="muted small" data-b="mineRate"></span></div>
+    html: () => `<div class="hd"><h1>Overview</h1><span class="muted small" data-b="mineRate"></span></div>
       <div class="body home">
         <div class="hero" data-cls="has|hasPost"><span class="ring">${IC.sigcard}</span>
-          <div class="ht"><div class="lab">Signal-Karten</div><div class="big"><span data-show="hasPost"><span data-b="post"></span><small data-b="postWord"></small></span><span data-show="noPost"><small>Nächste in</small> <span data-b="dropLeft"></span></span></div>
-            <div class="nx"><span class="meter"><i data-p="dropP"></i></span><span class="muted small">jede Stunde · nur online · Schlüssel-Chance <b data-b="keyChance"></b></span></div></div>
-          <div class="ha"><button class="btn primary lg" data-act="heroMain" data-en="heroCan"><span data-b="heroTxt"></span></button><button class="btn sm gold" data-act="openChests" data-k="all" data-en="hasChest">${IC.chest('currentColor')}Truhen öffnen · <span data-b="chestN"></span></button></div></div>
-        <div class="sec"><div class="lab">Plätze <span class="muted">· <span data-b="slotsUsed"></span> belegt · <span data-b="mineTotal"></span></span><span class="sp"></span><button class="btn gold sm" data-act="collectAll" data-en="anyCollect">${kb('A')}Alles abholen</button></div>
+          <div class="ht"><div class="lab">Signal Cards</div><div class="big"><span data-show="hasPost"><span data-b="post"></span><small data-b="postWord"></small></span><span data-show="noPost"><small>Next in</small> <span data-b="dropLeft"></span></span></div>
+            <div class="nx"><span class="meter"><i data-p="dropP"></i></span><span class="muted small">every hour · online only · Key chance <b data-b="keyChance"></b></span></div></div>
+          <div class="ha"><button class="btn primary lg" data-act="heroMain" data-en="heroCan"><span data-b="heroTxt"></span></button><button class="btn sm gold" data-act="openChests" data-k="all" data-en="hasChest">${IC.chest('currentColor')}Open Chests · <span data-b="chestN"></span></button></div></div>
+        <div class="sec"><div class="lab">Slots <span class="muted">· <span data-b="slotsUsed"></span> in use · <span data-b="mineTotal"></span></span><span class="sp"></span><button class="btn gold sm" data-act="collectAll" data-en="anyCollect">${kb('A')}Collect all</button></div>
           <div class="scards">${S().slots.map((x, i) => slotCard(x, i)).join('')}${lockCard()}</div></div>
-        <div class="sec"><div class="lab">Items<span class="sp"></span><button class="lk" data-go="planets">Inventar ${IC.arrowR}</button></div><div class="tiles items">${ITEMS.map((k) => itemTile(k, true, true)).join('')}</div></div>
+        <div class="sec"><div class="lab">Items<span class="sp"></span><button class="lk" data-go="planets">Inventory ${IC.arrowR}</button></div><div class="tiles items">${ITEMS.map((k) => itemTile(k, true, true)).join('')}</div></div>
       </div>`,
     enter: (id) => { if (id && isItem(id)) return SCREENS.planets.enter ? SCREENS.planets.enter(id) : null; if (id && id !== 'lock' && Game.slotById(id) && Game.slotById(id).pid) return runAction('collect', { slot: id }); runAction(S().post > 0 ? 'claim' : 'openSignal'); },
     // Nicolas 05.12. 21:35: Klick auf Platz/Item bleibt in der Übersicht, Details rechts im Inspektor
     rows: () => S().slots.map((x) => x.id).concat(Game.nextSlotN() <= RULES.SLOT_CAP ? ['lock'] : []).concat(ITEMS.map((k) => 'i:' + k)),
-    insp: (id) => !id ? '<div class="empty"><b>Platz oder Item wählen</b>Details und Aktionen erscheinen hier.</div>' : isItem(id) ? SCREENS.planets.insp(id) : id === 'lock' ? lockInsp() : Game.slotById(id) ? slotInsp(id) : '',
+    insp: (id) => !id ? '<div class="empty"><b>Select a slot or item</b>Details and actions appear here.</div>' : isItem(id) ? SCREENS.planets.insp(id) : id === 'lock' ? lockInsp() : Game.slotById(id) ? slotInsp(id) : '',
     viewItem: (id) => { if (!id || isItem(id) || id === 'lock' || !Game.slotById(id)) return null; const s = slot(id); return s.pid ? Game.byId(s.pid) : null; },
     keys: { c: (id) => { if (id && Game.slotById(id)) runAction('collect', { slot: id }); }, g: (id) => { if (id && Game.slotById(id)) runAction('slotUp', { slot: id }); } }
   };
@@ -838,7 +838,7 @@ const UI = (() => {
   let sTab = 'buy';
   const listingTitle = (x) => x.kind === 'planet' ? RAR_LABEL[x.rarity] + ' ' + ser(x.serial) : GOODS[x.kind].label;
   const listingArt = (x) => x.kind === 'planet' ? Gfx.thumbImg(x) : gIcon(x.kind);
-  const listingSub = (x) => x.kind === 'planet' ? '≈ ' + de(pstats(x).dustH, 1) + ' Staub/h' : x.stock + ' Angebote';
+  const listingSub = (x) => x.kind === 'planet' ? '≈ ' + de(pstats(x).dustH, 1) + ' Dust/h' : x.stock + ' listings';
   const mySellables = () => S().items.filter((x) => x.t === 'planet' && !Game.slotOf(x.id) && !x.lock);
   // Filter für Kaufen: Text, Art, Seltenheit, Rang, Zustand, Mindestwerte, Preisgrenze, Leistbar
   const MF = (() => { let o = {}; try { o = JSON.parse(lsGet('planet-alpha-mf3', '{}')) || {}; } catch (e) {} return { q: '', rar: new Set(o.rar || []), rank: new Set(), st: 'all', kind: o.kind || 'all', dust: '', life: '', pmax: o.pmax || '', afford: !!o.afford, live: !!o.live }; })();
@@ -850,7 +850,7 @@ const UI = (() => {
     if (MF.kind !== 'all' && x.kind !== MF.kind) return false;
     if (MF.afford && x.price > S().wallet + 1e-9) return false;
     if (MF.pmax && x.price > num(MF.pmax)) return false;
-    if (x.kind !== 'planet') return !(MF.rar.size || (MF.q && !'key schlüssel'.includes(MF.q.toLowerCase())));
+    if (x.kind !== 'planet') return !(MF.rar.size || (MF.q && !'key keys'.includes(MF.q.toLowerCase())));
     if (MF.rar.size && !MF.rar.has(x.rarity)) return false;
     if (MF.q) { const q = MF.q.toLowerCase().replace('#', '').trim(); if (q && !(RAR_LABEL[x.rarity] + ' ' + ser(x.serial) + ' ' + x.serial).toLowerCase().includes(q)) return false; }
     return true;
@@ -860,12 +860,12 @@ const UI = (() => {
     return sorted(L, { new: (x) => x.kind === 'key' ? 9e15 : x.at, price: (x) => x.price, dust: (x) => ps(x) ? ps(x).dustH : -1, rar: (x) => x.rarity ? ORD.indexOf(x.rarity) : -1,
       ratio: (x) => ps(x) && ps(x).dustH > 0 ? -x.price / ps(x).dustH : -9e9 }, { k: 'new', dir: -1 });
   }
-  const ago = (t) => { const m = Math.max(0, (Game.now() - t) / 60e3); return m < 1 ? 'gerade' : m < 60 ? 'vor ' + Math.floor(m) + ' min' : 'vor ' + Math.floor(m / 60) + ' h'; };
+  const ago = (t) => { const m = Math.max(0, (Game.now() - t) / 60e3); return m < 1 ? 'just now' : m < 60 ? Math.floor(m) + ' min ago' : Math.floor(m / 60) + ' h ago'; };
   function mktRow(x, fresh) {
     const st = x.kind === 'planet' ? pstats(x) : null;
-    return `<tr data-row data-id="${x.id}" class="${fresh ? 'livein' : ''}"><td><div class="pl"><span class="pic">${listingArt(x)}</span><span class="nm">${esc(listingTitle(x))}${fresh ? ' <span class="job new">NEU</span>' : ''}${x.kind === 'key' ? `<span class="sub">${x.stock} Angebote</span>` : ''}</span></div></td><td>${x.rarity ? rr(x.rarity) : '<span class="kname">Schlüssel</span>'}</td>
+    return `<tr data-row data-id="${x.id}" class="${fresh ? 'livein' : ''}"><td><div class="pl"><span class="pic">${listingArt(x)}</span><span class="nm">${esc(listingTitle(x))}${fresh ? ' <span class="job new">NEW</span>' : ''}${x.kind === 'key' ? `<span class="sub">${x.stock} listings</span>` : ''}</span></div></td><td>${x.rarity ? rr(x.rarity) : '<span class="kname">Key</span>'}</td>
       <td class="n">${st ? de(st.dustH, 1) : '–'}</td>
-      <td class="muted small nw">${x.kind === 'key' ? 'immer' : ago(x.at)}</td><td class="n"><b>${Game.euro(x.price)}</b></td><td class="r"><button class="btn sm steam" data-act="steamBuy" data-id="${x.id}" data-en="canSteam:${x.id}">Kaufen</button></td></tr>`;
+      <td class="muted small nw">${x.kind === 'key' ? 'always' : ago(x.at)}</td><td class="n"><b>${Game.euro(x.price)}</b></td><td class="r"><button class="btn sm steam" data-act="steamBuy" data-id="${x.id}" data-en="canSteam:${x.id}">Buy</button></td></tr>`;
   }
   function mktFilters() {
     const P = (S().steam ? S().steam.list : []).filter((x) => x.kind === 'planet'), so = SORT.smarket || {};
@@ -874,40 +874,40 @@ const UI = (() => {
     const sv = so.k === 'price' && so.dir > 0 ? 'cheap' : so.k === 'ratio' ? 'ratio' : so.k === 'dust' ? 'dust' : so.k === 'price' ? 'dear' : 'new';
     const opt = (v, l) => `<option value="${v}" ${sv === v ? 'selected' : ''}>${l}</option>`;
     return `<div class="mfbar">
-      <div class="mfrow"><span class="mfl">Art</span>${chip('kind', 'all', 'Alles', MF.kind === 'all')}${chip('kind', 'planet', 'Planeten', MF.kind === 'planet')}${chip('kind', 'key', 'Schlüssel', MF.kind === 'key')}
-        <span class="sp"></span>${mfActive() ? '<button class="lk" data-act="mfReset">Zurücksetzen</button>' : ''}${chip('afford', '1', 'Nur leistbare', MF.afford)}</div>
-      <div class="mfrow"><span class="mfl">Seltenheit</span>${RAR.map((r) => chip('rar', r, RAR_LABEL[r] + ` <span class="c">${P.filter((x) => x.rarity === r).length}</span>`, MF.rar.has(r), `<i style="background:${RAR_COLOR[r]}"></i>`)).join('')}
-        <span class="sp"></span><label class="mfi sel"><span>Sortieren</span><select class="input" id="mfSortSel">${opt('new', 'Neueste')}${opt('cheap', 'Billigste')}${opt('dear', 'Teuerste')}${opt('ratio', 'Preis-Leistung')}${opt('dust', 'Meister Staub/h')}</select></label></div>
-      <div class="mfrow">${fld('pmax', 'Preis bis', '€')}</div></div>`;
+      <div class="mfrow"><span class="mfl">Type</span>${chip('kind', 'all', 'All', MF.kind === 'all')}${chip('kind', 'planet', 'Planets', MF.kind === 'planet')}${chip('kind', 'key', 'Keys', MF.kind === 'key')}
+        <span class="sp"></span>${mfActive() ? '<button class="lk" data-act="mfReset">Reset</button>' : ''}${chip('afford', '1', 'Affordable only', MF.afford)}</div>
+      <div class="mfrow"><span class="mfl">Rarity</span>${RAR.map((r) => chip('rar', r, RAR_LABEL[r] + ` <span class="c">${P.filter((x) => x.rarity === r).length}</span>`, MF.rar.has(r), `<i style="background:${RAR_COLOR[r]}"></i>`)).join('')}
+        <span class="sp"></span><label class="mfi sel"><span>Sort</span><select class="input" id="mfSortSel">${opt('new', 'Newest')}${opt('cheap', 'Cheapest')}${opt('dear', 'Most expensive')}${opt('ratio', 'Best value')}${opt('dust', 'Most Dust/h')}</select></label></div>
+      <div class="mfrow">${fld('pmax', 'Max price', '€')}</div></div>`;
   }
   SCREENS.smarket = {
     insp: true,
     rows: () => sTab === 'buy' ? mktList().map((x) => x.id) : ['key'].concat(mySellables().map((x) => x.id)),
     html: () => { const L = S().steam ? S().steam.list : [], s = sel();
-      const seg = `<div class="seg"><button class="${sTab === 'buy' ? 'on' : ''}" data-act="sTab" data-v="buy">Kaufen</button><button class="${sTab === 'sell' ? 'on' : ''}" data-act="sTab" data-v="sell">Verkaufen</button></div>`;
-      const head = `<div class="hd"><h1>Steam-Markt</h1>${seg}<span class="sim">simuliert</span><div class="r"><b data-b="wallet" style="color:var(--ink)"></b></div></div>`;
+      const seg = `<div class="seg"><button class="${sTab === 'buy' ? 'on' : ''}" data-act="sTab" data-v="buy">Buy</button><button class="${sTab === 'sell' ? 'on' : ''}" data-act="sTab" data-v="sell">Sell</button></div>`;
+      const head = `<div class="hd"><h1>Steam Market</h1>${seg}<span class="sim">simulated</span><div class="r"><b data-b="wallet" style="color:var(--ink)"></b></div></div>`;
       if (sTab === 'buy') { const M = mktList(); mktPend = 0;
-        return head.replace('<div class="r">', `<div class="search">${IC.search}<input class="input" data-mf="q" placeholder="Seriennr., Seltenheit …" value="${esc(MF.q)}"></div><button class="livet ${MF.live ? 'on' : ''}" data-act="mfLive" title="An: neue Angebote erscheinen sofort in der Liste. Aus: Liste bleibt ruhig, oben zählt ein Knopf die neuen.">${MF.live ? '<i class="dot"></i>Live an' : '<i class="dot"></i>Live aus'}</button><div class="r">`) + mktFilters()
-          + `<div class="body"><div class="pendwrap"><button class="pend" id="mktPend" data-act="mfShow" hidden></button></div><table class="tbl mkt" id="mktT"><thead><tr>${th('rar', 'Angebot')}<th>Seltenheit</th>${th('dust', 'Staub/h', 'r')}${th('new', 'Seit')}${th('price', 'Preis', 'r')}<th></th></tr></thead><tbody>
-        ${M.map((x) => mktRow(x)).join('') || '<tr class="dim"><td colspan="6">Keine Angebote passen zu deinen Filtern.</td></tr>'}</tbody></table><p class="note pad"><b id="mktN">${M.length}</b> Treffer. Preise sind Vermutungen (Grundpreis je Seltenheit). Der Markt ist simuliert: alle paar Sekunden kommt ein Angebot dazu, andere werden weggekauft.</p></div>`; }
+        return head.replace('<div class="r">', `<div class="search">${IC.search}<input class="input" data-mf="q" placeholder="Serial no., rarity …" value="${esc(MF.q)}"></div><button class="livet ${MF.live ? 'on' : ''}" data-act="mfLive" title="On: new listings appear in the list right away. Off: the list stays still and a button at the top counts new ones.">${MF.live ? '<i class="dot"></i>Live on' : '<i class="dot"></i>Live off'}</button><div class="r">`) + mktFilters()
+          + `<div class="body"><div class="pendwrap"><button class="pend" id="mktPend" data-act="mfShow" hidden></button></div><table class="tbl mkt" id="mktT"><thead><tr>${th('rar', 'Listing')}<th>Rarity</th>${th('dust', 'Dust/h', 'r')}${th('new', 'Listed')}${th('price', 'Price', 'r')}<th></th></tr></thead><tbody>
+        ${M.map((x) => mktRow(x)).join('') || '<tr class="dim"><td colspan="6">No listings match your filters.</td></tr>'}</tbody></table><p class="note pad"><b id="mktN">${M.length}</b> results. Prices are estimates (base price per rarity). The market is simulated: every few seconds a listing is added and others get bought.</p></div>`; }
       const mine = mySellables();
-      return head + `<div class="body"><table class="tbl sell"><thead><tr><th class="cbx"><button class="cb" data-markall></button></th><th>Item</th><th>Seltenheit</th><th class="r">Erlös (nach ${RULES.STEAM_FEE * 100} %)</th><th></th></tr></thead><tbody>
-        <tr data-row data-id="key"><td></td><td><div class="pl"><span class="pic">${gIcon('key')}</span>Schlüssel <span class="muted small">· hast <b data-b="bag:key"></b></span></div></td><td>–</td><td class="n">${euroNet(RULES.STEAM_PRICE.key)}</td><td class="r"><button class="btn sm steam" data-act="steamSellKey" data-en="keyFree">1 verkaufen</button></td></tr>
-        ${mine.map((it) => `<tr data-row data-id="${it.id}">${cbx(it.id, s.marks.has(it.id))}<td>${plCell(it)}</td><td>${rr(it.rarity)}</td><td class="n">${euroNet(Game.steamValue(it))}</td><td class="r"><button class="btn sm steam" data-act="sellOne" data-id="${it.id}">Verkaufen</button></td></tr>`).join('')}</tbody></table>
-        <p class="note pad">Planeten auf einem Platz und kontogebundene (Start- und Übungs-Planet) stehen hier nicht.</p></div>`; },
+      return head + `<div class="body"><table class="tbl sell"><thead><tr><th class="cbx"><button class="cb" data-markall></button></th><th>Item</th><th>Rarity</th><th class="r">Proceeds (after ${RULES.STEAM_FEE * 100} % fee)</th><th></th></tr></thead><tbody>
+        <tr data-row data-id="key"><td></td><td><div class="pl"><span class="pic">${gIcon('key')}</span>Key <span class="muted small">· you have <b data-b="bag:key"></b></span></div></td><td>–</td><td class="n">${euroNet(RULES.STEAM_PRICE.key)}</td><td class="r"><button class="btn sm steam" data-act="steamSellKey" data-en="keyFree">Sell 1</button></td></tr>
+        ${mine.map((it) => `<tr data-row data-id="${it.id}">${cbx(it.id, s.marks.has(it.id))}<td>${plCell(it)}</td><td>${rr(it.rarity)}</td><td class="n">${euroNet(Game.steamValue(it))}</td><td class="r"><button class="btn sm steam" data-act="sellOne" data-id="${it.id}">Sell</button></td></tr>`).join('')}</tbody></table>
+        <p class="note pad">Planets on a slot and account-bound planets (Start and Practice Planet) aren't listed here.</p></div>`; },
     insp: (id) => {
-      if (sTab === 'buy') { const x = S().steam && S().steam.list.find((y) => y.id === id); if (!x) return '<div class="empty"><b>Nichts ausgewählt</b></div>';
+      if (sTab === 'buy') { const x = S().steam && S().steam.list.find((y) => y.id === id); if (!x) return '<div class="empty"><b>Nothing selected</b></div>';
         const pseudo = x.kind === 'planet' ? { rarity: x.rarity } : null;
-        return `<div class="img">${listingArt(x).replace('class="thumb"', 'class="thumb" style="width:190px;height:190px"').replace(/^<svg viewBox/, '<svg class="big" viewBox')}</div><h2>${esc(listingTitle(x))}</h2><div class="sub">${x.kind === 'planet' ? 'Planet' : 'Schlüssel'} · Steam-Markt</div>
-          <dl>${x.rarity ? `<dt>Seltenheit</dt><dd>${rr(x.rarity)}</dd>` : ''}${pseudo ? statDl(pseudo, 1) : `<dt>Details</dt><dd>${listingSub(x)}</dd>`}<dt>Preis</dt><dd>${Game.euro(x.price)}</dd><dt>Dein Guthaben</dt><dd data-b="wallet"></dd></dl>
-          <button class="btn steam wide" data-act="steamBuy" data-id="${x.id}" data-en="canSteam:${x.id}">${kb('Enter')}Kaufen · ${Game.euro(x.price)}</button>`; }
-      if (id === 'key') return `<div class="img"><div class="big">${gIcon('key')}</div></div><h2>Schlüssel</h2><div class="sub">Steam-Item</div><dl><dt>Hast du</dt><dd data-b="bag:key"></dd><dt>Preis (Vermutung)</dt><dd>${Game.euro(RULES.STEAM_PRICE.key)}</dd></dl><p>1 Schlüssel = 1 neuer Platz.</p><button class="btn steam wide" data-act="steamSellKey" data-en="keyFree">1 verkaufen · ${euroNet(RULES.STEAM_PRICE.key)}</button>`;
+        return `<div class="img">${listingArt(x).replace('class="thumb"', 'class="thumb" style="width:190px;height:190px"').replace(/^<svg viewBox/, '<svg class="big" viewBox')}</div><h2>${esc(listingTitle(x))}</h2><div class="sub">${x.kind === 'planet' ? 'Planet' : 'Key'} · Steam Market</div>
+          <dl>${x.rarity ? `<dt>Rarity</dt><dd>${rr(x.rarity)}</dd>` : ''}${pseudo ? statDl(pseudo, 1) : `<dt>Details</dt><dd>${listingSub(x)}</dd>`}<dt>Price</dt><dd>${Game.euro(x.price)}</dd><dt>Your balance</dt><dd data-b="wallet"></dd></dl>
+          <button class="btn steam wide" data-act="steamBuy" data-id="${x.id}" data-en="canSteam:${x.id}">${kb('Enter')}Buy · ${Game.euro(x.price)}</button>`; }
+      if (id === 'key') return `<div class="img"><div class="big">${gIcon('key')}</div></div><h2>Key</h2><div class="sub">Steam item</div><dl><dt>You have</dt><dd data-b="bag:key"></dd><dt>Price (estimate)</dt><dd>${Game.euro(RULES.STEAM_PRICE.key)}</dd></dl><p>1 Key = 1 new slot.</p><button class="btn steam wide" data-act="steamSellKey" data-en="keyFree">Sell 1 · ${euroNet(RULES.STEAM_PRICE.key)}</button>`;
       const it = Game.byId(id); return it ? planetInsp(it) : '';
     },
     mount: (el) => { const ss = $('#mfSortSel', el); if (ss) ss.onchange = () => { const v = ss.value; SORT.smarket = v === 'cheap' ? { k: 'price', dir: 1 } : v === 'dear' ? { k: 'price', dir: -1 } : v === 'new' ? { k: 'new', dir: -1 } : { k: v, dir: -1 }; render(); }; $$('[data-mf]', el).forEach((q) => { q.oninput = () => { MF[q.dataset.mf] = q.value; mfSave(); const p = q.selectionStart, k = q.dataset.mf; render(); const q2 = $(`#main [data-mf="${k}"]`); if (q2) { q2.focus(); try { q2.setSelectionRange(p, p); } catch (e) {} } }; }); },
     viewItem: (id) => Game.byId(id),
     enter: (id) => { if (sTab === 'buy') runAction('steamBuy', { id }); else if (Game.byId(id)) sellMany([id]); },
-    bulk: () => sTab === 'sell' ? [{ k: 'V', label: 'Verkaufen', run: sellMany }] : []
+    bulk: () => sTab === 'sell' ? [{ k: 'V', label: 'Sell', run: sellMany }] : []
   };
 
   // ======================================================================
@@ -915,29 +915,29 @@ const UI = (() => {
   // ======================================================================
   SCREENS.graves = {
     html: () => { const G = S().graves;
-      return `<div class="hd"><h1>Friedhof</h1><span class="muted small">Verbrannte Planeten. Replay aus gespeicherten Daten, kein Video.</span></div>
-      <div class="body">${G.length ? `<table class="tbl grv"><thead><tr><th>Planet</th><th>Seltenheit</th><th>Verbrannt</th><th>Explosion</th><th>Ertrag</th><th class="r">danach im Umlauf</th><th></th></tr></thead><tbody>
-        ${G.map((g, i) => `<tr><td><div class="pl"><span class="pic">${Gfx.thumbImg(g)}</span>${RAR_LABEL[g.rarity]} ${ser(g.serial)}</div></td><td>${rr(g.rarity)}</td><td class="muted small">${new Date(g.at).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}</td><td>${(Gfx.explodeStyles[g.style] || {}).label || g.style}</td><td><span class="loot"><span class="chip">${IC.staub}+${de(g.staub)}</span>${g.key ? '<span class="kname">Schlüssel</span>' : ''}</span></td><td class="n">${de(g.aliveAfter)}</td><td class="r"><button class="btn sm" data-act="replay" data-i="${i}">${IC.replay}Replay</button></td></tr>`).join('')}</tbody></table>`
-        : '<div class="empty"><b>Noch leer</b>Verbrenne einen Planeten (Taste B im Inventar).</div>'}</div>`; }
+      return `<div class="hd"><h1>Graveyard</h1><span class="muted small">Burned planets. Replays are rebuilt from saved data, not video.</span></div>
+      <div class="body">${G.length ? `<table class="tbl grv"><thead><tr><th>Planet</th><th>Rarity</th><th>Burned</th><th>Explosion</th><th>Yield</th><th class="r">Left in circulation</th><th></th></tr></thead><tbody>
+        ${G.map((g, i) => `<tr><td><div class="pl"><span class="pic">${Gfx.thumbImg(g)}</span>${RAR_LABEL[g.rarity]} ${ser(g.serial)}</div></td><td>${rr(g.rarity)}</td><td class="muted small">${new Date(g.at).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' })}</td><td>${(Gfx.explodeStyles[g.style] || {}).label || g.style}</td><td><span class="loot"><span class="chip">${IC.staub}+${de(g.staub)}</span>${g.key ? '<span class="kname">Key</span>' : ''}</span></td><td class="n">${de(g.aliveAfter)}</td><td class="r"><button class="btn sm" data-act="replay" data-i="${i}">${IC.replay}Replay</button></td></tr>`).join('')}</tbody></table>`
+        : '<div class="empty"><b>Nothing here yet</b>Burn a planet (press B in the Inventory).</div>'}</div>`; }
   };
   let logF = '';
-  const LOGK = { drop: 'Fund', chest: 'Truhe', burn: 'Burn', key: 'Schlüssel', steam: 'Steam', info: 'Info' };
+  const LOGK = { drop: 'Find', chest: 'Chest', burn: 'Burn', key: 'Key', steam: 'Steam', info: 'Info' };
   SCREENS.log = {
     html: () => { const all = S().log, L = logF ? all.filter((l) => (l.kind || 'info') === logF) : all;
-      return `<div class="hd"><h1>Logbuch</h1><button class="fl ${logF ? '' : 'on'}" data-act="logF" data-v="">Alle <span class="c">${all.length}</span></button>${Object.keys(LOGK).filter((k) => all.some((l) => (l.kind || 'info') === k)).map((k) => `<button class="fl ${logF === k ? 'on' : ''}" data-act="logF" data-v="${k}">${LOGK[k]} <span class="c">${all.filter((l) => (l.kind || 'info') === k).length}</span></button>`).join('')}</div>
-      <div class="body">${L.length ? `<table class="tbl logt"><thead><tr><th>Zeit</th><th>Art</th><th>Eintrag</th></tr></thead><tbody>${L.map((l) => `<tr><td class="n" style="text-align:left;width:140px">${new Date(l.at).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</td><td style="width:90px"><span class="job ${l.kind === 'drop' || l.kind === 'key' || l.kind === 'recharge' ? 'ok' : l.kind === 'empty' ? 'h' : l.kind === 'burn' ? 'x' : ''}">${LOGK[l.kind] || 'Info'}</span></td><td class="w">${esc(l.text)}</td></tr>`).join('')}</tbody></table>` : '<div class="empty"><b>Noch nichts passiert</b>Öffne dein erstes Signal (Taste O).</div>'}</div>`; }
+      return `<div class="hd"><h1>Log</h1><button class="fl ${logF ? '' : 'on'}" data-act="logF" data-v="">All <span class="c">${all.length}</span></button>${Object.keys(LOGK).filter((k) => all.some((l) => (l.kind || 'info') === k)).map((k) => `<button class="fl ${logF === k ? 'on' : ''}" data-act="logF" data-v="${k}">${LOGK[k]} <span class="c">${all.filter((l) => (l.kind || 'info') === k).length}</span></button>`).join('')}</div>
+      <div class="body">${L.length ? `<table class="tbl logt"><thead><tr><th>Time</th><th>Type</th><th>Entry</th></tr></thead><tbody>${L.map((l) => `<tr><td class="n" style="text-align:left;width:140px">${new Date(l.at).toLocaleString('en-US', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</td><td style="width:90px"><span class="job ${l.kind === 'drop' || l.kind === 'key' || l.kind === 'recharge' ? 'ok' : l.kind === 'empty' ? 'h' : l.kind === 'burn' ? 'x' : ''}">${LOGK[l.kind] || 'Info'}</span></td><td class="w">${esc(l.text)}</td></tr>`).join('')}</tbody></table>` : '<div class="empty"><b>Nothing has happened yet</b>Open your first Signal (press O).</div>'}</div>`; }
   };
 
   // ======================================================================
   // Tutorial (Spielstart): schwebende Karte unten links
   // ======================================================================
   const TUT = [
-    { t: 'Deine erste Signal-Karte', d: 'Oben wartet eine Signal-Karte. Hol sie ab, wähl sie im Inventar aus und öffne sie: daraus wird dein erster Planet.', b: 'Abholen und zeigen', run: () => { if (S().post > 0) Game.claimSignals(); go('planets', { cur: 'i:sig' }); } },
-    { t: 'Setz deinen Planeten auf einen Platz', d: 'Dein Planet liegt jetzt im Inventar. Wähl ihn aus und drück „Auf einen Platz“. Auf einem Platz legt er jede Stunde eine Truhe mit Sternenstaub ab.', b: 'Planet zeigen', run: () => { const p = S().items.find((x) => x.lock === 'start'); go('planets', p ? { cur: p.id } : null); } },
-    { t: 'Schalte Platz 2 frei', d: 'Mit deinem ersten Planeten kam ein Schlüssel. Jeder neue Platz kostet 1 Schlüssel. Dieser hier ist an dein Konto gebunden (nicht handelbar).', b: 'Zu den Plätzen', run: () => go('slots', { cur: 'lock' }) },
-    { t: 'Verbrenne den Übungs-Planeten', d: 'Jeden Planeten kannst du verbrennen, musst du aber nicht. Er ist dann für immer weg, dafür gibt es Sternenstaub und eine Chance auf einen Schlüssel. Der Übungs-Planet gibt dir sicher einen.', b: 'Übungs-Planet zeigen', run: () => { const p = S().items.find((x) => x.lock === 'burn'); go('planets', p ? { cur: p.id } : null); } },
-    { t: 'Schalte Platz 3 frei', d: 'Schlüssel kommen also aus Signal-Karten und vom Verbrennen. Schalte mit dem zweiten Platz 3 frei.', b: 'Zu den Plätzen', run: () => go('slots', { cur: 'lock' }) },
-    { t: 'Bring einen Platz auf Level 2', d: 'Mit den 40 Staub bringst du einen Platz auf Level 2. Jedes Level bringt mehr Truhen pro Stunde.', b: 'Zu den Plätzen', run: () => go('slots') }
+    { t: 'Your first Signal Card', d: 'A Signal Card is waiting up top. Collect it, select it in your Inventory and open it. It becomes your first planet.', b: 'Collect and show', run: () => { if (S().post > 0) Game.claimSignals(); go('planets', { cur: 'i:sig' }); } },
+    { t: 'Put your planet on a slot', d: 'Your planet is now in your Inventory. Select it and press “Place on a slot”. On a slot, it produces a Chest of Stardust every hour.', b: 'Show planet', run: () => { const p = S().items.find((x) => x.lock === 'start'); go('planets', p ? { cur: p.id } : null); } },
+    { t: 'Unlock Slot 2', d: 'Your first planet came with a Key. Every new slot costs 1 Key. This one is bound to your account (not tradable).', b: 'Go to Slots', run: () => go('slots', { cur: 'lock' }) },
+    { t: 'Burn the Practice Planet', d: 'You can burn any planet, but you never have to. It is gone for good, and in return you get Stardust and a chance at a Key. The Practice Planet is guaranteed to give you one.', b: 'Show Practice Planet', run: () => { const p = S().items.find((x) => x.lock === 'burn'); go('planets', p ? { cur: p.id } : null); } },
+    { t: 'Unlock Slot 3', d: 'So Keys come from Signal Cards and from burning. Use your second Key to unlock Slot 3.', b: 'Go to Slots', run: () => go('slots', { cur: 'lock' }) },
+    { t: 'Raise a slot to Level 2', d: 'Use your 40 Dust to raise a slot to Level 2. Every level brings more Chests per hour.', b: 'Go to Slots', run: () => go('slots') }
   ];
   // Tutorial zeigt auf den genauen Knopf: pulsierender Rahmen (Nicolas 06.12.)
   const TUT_HI = [
@@ -968,7 +968,7 @@ const UI = (() => {
     if (st >= TUT.length || cur === 'galaxy') { if (el) el.remove(); return; }
     if (!el) { el = document.createElement('div'); el.id = 'tut'; el.className = 'tut'; document.body.append(el); }
     const s = TUT[st]; if (el.dataset.k === String(st)) return; el.dataset.k = st;
-    el.innerHTML = `<div class="th"><span class="step">Start ${st + 1} / ${TUT.length}</span><span class="sp"></span><button class="btn ghost sm" data-act="tutSkip">Überspringen</button></div><b>${s.t}</b><p>${s.d}</p><div class="bar">${TUT.map((_, i) => `<i class="${i < st ? 'done' : i === st ? 'on' : ''}"></i>`).join('')}</div><button class="btn primary sm" data-act="tutGo">${s.b} ${IC.arrowR}</button>`;
+    el.innerHTML = `<div class="th"><span class="step">Start ${st + 1} / ${TUT.length}</span><span class="sp"></span><button class="btn ghost sm" data-act="tutSkip">Skip</button></div><b>${s.t}</b><p>${s.d}</p><div class="bar">${TUT.map((_, i) => `<i class="${i < st ? 'done' : i === st ? 'on' : ''}"></i>`).join('')}</div><button class="btn primary sm" data-act="tutGo">${s.b} ${IC.arrowR}</button>`;
     el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
   }
 
@@ -978,7 +978,7 @@ const UI = (() => {
   // Gespeichert in IndexedDB (nur in diesem Browser). Rollen: Überschriften, Text, Zahlen.
   // ======================================================================
   const FONT_EXT = ['ttf', 'otf', 'woff', 'woff2'];
-  const FONT_ROLES = [['head', 'Überschriften', '--font-head', 'Titel, Namen, Fenster'], ['ui', 'Text', '--font-ui', 'Menüs, Tabellen, Knöpfe'], ['mono', 'Zahlen', '--font-mono', 'Werte, Preise, Timer']];
+  const FONT_ROLES = [['head', 'Headings', '--font-head', 'Titles, names, windows'], ['ui', 'Text', '--font-ui', 'Menus, tables, buttons'], ['mono', 'Numbers', '--font-mono', 'Stats, prices, timers']];
   const fdb = {
     open: () => new Promise((ok, no) => { try { const r = indexedDB.open('planet-alpha-fonts', 1); r.onupgradeneeded = () => r.result.createObjectStore('f', { keyPath: 'name' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); } catch (e) { no(e); } }),
     async all() { const d = await fdb.open(); return new Promise((ok) => { const q = d.transaction('f').objectStore('f').getAll(); q.onsuccess = () => ok(q.result || []); q.onerror = () => ok([]); }); },
@@ -1007,7 +1007,7 @@ const UI = (() => {
   async function unzip(file) {
     const buf = await file.arrayBuffer(), v = new DataView(buf), u8 = new Uint8Array(buf), out = [];
     let eocd = -1; for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 66000); i--) if (v.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
-    if (eocd < 0) throw new Error('kein ZIP');
+    if (eocd < 0) throw new Error('not a ZIP');
     let p = v.getUint32(eocd + 16, true); const n = v.getUint16(eocd + 10, true), dec = new TextDecoder();
     for (let k = 0; k < n; k++) {
       if (v.getUint32(p, true) !== 0x02014b50) break;
@@ -1032,9 +1032,9 @@ const UI = (() => {
   async function addFont(fname, buf) {
     const name = fname.replace(/\.(ttf|otf|woff2?)$/i, '').trim();
     const f = { name, file: fname, buf, at: Date.now(), size: buf.byteLength };
-    try { await loadFace(f); } catch (e) { toast(fname + ' konnte nicht als Schrift gelesen werden.', 'err'); return null; }
+    try { await loadFace(f); } catch (e) { toast(fname + ' could not be read as a font.', 'err'); return null; }
     userFonts = userFonts.filter((x) => x.name !== name).concat(f);
-    try { await fdb.put({ name, file: fname, buf, at: f.at, size: f.size }); } catch (e) { toast('Gespeichert nur bis zum Neuladen (Browser-Speicher blockiert).', ''); }
+    try { await fdb.put({ name, file: fname, buf, at: f.at, size: f.size }); } catch (e) { toast('Saved only until reload (browser storage is blocked).', ''); }
     return f;
   }
   async function addFiles(files) {
@@ -1043,46 +1043,46 @@ const UI = (() => {
       const ext = file.name.split('.').pop().toLowerCase();
       try {
         if (ext === 'zip') {
-          toast('ZIP wird entpackt …', '');
+          toast('Unpacking ZIP …', '');
           let n = 0;
           for (const e of await unzip(file)) {
             const base = e.name.split('/').pop(), x = base.split('.').pop().toLowerCase();
             if (e.dir || e.name.includes('__MACOSX') || base.startsWith('.') || !FONT_EXT.includes(x)) continue;
             const f = await addFont(base, await e.data()); if (f) { added.push(f); n++; }
           }
-          if (!n) toast(file.name + ': keine Schriftdatei darin gefunden.', 'err');
+          if (!n) toast(file.name + ': no font file found inside.', 'err');
         } else if (FONT_EXT.includes(ext)) { const f = await addFont(file.name, await file.arrayBuffer()); if (f) added.push(f); }
-        else toast(file.name + ': keine Schrift. Erlaubt: ttf, otf, woff, woff2 oder zip.', 'err');
-      } catch (e) { toast(file.name + ': konnte nicht geladen werden' + (ext === 'zip' ? ' (ZIP nicht lesbar, Schrift einzeln reinziehen)' : '') + '.', 'err'); }
+        else toast(file.name + ': not a font. Allowed: ttf, otf, woff, woff2 or zip.', 'err');
+      } catch (e) { toast(file.name + ': could not be loaded' + (ext === 'zip' ? ' (ZIP unreadable, drop the font files in one by one)' : '') + '.', 'err'); }
     }
     if (!added.length) return;
     // Direkt übernehmen: der normale Schnitt wird Überschrift- und Text-Schrift
     const main = pickRegular(added);
     lsSet('planet-alpha-role-head', main.name); lsSet('planet-alpha-role-ui', main.name);
     applyRoles(); Sfx.unlock();
-    toast(`„${main.name}“ übernommen für Überschriften und Text` + (added.length > 1 ? ` (${added.length} Dateien geladen, die anderen im Schriften-Tab)` : '') + '.', 'ok', IC.font,
-      () => { lsSet('planet-alpha-role-head', null); lsSet('planet-alpha-role-ui', null); applyRoles(); if (cur === 'fonts') render(); toast('Wieder die alte Schrift', 'ok'); });
+    toast(`“${main.name}” applied to headings and text` + (added.length > 1 ? ` (${added.length} files loaded, the others are in the Fonts tab)` : '') + '.', 'ok', IC.font,
+      () => { lsSet('planet-alpha-role-head', null); lsSet('planet-alpha-role-ui', null); applyRoles(); if (cur === 'fonts') render(); toast('Back to the previous font', 'ok'); });
     if (cur !== 'fonts') go('fonts'); else render();
   }
   B.nFonts = () => userFonts.length || '';
   const SAMPLE = 'Mythic #00058 · 2.100 Sternenstaub · 0123456789';
   SCREENS.fonts = {
     html: () => {
-      const opts = (k) => `<option value="">IBM Plex ${k === 'mono' ? 'Mono' : 'Sans'} (Standard)</option>` + userFonts.map((f) => `<option value="${esc(f.name)}" ${roleOf(k) === f.name ? 'selected' : ''}>${esc(f.name)}</option>`).join('');
-      return `<div class="hd"><h1>Schriften</h1><span class="muted small">Schriftdatei oder ZIP hier hineinziehen. Wird sofort übernommen und in diesem Browser gespeichert.</span></div>
+      const opts = (k) => `<option value="">IBM Plex ${k === 'mono' ? 'Mono' : 'Sans'} (default)</option>` + userFonts.map((f) => `<option value="${esc(f.name)}" ${roleOf(k) === f.name ? 'selected' : ''}>${esc(f.name)}</option>`).join('');
+      return `<div class="hd"><h1>Fonts</h1><span class="muted small">Drop a font file or ZIP here. It is applied right away and saved in this browser.</span></div>
       <div class="body">
         <label class="drop" id="fontDrop"><input type="file" id="fontFile" multiple accept=".ttf,.otf,.woff,.woff2,.zip" hidden>
-          <b>${IC.font} Schrift hierher ziehen</b><span>oder klicken zum Auswählen · ttf, otf, woff, woff2 oder zip</span></label>
+          <b>${IC.font} Drop a font here</b><span>or click to choose · ttf, otf, woff, woff2 or zip</span></label>
         <div class="panels">${FONT_ROLES.map(([k, l, v, d]) => `<div class="panel"><div class="lab">${l}</div><select class="input" style="width:100%" data-role="${k}">${opts(k)}</select>
-          <div class="fsample" style="font-family:var(${v})">${k === 'head' ? 'Planeten' : k === 'ui' ? 'Planet in Mining setzen' : '2:41:09 · 412,00 €'}</div><div class="muted small">${d}</div></div>`).join('')}</div>
-        ${userFonts.length ? `<table class="tbl"><thead><tr><th>Schrift</th><th>Vorschau</th><th class="r">Größe</th><th>Benutzt für</th><th></th></tr></thead><tbody>
+          <div class="fsample" style="font-family:var(${v})">${k === 'head' ? 'Planeten' : k === 'ui' ? 'Place planet on a slot' : '2:41:09 · €412.00'}</div><div class="muted small">${d}</div></div>`).join('')}</div>
+        ${userFonts.length ? `<table class="tbl"><thead><tr><th>Font</th><th>Preview</th><th class="r">Size</th><th>Used for</th><th></th></tr></thead><tbody>
           ${userFonts.map((f) => { const roles = FONT_ROLES.filter(([k]) => roleOf(k) === f.name); return `<tr><td><b>${esc(f.name)}</b><span class="pl"><span class="sub">${esc(f.file)}</span></span></td><td style="font-family:'${famOf(f.name)}';font-size:16px">${SAMPLE}</td><td class="n">${de(f.size / 1024)} KB</td>
             <td>${roles.length ? roles.map((r) => `<span class="job ok">${r[1]}</span>`).join(' ') : '<span class="muted small">–</span>'}</td>
-            <td class="r"><span class="acts">${FONT_ROLES.map(([k, l]) => `<button class="btn sm ${roleOf(k) === f.name ? 'primary' : ''}" data-act="fontRole" data-k="${k}" data-n="${esc(f.name)}">${l}</button>`).join('')}<button class="btn sm x" data-act="fontDel" data-n="${esc(f.name)}" title="Schrift löschen">${IC.x}</button></span></td></tr>`; }).join('')}</tbody></table>`
-          : '<div class="empty"><b>Noch keine eigenen Schriften</b>Zieh eine .ttf-, .otf- oder .zip-Datei irgendwo ins Spiel.</div>'}
-        <div class="sec" style="border-top:1px solid var(--line)"><div class="lab">Oder per Name aus Google Fonts</div>
-          <div class="fontrow" style="max-width:640px"><input class="input" id="fU" placeholder="Text-Schrift, z. B. Space Grotesk" value="${esc(lsGet('planet-alpha-font-u', ''))}"><input class="input" id="fM" placeholder="Zahlen-Schrift, z. B. JetBrains Mono" value="${esc(lsGet('planet-alpha-font-m', ''))}"></div>
-          <div class="row" style="margin-top:8px"><button class="btn sm primary" data-act="fontApply">Übernehmen</button><button class="btn sm ghost" data-act="fontReset">Alles auf IBM Plex zurück</button><span class="muted small">Eine hineingezogene Datei gewinnt gegen den Google-Namen.</span></div></div>
+            <td class="r"><span class="acts">${FONT_ROLES.map(([k, l]) => `<button class="btn sm ${roleOf(k) === f.name ? 'primary' : ''}" data-act="fontRole" data-k="${k}" data-n="${esc(f.name)}">${l}</button>`).join('')}<button class="btn sm x" data-act="fontDel" data-n="${esc(f.name)}" title="Delete font">${IC.x}</button></span></td></tr>`; }).join('')}</tbody></table>`
+          : '<div class="empty"><b>No custom fonts yet</b>Drop a .ttf, .otf or .zip file anywhere in the game.</div>'}
+        <div class="sec" style="border-top:1px solid var(--line)"><div class="lab">Or by name from Google Fonts</div>
+          <div class="fontrow" style="max-width:640px"><input class="input" id="fU" placeholder="Text font, e.g. Space Grotesk" value="${esc(lsGet('planet-alpha-font-u', ''))}"><input class="input" id="fM" placeholder="Number font, e.g. JetBrains Mono" value="${esc(lsGet('planet-alpha-font-m', ''))}"></div>
+          <div class="row" style="margin-top:8px"><button class="btn sm primary" data-act="fontApply">Apply</button><button class="btn sm ghost" data-act="fontReset">Reset all to IBM Plex</button><span class="muted small">A dropped-in file takes priority over the Google name.</span></div></div>
       </div>`;
     },
     mount: (el) => {
@@ -1092,9 +1092,9 @@ const UI = (() => {
   };
   const FONT_ACT = {
     fontRole: (el) => { const k = el.dataset.k, n = el.dataset.n; lsSet('planet-alpha-role-' + k, roleOf(k) === n ? null : n); applyRoles(); Sfx.tab(); render(); },
-    fontDel: (el) => { const n = el.dataset.n; confirmBox('Schrift löschen?', `<b>${esc(n)}</b> wird aus dem Spiel entfernt. Die Datei auf deinem Rechner bleibt.`, 'Ja, löschen', 'danger', async () => {
+    fontDel: (el) => { const n = el.dataset.n; confirmBox('Delete font?', `<b>${esc(n)}</b> is removed from the game. The file on your computer stays.`, 'Yes, delete', 'danger', async () => {
       const f = userFonts.find((x) => x.name === n); if (f && f.face) document.fonts.delete(f.face); userFonts = userFonts.filter((x) => x !== f); await fdb.del(n);
-      FONT_ROLES.forEach(([k]) => { if (roleOf(k) === n) lsSet('planet-alpha-role-' + k, null); }); applyRoles(); render(); toast('Gelöscht', 'ok'); }); }
+      FONT_ROLES.forEach(([k]) => { if (roleOf(k) === n) lsSet('planet-alpha-role-' + k, null); }); applyRoles(); render(); toast('Deleted', 'ok'); }); }
   };
   // Überall im Spiel: Datei hineinziehen
   let dragN = 0;
@@ -1117,20 +1117,20 @@ const UI = (() => {
       const d = document, el = d.documentElement;
       try {
         if (d.fullscreenElement || d.webkitFullscreenElement) { await (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
-        const req = el.requestFullscreen || el.webkitRequestFullscreen; if (!req) throw new Error('nicht unterstützt');
-        await req.call(el, { navigationUI: 'hide' }); toast('Vollbild an · Esc oder Shift+F zum Verlassen', 'ok');
-      } catch (e) { toast('Vollbild wurde vom Browser blockiert. Öffne das Spiel in einem eigenen Tab und versuch es dort.', 'err'); }
+        const req = el.requestFullscreen || el.webkitRequestFullscreen; if (!req) throw new Error('not supported');
+        await req.call(el, { navigationUI: 'hide' }); toast('Fullscreen on · Esc or Shift+F to exit', 'ok');
+      } catch (e) { toast('Your browser blocked fullscreen. Open the game in its own tab and try again there.', 'err'); }
     },
     inspClose: () => document.documentElement.classList.remove('insp-open'),
-    fontApply: () => { lsSet('planet-alpha-font-u', ($('#fU') || {}).value ? $('#fU').value.trim() : null); lsSet('planet-alpha-font-m', ($('#fM') || {}).value ? $('#fM').value.trim() : null); applyRoles(); Sfx.ok(); toast('Schrift übernommen. Lädt kurz von Google Fonts.', 'ok'); if (cur === 'fonts') render(); },
-    fontReset: () => { lsSet('planet-alpha-font-u', null); lsSet('planet-alpha-font-m', null); if ($('#fU')) $('#fU').value = ''; if ($('#fM')) $('#fM').value = ''; FONT_ROLES.forEach(([k]) => lsSet('planet-alpha-role-' + k, null)); applyRoles(); Sfx.close(); toast('Wieder IBM Plex', 'ok'); if (cur === 'fonts') render(); },
-    openSignal: () => { if (S().bag.sig <= 0) { if (S().post > 0) { runAction('claim'); return; } toast('Keine Signal-Karte im Inventar. Die nächste kommt in ' + B.dropLeft() + '.', 'err'); return; } const src = [$('#insp .sigcard-big'), $('#main [data-id="i:sig"]')].find((e) => e && e.offsetParent); Flow.openSignal(src ? src.getBoundingClientRect() : null); },
+    fontApply: () => { lsSet('planet-alpha-font-u', ($('#fU') || {}).value ? $('#fU').value.trim() : null); lsSet('planet-alpha-font-m', ($('#fM') || {}).value ? $('#fM').value.trim() : null); applyRoles(); Sfx.ok(); toast('Font applied. Loading it from Google Fonts.', 'ok'); if (cur === 'fonts') render(); },
+    fontReset: () => { lsSet('planet-alpha-font-u', null); lsSet('planet-alpha-font-m', null); if ($('#fU')) $('#fU').value = ''; if ($('#fM')) $('#fM').value = ''; FONT_ROLES.forEach(([k]) => lsSet('planet-alpha-role-' + k, null)); applyRoles(); Sfx.close(); toast('Back to IBM Plex', 'ok'); if (cur === 'fonts') render(); },
+    openSignal: () => { if (S().bag.sig <= 0) { if (S().post > 0) { runAction('claim'); return; } toast('No Signal Card in your Inventory. The next one arrives in ' + B.dropLeft() + '.', 'err'); return; } const src = [$('#insp .sigcard-big'), $('#main [data-id="i:sig"]')].find((e) => e && e.offsetParent); Flow.openSignal(src ? src.getBoundingClientRect() : null); },
     heroMain: (el) => (S().post > 0 ? ACT.claim : ACT.openSignal)(el),
-    openFx: (el) => { try { localStorage.setItem('planet-alpha-openfx', el.dataset.v); } catch (e) {} $$('#fxSeg .btn').forEach((b) => b.classList.toggle('on', b === el)); Sfx.tab && Sfx.tab(); toast('Öffnen-Effekt: ' + OPENFX.find((x) => x[0] === el.dataset.v)[1][0], 'ok'); },
+    openFx: (el) => { try { localStorage.setItem('planet-alpha-openfx', el.dataset.v); } catch (e) {} $$('#fxSeg .btn').forEach((b) => b.classList.toggle('on', b === el)); Sfx.tab && Sfx.tab(); toast('Opening effect: ' + OPENFX.find((x) => x[0] === el.dataset.v)[1][0], 'ok'); },
     fxTry: () => { Game.cheat('sig'); ACT.openSignal(); },
-    claim: (el) => { if (!S().post) { if (cur !== 'home') go('home'); return; } const n = S().post; const r = Game.claimSignals(); if (!res(r)) return; Sfx.coin(2); flyGain(el, { sig: n }); popTile('i:sig'); toast(n > 1 ? n + ' Signal-Karten im Inventar' : 'Signal-Karte im Inventar', 'gold', IC.sigcard, null, { label: 'Ansehen', run: () => go('planets', { cur: 'i:sig' }) }); },
+    claim: (el) => { if (!S().post) { if (cur !== 'home') go('home'); return; } const n = S().post; const r = Game.claimSignals(); if (!res(r)) return; Sfx.coin(2); flyGain(el, { sig: n }); popTile('i:sig'); toast(n > 1 ? n + ' Signal Cards added to Inventory' : 'Signal Card added to Inventory', 'gold', IC.sigcard, null, { label: 'View', run: () => go('planets', { cur: 'i:sig' }) }); },
     statusSig: () => { if (S().post > 0) runAction('claim'); else go('planets', { cur: 'i:sig' }); },
-    collectAll: (el) => { const r = Game.collectAll(); if (!r.n) { toast('Noch keine Truhe fertig', 'err'); return; } gotChests(el, r.gain); },
+    collectAll: (el) => { const r = Game.collectAll(); if (!r.n) { toast('No Chest is ready yet', 'err'); return; } gotChests(el, r.gain); },
     collect: (el) => { const r = Game.collect(el.dataset.slot); if (res(r)) gotChests(el, r.gain); },
     openChests: (el) => { if (lootOpen) return; const k = (el && el.dataset.k) || 'all', n = el && el.dataset.n === 'all' ? 'all' : +((el && el.dataset.n) || 1); const hold = lootHold(); const r = Game.openChests(k, k === 'all' ? 'all' : n); if (res(r)) lootShow(r, hold); else hold.release(); },
 
@@ -1141,7 +1141,7 @@ const UI = (() => {
     mf: (el) => { const k = el.dataset.k, v = el.dataset.v; if (k === 'rar' || k === 'rank') { MF[k].has(v) ? MF[k].delete(v) : MF[k].add(v); } else if (k === 'afford') MF.afford = !MF.afford; else MF[k] = v; mfSave(); Sfx.tab && Sfx.tab(); render(); },
     mfSort: (el) => { const v = el.dataset.v; SORT.smarket = v === 'cheap' ? { k: 'price', dir: 1 } : v === 'ratio' ? { k: 'ratio', dir: -1 } : v === 'dust' ? { k: 'dust', dir: -1 } : { k: 'new', dir: -1 }; Sfx.tab && Sfx.tab(); render(); },
     mfReset: () => { MF.q = ''; MF.rar.clear(); MF.kind = 'all'; MF.pmax = ''; MF.afford = false; mfSave(); render(); },
-    mfLive: () => { MF.live = !MF.live; mfSave(); toast(MF.live ? 'Live an · neue Angebote erscheinen sofort' : 'Live aus · neue Angebote sammeln sich oben', '', IC.steam); render(); },
+    mfLive: () => { MF.live = !MF.live; mfSave(); toast(MF.live ? 'Live on · new listings appear right away' : 'Live off · new listings collect at the top', '', IC.steam); render(); },
     mfShow: () => { const b = $('#main .body'); render(); const nb = $('#main .body'); if (nb) nb.scrollTop = 0; },
     rfil: (el) => { const set = RF[el.dataset.k], v = el.dataset.v; if (!v) set.clear(); else set.has(v) ? set.delete(v) : set.add(v); render(); },
     logF: (el) => { logF = el.dataset.v; render(); },
@@ -1150,29 +1150,29 @@ const UI = (() => {
 
     toSlotView: (el) => { const so = Game.slotOf(el.dataset.id); if (so) go('slots', { cur: so.slot.id }); },
     toSlot: (el) => assignMany([el.dataset.id]),
-    assignTo: (el) => { const sid = el.dataset.slot; if (res(Game.assign(sid, el.dataset.id))) { Sfx.ok(); toast('Eingesetzt · produziert jetzt', 'ok', null, () => { Game.unassign(sid); toast('Zurückgenommen', 'ok'); }); } },
+    assignTo: (el) => { const sid = el.dataset.slot; if (res(Game.assign(sid, el.dataset.id))) { Sfx.ok(); toast('Placed · producing now', 'ok', null, () => { Game.unassign(sid); toast('Undone', 'ok'); }); } },
     pickFor: (el) => { go('slots', { cur: el.dataset.slot }); const b = $('#insp [data-main]'); if (b) b.focus({ preventScroll: true }); },
     unassign: (el) => unassignUndo(el.dataset.slot),
-    unlock: () => { const n = Game.nextSlotN(), c = Game.slotCost(n); confirmBox('Platz ' + n + ' freischalten?', (S().keyB ? 'Kostet deinen <b>gebundenen Schlüssel</b>.' : 'Kostet <b>1 Schlüssel</b>.') + ' Der Platz bleibt für immer.', 'Ja, freischalten', 'gold', () => { if (res(Game.unlockSlot())) { Sfx.unlock(); toast('Platz ' + n + ' ist frei!', 'gold', IC.key); } }); },
-    slotUp: (el) => { const s = Game.slotById(el.dataset.slot); if (!s) return; const r = Game.slotUp(s.id); if (res(r)) { Sfx.unlock(); toast('Platz ' + (S().slots.indexOf(s) + 1) + ' ist jetzt Level ' + r.lvl, 'ok', IC.bolt); } },
+    unlock: () => { const n = Game.nextSlotN(), c = Game.slotCost(n); confirmBox('Unlock Slot ' + n + '?', (S().keyB ? 'Costs your <b>account-bound Key</b>.' : 'Costs <b>1 Key</b>.') + ' The slot is yours for good.', 'Yes, unlock', 'gold', () => { if (res(Game.unlockSlot())) { Sfx.unlock(); toast('Slot ' + n + ' unlocked!', 'gold', IC.key); } }); },
+    slotUp: (el) => { const s = Game.slotById(el.dataset.slot); if (!s) return; const r = Game.slotUp(s.id); if (res(r)) { Sfx.unlock(); toast('Slot ' + (S().slots.indexOf(s) + 1) + ' is now Level ' + r.lvl, 'ok', IC.bolt); } },
     tempoUp: (el) => ACT.slotUp(el),
-    steamSellKey: () => { if (res(Game.steamSellKey(), 'Schlüssel verkauft')) Sfx.coin(2); },
-    steamBuy: (el) => { const r = Game.steamBuy(el.dataset.id); if (res(r)) { Sfx.coin(3); toast('Gekauft! ' + (r.item ? 'Liegt im Inventar.' : '+1 Schlüssel'), 'ok', IC.steam); } },
+    steamSellKey: () => { if (res(Game.steamSellKey(), 'Key sold')) Sfx.coin(2); },
+    steamBuy: (el) => { const r = Game.steamBuy(el.dataset.id); if (res(r)) { Sfx.coin(3); toast('Bought! ' + (r.item ? 'It is in your Inventory.' : '+1 Key'), 'ok', IC.steam); } },
     tutGo: () => { const st = S().tut ? S().tut.step : 99; if (TUT[st]) { Sfx.tab(); TUT[st].run(); } },
-    tutSkip: () => confirmBox('Tutorial überspringen?', 'Die Schritte werden für dich erledigt: erster Planet aufgedeckt, auf einen Platz gesetzt und Platz 3 mit dem gebundenen Schlüssel freigeschaltet. Der Übungs-Planet bleibt im Inventar, Drop-Takt Stufe 1 kaufst du selbst.', 'Ja, überspringen', 'primary', () => { Game.tutSkip(); renderTut(); toast('Tutorial übersprungen', 'ok'); }),
+    tutSkip: () => confirmBox('Skip the tutorial?', 'The steps will be done for you: your first planet is revealed and placed on a slot, and Slots 2 and 3 are unlocked with your account-bound Keys. The Practice Planet stays in your Inventory.', 'Yes, skip', 'primary', () => { Game.tutSkip(); renderTut(); toast('Tutorial skipped', 'ok'); }),
     replay: (el) => Flow.replay(S().graves[+el.dataset.i]),
     viewBig: () => { const it = Game.byId(sel().cur) || (dViewer && dViewer.item); viewBig(it && it.t === 'planet' ? it : dViewer && dViewer.item); },
     detailSound: async (el) => {
-      if (detailSound) { stopDetailSound(); el.classList && el.classList.remove('on'); toast('Klang aus', ''); return; }
-      const it = Game.byId(sel().cur); if (!it || it.t !== 'planet') return; try { detailSound = Gfx.snd.createPlayer(); const P = Gfx.snd.soundParams(Gfx.planetJson(it)); P.volume = Sfx.muted ? 0 : 0.45; await detailSound.start(P); toast('Klang von ' + rname(it) + ' · L zum Stoppen', 'ok', IC.sound); } catch (e) {}
+      if (detailSound) { stopDetailSound(); el.classList && el.classList.remove('on'); toast('Sound off', ''); return; }
+      const it = Game.byId(sel().cur); if (!it || it.t !== 'planet') return; try { detailSound = Gfx.snd.createPlayer(); const P = Gfx.snd.soundParams(Gfx.planetJson(it)); P.volume = Sfx.muted ? 0 : 0.45; await detailSound.start(P); toast('Sound of ' + rname(it) + ' · L to stop', 'ok', IC.sound); } catch (e) {}
     },
-    mute: () => { Sfx.setMuted(!Sfx.muted); renderMute(); toast(Sfx.muted ? 'Ton aus' : 'Ton an', 'ok', Sfx.muted ? IC.mute : IC.sound); },
-    online: () => { Game.setOnline(!S().online); Sfx.toggle(S().online); bind(); toast(S().online ? 'Online – der Drop-Timer läuft.' : 'Offline – Drops pausieren, Mining läuft weiter.', S().online ? 'ok' : ''); },
+    mute: () => { Sfx.setMuted(!Sfx.muted); renderMute(); toast(Sfx.muted ? 'Sound off' : 'Sound on', 'ok', Sfx.muted ? IC.mute : IC.sound); },
+    online: () => { Game.setOnline(!S().online); Sfx.toggle(S().online); bind(); toast(S().online ? 'Online: the drop timer is running.' : 'Offline: drops are paused, mining keeps going.', S().online ? 'ok' : ''); },
     testToggle: () => { const p = $('#testp'); p.hidden = !p.hidden; $('#testBtn').classList.toggle('on', !p.hidden); p.hidden ? Sfx.close() : Sfx.open(); if (!p.hidden) bind(p); },
-    skip: (el) => { Game.skip(+el.dataset.ms); Sfx.whoosh(0.4, 0.15); toast('Zeit vorgespult: +' + dur(+el.dataset.ms, true), 'ok', IC.clock); render(); },
+    skip: (el) => { Game.skip(+el.dataset.ms); Sfx.whoosh(0.4, 0.15); toast('Time skipped: +' + dur(+el.dataset.ms, true), 'ok', IC.clock); render(); },
     speed: (el) => { Game.setSpeed(+el.dataset.v); $$('#speedSeg button').forEach((b) => b.classList.toggle('on', b === el)); },
-    cheat: (el) => { Game.cheat(el.dataset.v); Sfx.coin(1); toast('Gegeben', 'ok'); },
-    resetGame: () => confirmBox('Spielstand zurücksetzen?', 'Alles wird gelöscht und du startest neu, mit Tutorial. Das kann nicht rückgängig gemacht werden.', 'Ja, zurücksetzen', 'danger', () => { Game.reset(); for (const k in SEL) delete SEL[k]; go('home'); renderTut(); toast('Neu gestartet', 'ok'); })
+    cheat: (el) => { Game.cheat(el.dataset.v); Sfx.coin(1); toast('Granted', 'ok'); },
+    resetGame: () => confirmBox('Reset your save?', 'Everything is deleted and you start over, with the tutorial. This cannot be undone.', 'Yes, reset', 'danger', () => { Game.reset(); for (const k in SEL) delete SEL[k]; go('home'); renderTut(); toast('Started over', 'ok'); })
   };
   Object.assign(ACT, FONT_ACT);
   // Server-Aktionen zeigen kurz "lädt" (simulierte Antwortzeit), danach Erfolg oder Fehler direkt am Button.
@@ -1196,11 +1196,11 @@ const UI = (() => {
     }, ms);
   }
   // Auch ein gesperrter Button antwortet: wackeln + kurzer Grund.
-  const WHY = { hasPost: 'Gerade keine neue Signal-Karte.', hasSig: 'Keine Signal-Karte im Inventar.', anyCollect: 'Noch keine Truhe fertig.', canCollect: 'Noch keine Truhe fertig.', hasChest: 'Keine Truhen im Inventar.', canPassive: '', canUnlock: 'Dir fehlt ein Schlüssel für den nächsten Platz.', canTempo: 'Zu wenig Sternenstaub oder höchstes Level.', canSteam: 'Zu wenig Steam-Guthaben.', has: 'Davon hast du gerade nichts.' };
+  const WHY = { hasPost: 'No new Signal Card right now.', hasSig: 'No Signal Card in your Inventory.', anyCollect: 'No Chest is ready yet.', canCollect: 'No Chest is ready yet.', hasChest: 'No Chests in your Inventory.', canPassive: '', canUnlock: 'You need a Key for the next slot.', canTempo: 'Not enough Stardust, or already at max level.', canSteam: 'Not enough Steam Wallet funds.', has: 'You have none of these right now.' };
   function nope(d) {
     d.classList.remove('nope'); void d.offsetWidth; d.classList.add('nope'); setTimeout(() => d.classList.remove('nope'), 400);
     const k = (d.dataset.en || '').split(':')[0]; Sfx.error();
-    const t = performance.now(); if (!d._why || t - d._why > 1500) { d._why = t; toast(WHY[k] || d.title || 'Gerade nicht möglich.', 'err'); }
+    const t = performance.now(); if (!d._why || t - d._why > 1500) { d._why = t; toast(WHY[k] || d.title || 'Not possible right now.', 'err'); }
   }
   document.addEventListener('pointerdown', (e) => {
     if (e.target.closest('.btn:not([disabled])')) return;
@@ -1230,10 +1230,10 @@ const UI = (() => {
   function soon() { if (rq) return; rq = true; requestAnimationFrame(() => { rq = false; if (cur === 'galaxy' || (Flow.sigOpen && Flow.sigOpen())) { bind(); return; } const a = document.activeElement; if (a && a.matches('input,select') && ($('#main').contains(a) || $('#insp').contains(a))) { bind(); return; } render(); }); }
   Game.on((ev) => {
     if (ev.t === 'tick') { bind(); return; }
-    if (ev.t === 'post') { bind(); if (!Flow.busy()) { Sfx.unlock(); toast(ev.n > 1 ? ev.n + ' neue Signal-Karten · oben abholen' : 'Neue Signal-Karte · oben abholen', 'gold', IC.sigcard, null, { label: 'Abholen', run: () => runAction('claim') }); } const c = $('.claim'); if (c) { c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); } }
+    if (ev.t === 'post') { bind(); if (!Flow.busy()) { Sfx.unlock(); toast(ev.n > 1 ? ev.n + ' new Signal Cards · collect them up top' : 'New Signal Card · collect it up top', 'gold', IC.sigcard, null, { label: 'Collect', run: () => runAction('claim') }); } const c = $('.claim'); if (c) { c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); } }
     if (ev.t === 'claim' && ['home', 'planets'].includes(cur)) soon();
     if (['inv', 'slots', 'reset', 'skip'].includes(ev.t)) soon();
-    if (ev.t === 'tut' || ev.t === 'reset') { renderTut(); if (ev.t === 'tut' && S().tut.step >= TUT.length) { Sfx.unlock(); toast('Start geschafft! Ab jetzt kommt alle 3 h eine Signal-Karte, solange du online bist.', 'gold', IC.check); } }
+    if (ev.t === 'tut' || ev.t === 'reset') { renderTut(); if (ev.t === 'tut' && S().tut.step >= TUT.length) { Sfx.unlock(); toast('Tutorial complete! From now on a Signal Card arrives every hour while you are online.', 'gold', IC.check); } }
     
     if (ev.t === 'mkt') { bind($('.side')); if (cur === 'smarket' && sTab === 'buy') mktLive(ev); return; }
     if (ev.t === 'bag') { bind(); if (['smarket', 'planets'].includes(cur)) soon(); }
@@ -1250,17 +1250,17 @@ const UI = (() => {
   let lootOpen = null;
   function gotChests(el, gain) {
     const n = Object.values(gain).reduce((x, y) => x + y, 0); Sfx.coin(2); flyGain(el, gain); Object.keys(gain).forEach((k) => popTile('i:' + k));
-    toast(n + (n > 1 ? ' Truhen' : ' Truhe') + ' im Inventar', 'gold', IC.chest('currentColor'), null, { label: 'Öffnen', run: () => runAction('openChests', { k: 'all' }) });
+    toast(n + (n > 1 ? ' Chests' : ' Chest') + ' added to Inventory', 'gold', IC.chest('currentColor'), null, { label: 'Open', run: () => runAction('openChests', { k: 'all' }) });
   }
   function lootShow(r, hold) {
     const rows = r.rows, N = rows.length, total = { staub: 0 };
     const ov = document.createElement('div'); ov.className = 'lootov';
-    const ttl = N > 1 ? N + ' Truhen öffnen' : 'Truhe öffnen';
+    const ttl = N > 1 ? 'Open ' + N + ' Chests' : 'Open Chest';
     const cnt = {}; rows.forEach((x) => { cnt[x.rarity] = (cnt[x.rarity] || 0) + 1; }); const sub = RAR.filter((x) => cnt[x]).map((x) => cnt[x] + '× ' + RAR_LABEL[x]).join(' · ');
-    ov.innerHTML = `<div class="lootbox" role="dialog" aria-label="Ausbeute"><div class="lh"><div><b>${ttl}</b><span>${sub}</span></div><span class="lp" id="lootProg">0 / ${N}</span></div>
-      <div class="lsum one"><div class="ls s"><span class="ic">${IC.staub}</span><b id="lsS">0</b><small>Sternenstaub</small></div></div>
-      <div class="llist" id="lootList">${rows.map((x, i) => `<div class="lr ch" data-i="${i}" style="--rc:${RAR_COLOR[x.rarity]}"><span class="lt"><span class="cic">${IC.chest(RAR_COLOR[x.rarity])}</span>${RAR_LABEL[x.rarity]}-Truhe</span><span class="lv">+${de(x.staub)} Staub</span><span class="lx"></span><span class="cover"></span></div>`).join('')}</div>
-      <div class="lf"><button class="btn ghost" data-l="skip">Alles aufdecken<kbd>Leertaste</kbd></button><span class="sp"></span><button class="btn primary" data-l="done" disabled>Fertig<kbd>Enter</kbd></button></div></div>`;
+    ov.innerHTML = `<div class="lootbox" role="dialog" aria-label="Loot"><div class="lh"><div><b>${ttl}</b><span>${sub}</span></div><span class="lp" id="lootProg">0 / ${N}</span></div>
+      <div class="lsum one"><div class="ls s"><span class="ic">${IC.staub}</span><b id="lsS">0</b><small>Stardust</small></div></div>
+      <div class="llist" id="lootList">${rows.map((x, i) => `<div class="lr ch" data-i="${i}" style="--rc:${RAR_COLOR[x.rarity]}"><span class="lt"><span class="cic">${IC.chest(RAR_COLOR[x.rarity])}</span>${RAR_LABEL[x.rarity]} Chest</span><span class="lv">+${de(x.staub)} Dust</span><span class="lx"></span><span class="cover"></span></div>`).join('')}</div>
+      <div class="lf"><button class="btn ghost" data-l="skip">Reveal all<kbd>Space</kbd></button><span class="sp"></span><button class="btn primary" data-l="done" disabled>Done<kbd>Enter</kbd></button></div></div>`;
     document.body.append(ov); requestAnimationFrame(() => ov.classList.add('on'));
     const list = $('#lootList', ov), prog = $('#lootProg', ov), done = $('[data-l=done]', ov), skipB = $('[data-l=skip]', ov);
     const bump = (id, v) => { const e = $('#' + id, ov); e.textContent = de(v); const p = e.parentElement; p.classList.remove('bump'); void p.offsetWidth; p.classList.add('bump'); };
@@ -1295,9 +1295,9 @@ const UI = (() => {
 
   function mktLive(ev) {
     const tb = $('#mktT tbody'); if (!tb) return;
-    for (const id of ev.gone) { const r = tb.querySelector(`tr[data-id="${CSS.escape(id)}"]`); if (!r) continue; r.classList.add('gone'); const b = $('button', r); if (b) { b.disabled = true; b.textContent = 'Verkauft'; } if (MF.live) setTimeout(() => { r.classList.add('out'); setTimeout(() => r.remove(), 130); }, 900); }
+    for (const id of ev.gone) { const r = tb.querySelector(`tr[data-id="${CSS.escape(id)}"]`); if (!r) continue; r.classList.add('gone'); const b = $('button', r); if (b) { b.disabled = true; b.textContent = 'Sold'; } if (MF.live) setTimeout(() => { r.classList.add('out'); setTimeout(() => r.remove(), 130); }, 900); }
     if (!ev.add || !mktMatch(ev.add)) return;
-    if (!MF.live) { mktPend++; const p = $('#mktPend'); if (p) { p.hidden = false; p.innerHTML = `${IC.arrowR.replace('<svg', '<svg style="transform:rotate(-90deg)"')}${mktPend} neue${mktPend === 1 ? 's Angebot' : ' Angebote'}`; p.classList.remove('bump'); void p.offsetWidth; p.classList.add('bump'); } return; }
+    if (!MF.live) { mktPend++; const p = $('#mktPend'); if (p) { p.hidden = false; p.innerHTML = `${IC.arrowR.replace('<svg', '<svg style="transform:rotate(-90deg)"')}${mktPend} new listing${mktPend === 1 ? '' : 's'}`; p.classList.remove('bump'); void p.offsetWidth; p.classList.add('bump'); } return; }
     const L = mktList(), i = L.indexOf(ev.add); if (i < 0) return;
     const nxt = L.slice(i + 1).map((x) => tb.querySelector(`tr[data-id="${CSS.escape(x.id)}"]`)).find(Boolean);
     const tmp = document.createElement('tbody'); tmp.innerHTML = mktRow(ev.add, true); const row = tmp.firstElementChild;
@@ -1319,13 +1319,13 @@ const UI = (() => {
     try { Sfx.setProfile && Sfx.setProfile(lsGet('wz-snd', 'sanft')); } catch (e) {}
     applyFonts(); initFonts(); renderTop(); renderSide(); renderStatus(); renderPalBtn();
     $('#testBody').innerHTML = `
-      <div><div class="tl">Spielzeit</div><div class="row"><span class="clock" data-b="clock"></span><span class="sp"></span><span class="muted small">vorgespult <b data-b="skipped"></b></span></div></div>
-      <div><div class="tl">Vorspulen</div><div class="tg">${[[10, '+10 min'], [60, '+1 h'], [180, '+3 h'], [600, '+10 h'], [1440, '+1 Tag'], [10080, '+7 Tage'], [43200, '+30 Tage']].map(([m, l]) => `<button class="btn sm" data-act="skip" data-ms="${m * 60e3}">${l}</button>`).join('')}</div></div>
-      <div><div class="tl">Zeitraffer</div><div class="seg" id="speedSeg">${[1, 60, 600, 3600].map((v) => `<button class="${(S().speed || 1) === v ? 'on' : ''}" data-act="speed" data-v="${v}">${v}×</button>`).join('')}</div></div>
-      <div><div class="tl">Öffnen-Effekt der Signal-Karte</div><div class="tg" id="fxSeg">${OPENFX.map(([k, l]) => `<button class="btn sm ${openFxCur() === k ? 'on' : ''}" data-act="openFx" data-v="${k}" title="${l[1]}">${l[0]}</button>`).join('')}</div><button class="btn sm primary wide" style="margin-top:6px" data-act="fxTry">Karte geben und öffnen</button></div>
-      <div><div class="tl">Nächstes Signal erzwingen</div><select class="input" id="forceSel" style="width:100%"><option value="">Zufall (echte Chancen)</option>${RAR.map((r) => `<option value="${r}">${RAR_LABEL[r]}</option>`).join('')}<option value="+sun">Zufall + Zusatz-Drop Sonne</option><option value="+blackhole">Zufall + Zusatz-Drop Schwarzes Loch</option></select></div>
-      <div><div class="tl">Geben</div><div class="tg">${[['post', '+1 Signal (Drop)'], ['sig', '+1 Signal-Karte'], ['staub', '+2.000 Staub'], ['key', '+1 Schlüssel'], ['chests', '+35 Truhen'], ['potUp', 'Schlüssel-Umlauf +30 %'], ['potDown', 'Schlüssel-Umlauf −30 %'], ['planets', '+5 Planeten'], ['age', 'Plätze +10 Tage altern'], ['wallet', '+50 € Steam']].map(([v, l]) => `<button class="btn sm" data-act="cheat" data-v="${v}">${l}</button>`).join('')}</div></div>
-      <div><button class="btn danger sm wide" data-act="resetGame">Spielstand zurücksetzen</button></div>`;
+      <div><div class="tl">Game time</div><div class="row"><span class="clock" data-b="clock"></span><span class="sp"></span><span class="muted small">vorgespult <b data-b="skipped"></b></span></div></div>
+      <div><div class="tl">Skip ahead</div><div class="tg">${[[10, '+10 min'], [60, '+1 h'], [180, '+3 h'], [600, '+10 h'], [1440, '+1 day'], [10080, '+7 days'], [43200, '+30 days']].map(([m, l]) => `<button class="btn sm" data-act="skip" data-ms="${m * 60e3}">${l}</button>`).join('')}</div></div>
+      <div><div class="tl">Time speed</div><div class="seg" id="speedSeg">${[1, 60, 600, 3600].map((v) => `<button class="${(S().speed || 1) === v ? 'on' : ''}" data-act="speed" data-v="${v}">${v}×</button>`).join('')}</div></div>
+      <div><div class="tl">Signal Card opening effect</div><div class="tg" id="fxSeg">${OPENFX.map(([k, l]) => `<button class="btn sm ${openFxCur() === k ? 'on' : ''}" data-act="openFx" data-v="${k}" title="${l[1]}">${l[0]}</button>`).join('')}</div><button class="btn sm primary wide" style="margin-top:6px" data-act="fxTry">Give a card and open it</button></div>
+      <div><div class="tl">Force next Signal</div><select class="input" id="forceSel" style="width:100%"><option value="">Random (real odds)</option>${RAR.map((r) => `<option value="${r}">${RAR_LABEL[r]}</option>`).join('')}<option value="+sun">Random + bonus drop Sun</option><option value="+blackhole">Random + bonus drop Black Hole</option></select></div>
+      <div><div class="tl">Grant</div><div class="tg">${[['post', '+1 Signal (Drop)'], ['sig', '+1 Signal Card'], ['staub', '+2,000 Dust'], ['key', '+1 Key'], ['chests', '+35 Chests'], ['potUp', 'Keys in circulation +30 %'], ['potDown', 'Keys in circulation −30 %'], ['planets', '+5 planets'], ['age', 'Age slots by 10 days'], ['wallet', '+50 € Steam']].map(([v, l]) => `<button class="btn sm" data-act="cheat" data-v="${v}">${l}</button>`).join('')}</div></div>
+      <div><button class="btn danger sm wide" data-act="resetGame">Reset save</button></div>`;
     bind();
     let last = 'home'; try { last = localStorage.getItem('planet-alpha-screen') || 'home'; } catch (e) {} if (last === 'post' || last === 'workshop') last = 'home';
     go(SCREENS[last] && last !== 'galaxy' ? last : 'home'); renderTut();
@@ -1344,8 +1344,8 @@ const UI = (() => {
       const ay = p.axes[1] || 0, dir = ay > 0.6 ? 1 : ay < -0.6 ? -1 : 0; if (dir && prev.ax !== dir) padKey(dir > 0 ? 'ArrowDown' : 'ArrowUp'); prev.ax = dir; }
     requestAnimationFrame(padLoop);
   })();
-  addEventListener('gamepadconnected', () => toast('Controller verbunden · A bestätigen, B zurück, LB/RB Bereiche', 'ok'));
-  const OPENFX = [['whole', ['Ganz', 'Karte fliegt auf, alles ist sofort fertig']], ['flash', ['Blitz', 'Lichtblitz, darunter steht alles fertig']], ['flip', ['Drehen', 'Karte dreht sich einmal um']], ['unfold', ['Aufklappen', 'Werte klappen in einer Bewegung auf']], ['zoom', ['Zoom', 'Fenster fertig, Planet kommt aus der Tiefe']], ['steps', ['Schritt für Schritt', 'Bisherige Version: alles nacheinander']], ['i1', ['Feder · Blatt', 'Gleitet von unten hoch, Spiel verschwimmt']], ['i2', ['Feder · App-Start', 'Wächst aus der Karte heraus, Ecken runden sich ab']], ['i3', ['Feder · Federnd', 'Springt mit spürbarem Nachfedern auf']], ['i4', ['Feder · Hinweis', 'Schrumpft weich ein wie ein Systemhinweis']], ['i5', ['Feder · Gummiband', 'Fällt von oben und federt aus']], ['i6', ['Feder · Weiche Linse', 'Wird aus der Unschärfe scharf']], ['i7', ['Feder · Insel', 'Öffnet sich aus einer Pille oben']], ['i8', ['Feder · Karte kippt', 'Kippt nach vorn wie eine Karte im Fach']], ['i9', ['Feder · Tiefe', 'Spiel weicht zurück, Fenster legt sich darüber']], ['i10', ['Feder · Puls', 'Federt auf und pulsiert beim Fund einmal']]];
+  addEventListener('gamepadconnected', () => toast('Controller connected · A confirm, B back, LB/RB switch sections', 'ok'));
+  const OPENFX = [['whole', ['Whole', 'Card flies open, everything is ready at once']], ['flash', ['Flash', 'Flash of light, everything is ready underneath']], ['flip', ['Flip', 'Card flips over once']], ['unfold', ['Unfold', 'Stats unfold in one motion']], ['zoom', ['Zoom', 'Window is ready, planet rises from the depth']], ['steps', ['Step by step', 'Previous version: one thing after another']], ['i1', ['Spring · Sheet', 'Slides up from below, game blurs']], ['i2', ['Spring · App launch', 'Grows out of the card, corners round off']], ['i3', ['Spring · Bouncy', 'Pops open with a noticeable bounce']], ['i4', ['Spring · Alert', 'Shrinks in softly like a system alert']], ['i5', ['Spring · Rubber band', 'Drops from above and settles']], ['i6', ['Spring · Soft lens', 'Comes into focus from a blur']], ['i7', ['Spring · Island', 'Opens out of a pill at the top']], ['i8', ['Spring · Card tilt', 'Tips forward like a card in a slot']], ['i9', ['Spring · Depth', 'Game recedes, window lays over it']], ['i10', ['Spring · Pulse', 'Springs open and pulses once on a find']]];
   const openFxCur = () => { try { return localStorage.getItem('planet-alpha-openfx') || 'i3'; } catch (e) { return 'i3'; } };
   function forceOpt() { const v = $('#forceSel') ? $('#forceSel').value : ''; if (!v) return null; if (v[0] === '+') return { bonus: v.slice(1) }; return { rarity: v }; }
 

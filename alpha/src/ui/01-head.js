@@ -3,7 +3,7 @@ const UI = (() => {
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => [...(el || document).querySelectorAll(s)];
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const de = (n, d) => Number(n).toLocaleString('de-DE', { maximumFractionDigits: d || 0, minimumFractionDigits: d || 0 });
+  const de = (n, d) => Number(n).toLocaleString('en-US', { maximumFractionDigits: d || 0, minimumFractionDigits: d || 0 });
   const S = () => Game.S;
   const pad2 = (n) => String(n).padStart(2, '0');
   function dur(ms, long) {
@@ -79,7 +79,7 @@ const UI = (() => {
       <circle cx="24" cy="46" r="5" fill="#a9b1d0"/><circle cx="76" cy="46" r="5" fill="#a9b1d0"/></svg>`;
   }
   const rb = (r) => `<span class="rb" style="--rc:${RAR_COLOR[r]}">${IC.gem2}${RAR_LABEL[r]}</span>`;
-  const lootChips = (l) => { const k = Object.keys(l || {}).filter((x) => l[x] > 0); return k.length ? k.map((x) => `<span class="chip">${gIcon(x)}${l[x]}× ${GOODS[x].label}</span>`).join('') : '<span class="muted small">noch nichts</span>'; };
+  const lootChips = (l) => { const k = Object.keys(l || {}).filter((x) => l[x] > 0); return k.length ? k.map((x) => `<span class="chip">${gIcon(x)}${l[x]}× ${GOODS[x].label}</span>`).join('') : '<span class="muted small">nothing yet</span>'; };
   const costChips = (c) => Object.keys(c).map((k) => `<span class="chip">${gIcon(k)}${c[k]}</span>`).join('');
   Object.assign(IC, {
     post: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 2h6l1-2h5"/></svg>',

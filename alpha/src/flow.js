@@ -38,7 +38,7 @@ const Flow = (() => {
       this.bonus = r.bonus || null; this.key = r.key || 0; this.keyB = r.keyB || 0; this.am = r.am || 0;
       return r.item;
     },
-    bonusTxt() { const b = this.bonus; return (b ? '✦ Zusatz-Drop: ' + UI.rname(b) + ' liegt im Inventar!' : ''); },
+    bonusTxt() { const b = this.bonus; return (b ? '✦ Bonus drop: ' + UI.rname(b) + ' is in your inventory!' : ''); },
     keys: () => Game.S.bag.key || 0,
     amTot: () => Game.S.bag.am || 0,
     amIcon: () => UI.IC.am,
@@ -50,7 +50,7 @@ const Flow = (() => {
       if (it.lock === 'start') return { mine: false, mineMain: false, back: true }; // Tutorial: Einsetzen lernt der Spieler selbst im Inventar (Nicolas 06.12.)
       return { mine: !!can, mineMain: !!can, back: true };
     },
-    mine(it) { const free = Game.S.slots.find((s) => !s.pid); if (!free) return 'Kein freier Platz.'; const r = Game.assign(free.id, it.id); return r.ok ? UI.rname(it) + ' produziert jetzt auf Platz ' + (Game.S.slots.indexOf(free) + 1) + '.' : r.msg; },
+    mine(it) { const free = Game.S.slots.find((s) => !s.pid); if (!free) return 'No free slot.'; const r = Game.assign(free.id, it.id); return r.ok ? UI.rname(it) + ' is now mining on Slot ' + (Game.S.slots.indexOf(free) + 1) + '.' : r.msg; },
     // Hintergrund (Spiel) hinter dem Drop-Fenster weich machen: Unschärfe + leicht zurückweichen (06.12.)
     bg(o, ms) { const els = [document.querySelector('.app'), document.getElementById('ui2')].filter(Boolean), cv = 'cubic-bezier(.32,.72,0,1)';
       els.forEach((e) => { if (!o) { const d = ms || 260; e.style.transition = `filter ${d}ms ${cv}, transform ${d}ms ${cv}, border-radius ${d}ms ${cv}`; e.style.filter = ''; e.style.transform = ''; e.style.borderRadius = ''; clearTimeout(e._bgT); e._bgT = setTimeout(() => { e.style.transition = ''; e.style.transformOrigin = ''; e.style.overflow = ''; }, d + 60); return; }
@@ -62,7 +62,7 @@ const Flow = (() => {
       try { this.bg(null); } catch (e) {}
       frame.classList.remove('full', 'corner'); frame.classList.add('off'); frame.style.width = frame.style.height = ''; window.__sigFull = false;
       const was = sigOpen; sigOpen = false; busy = false; try { frame.blur(); window.focus(); } catch (e) {}
-      if (was) { UI.render(); if (msg) UI.toast(msg, 'ok'); else if (it) UI.toast(UI.rname(it) + ' liegt im Inventar.', 'ok'); }
+      if (was) { UI.render(); if (msg) UI.toast(msg, 'ok'); else if (it) UI.toast(UI.rname(it) + ' is in your inventory.', 'ok'); }
     }
   };
   setTimeout(() => { try { ensureFrame(() => {}); } catch (e) {} }, 2500);
@@ -81,11 +81,11 @@ const Flow = (() => {
   // Verbrennen (Nicolas 06.12.): kurz und knackig. Nur „Bist du sicher?“, dann sofort ein kurzer Knall, kein Timer, kein Ergebnis-Bildschirm.
   function openBurn(it) {
     if (!it) return;
-    if (Gfx.isStar(it.rarity)) { UI.toast('Sonnen und Schwarze Löcher können nicht verbrannt werden', 'err'); return; }
+    if (Gfx.isStar(it.rarity)) { UI.toast('Suns and Black Holes cannot be burned', 'err'); return; }
     const why = Game.canBurn(it); if (why) { UI.toast(why, 'err'); return; }
     const g = Game.burnGain(it.rarity, it);
-    const m = UI.modal('Bist du sicher?', `<p style="margin:0">${UI.rname(it)} wird für immer verbrannt. Du bekommst <b>+${UI.de(g.staub)} Sternenstaub</b>${g.keyP ? ` und eine Chance von ${UI.de(g.keyP, 1)} % auf einen Schlüssel` : ''}. ${it.lock === 'burn' ? ' Dazu bekommst du sicher <b>1 gebundenen Schlüssel</b>.' : ''}${it.lock === 'start' ? ' Das ist <b>dein erster Planet</b>, er gibt nur wenig Staub und keine Schlüssel-Chance.' : ''} Im Friedhof bleibt er als Erinnerung.</p>`,
-      `<span class="hint">Enter = Verbrennen · Esc = Nein</span><button class="btn" data-act="closeModal">Nein</button><button class="btn danger" id="cOk">${UI.IC.fire} Ja, verbrennen</button>`);
+    const m = UI.modal('Are you sure?', `<p style="margin:0">${UI.rname(it)} will be burned forever. You get <b>+${UI.de(g.staub)} Stardust</b>${g.keyP ? ` and a ${UI.de(g.keyP, 1)}% chance at a Key` : ''}. ${it.lock === 'burn' ? ' You also get <b>1 account-bound Key</b>, guaranteed.' : ''}${it.lock === 'start' ? ' This is <b>your first planet</b>. It gives only a little Dust and no Key chance.' : ''} It stays in the Graveyard as a memory.</p>`,
+      `<span class="hint">Enter = Burn · Esc = No</span><button class="btn" data-act="closeModal">No</button><button class="btn danger" id="cOk">${UI.IC.fire} Yes, burn it</button>`);
     const ok = m.querySelector('#cOk'); ok.onclick = () => { UI.closeModal(true); quickBurn(it); }; m._enter = () => ok.click(); setTimeout(() => ok.focus(), 30);
   }
   function quickBurn(it) {
@@ -101,13 +101,13 @@ const Flow = (() => {
       const st = $('#stage'); [st, o].forEach((e) => e && !e.hidden && e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' }));
       setTimeout(() => { [st, o].forEach((e) => e && e.getAnimations().forEach((a) => a.cancel())); o.classList.remove('qb'); shut(); }, 160); };
     const showCard = () => { if (card || closed) return; card = true; clearTimeout(safety); const mid = $('#bMid'); if (!mid) return; o.style.cursor = '';
-      mid.innerHTML = `<div class="bres" role="dialog" aria-label="Belohnung" style="--rc:${c}">
-        <div class="bh"><span>${live ? 'Verbrannt' : 'Replay'}</span><span class="sp"></span><span style="color:${c}">${RAR_LABEL[it.rarity]}</span></div>
-        <div class="bb"><div class="bt">${UI.rnameH ? UI.rnameH(it) : UI.rname(it)}</div><div class="bsub">${live ? 'Für immer weg. Er bleibt im Friedhof als Erinnerung.' : 'Belohnung von damals'}</div>
-          <div class="bst"><div><div class="l">Sternenstaub</div><div class="v"><span class="bi">${UI.IC.staub}</span>+<b id="bDust">0</b></div></div></div>
-          ${res.key ? `<div class="kgot"><span class="ki">${UI.IC.key}</span><span class="kt"><b>Schlüssel gefunden</b><small>${res.keyB ? 'Gebunden · schaltet gleich Platz 3 frei' : 'Schaltet einen Mining-Platz frei'}</small></span><span class="kn">+1</span></div>` : ''}
+      mid.innerHTML = `<div class="bres" role="dialog" aria-label="Reward" style="--rc:${c}">
+        <div class="bh"><span>${live ? 'Burned' : 'Replay'}</span><span class="sp"></span><span style="color:${c}">${RAR_LABEL[it.rarity]}</span></div>
+        <div class="bb"><div class="bt">${UI.rnameH ? UI.rnameH(it) : UI.rname(it)}</div><div class="bsub">${live ? 'Gone forever. It stays in the Graveyard as a memory.' : 'Reward from back then'}</div>
+          <div class="bst"><div><div class="l">Stardust</div><div class="v"><span class="bi">${UI.IC.staub}</span>+<b id="bDust">0</b></div></div></div>
+          ${res.key ? `<div class="kgot"><span class="ki">${UI.IC.key}</span><span class="kt"><b>Key found</b><small>${res.keyB ? 'Account-bound · unlocks Slot 3 next' : 'Unlocks a mining slot'}</small></span><span class="kn">+1</span></div>` : ''}
         </div>
-        <div class="bf"><button class="btn primary lg" id="bClaim">${live ? 'Einsammeln' : 'Schließen'}<kbd>Enter</kbd></button></div></div>`;
+        <div class="bf"><button class="btn primary lg" id="bClaim">${live ? 'Collect' : 'Close'}<kbd>Enter</kbd></button></div></div>`;
       const t0 = performance.now(), el = $('#bDust'), n = res.staub || 0;
       (function up() { if (!el.isConnected) return; const k = Math.min(1, (performance.now() - t0) / 520); el.textContent = UI.de(Math.round(n * (1 - Math.pow(1 - k, 3)))); if (k < 1) requestAnimationFrame(up); })();
       Sfx.coin && Sfx.coin(3); if (res.key) setTimeout(() => Sfx.unlock(), 420);

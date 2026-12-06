@@ -45,16 +45,16 @@ const RULES = {
 };
 
 const RAR = ['common', 'rare', 'epic', 'legendary', 'mythic'];
-const RAR_LABEL = { common: 'Common', rare: 'Rare', epic: 'Epic', legendary: 'Legendary', mythic: 'Mythic', sun: 'Sonne', blackhole: 'Schwarzes Loch' };
+const RAR_LABEL = { common: 'Common', rare: 'Rare', epic: 'Epic', legendary: 'Legendary', mythic: 'Mythic', sun: 'Sun', blackhole: 'Black Hole' };
 const RAR_COLOR = { common: '#b8c0cc', rare: '#4da3ff', epic: '#b05cff', legendary: '#ffb02e', mythic: '#ff3d6e', sun: '#ffd23f', blackhole: '#b06bff' };
 const CHESTS = RAR.map((r) => 'ch_' + r);
 const GOODS = {
-  staub: { label: 'Sternenstaub', short: 'Staub', color: '#c9b8ff', icon: 'staub' },
-  key: { label: 'Schlüssel', short: 'Schlüssel', color: '#ff5a5a', icon: 'key', steam: true },
-  sig: { label: 'Signal-Karte', short: 'Signale', color: '#f0a020', icon: 'sigcard' },
+  staub: { label: 'Stardust', short: 'Dust', color: '#c9b8ff', icon: 'staub' },
+  key: { label: 'Key', short: 'Keys', color: '#ff5a5a', icon: 'key', steam: true },
+  sig: { label: 'Signal Card', short: 'Signals', color: '#f0a020', icon: 'sigcard' },
   am: { label: 'Antimatter', short: 'Antimatter', color: '#ff6ad5', icon: 'am' } // Nicolas 06.12.: genau 1 pro Planeten-Drop, egal welche Seltenheit; Verwendung kommt später
 };
-RAR.forEach((r) => { GOODS['ch_' + r] = { label: RAR_LABEL[r] + '-Truhe', short: RAR_LABEL[r], color: RAR_COLOR[r], icon: 'chest', chest: r }; });
+RAR.forEach((r) => { GOODS['ch_' + r] = { label: RAR_LABEL[r] + ' Chest', short: RAR_LABEL[r], color: RAR_COLOR[r], icon: 'chest', chest: r }; });
 const EXPLODE_STYLES = ['supernova', 'asche', 'kristall', 'feuerwerk', 'schwarzloch', 'kette'];
 
 function mulberry(a) { a = a >>> 0; return function () { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }

@@ -58,11 +58,11 @@ const Space = (() => {
   }
   function infoOf(i) {
     const it = own.get(i);
-    if (it) return { i, item: it, own: true, rarity: it.rarity, seed: it.seed, name: RAR_LABEL[it.rarity] + ' ' + UI.ser(it.serial), owner: 'Du' };
+    if (it) return { i, item: it, own: true, rarity: it.rarity, seed: it.seed, name: RAR_LABEL[it.rarity] + ' ' + UI.ser(it.serial), owner: 'You' };
     const g = burned.get(i);
-    if (g) return { i, burned: true, rarity: g.rarity, seed: g.seed, name: 'Nebel von ' + RAR_LABEL[g.rarity] + ' ' + UI.ser(g.serial), owner: 'verbrannt' };
+    if (g) return { i, burned: true, rarity: g.rarity, seed: g.seed, name: 'Nebula of ' + RAR_LABEL[g.rarity] + ' ' + UI.ser(g.serial), owner: 'burned' };
     const rar = RAR[prar[i]], r = mulberry(i * 31 + 7);
-    const owners = ['Kosmo_Kai', 'Nebula', 'Sternfee', 'Orbitron', 'MiraX', 'Planetarier', 'Lumen', 'Quasar_99', 'Vega', 'Astro-Jo', 'Kometin', 'Zenit'];
+    const owners = ['Kosmo_Kai', 'Nebula', 'Starfairy', 'Orbitron', 'MiraX', 'Planetarian', 'Lumen', 'Quasar_99', 'Vega', 'Astro-Jo', 'Cometa', 'Zenit'];
     return { i, own: false, rarity: rar, seed: seedOf(i), name: RAR_LABEL[rar] + ' ' + UI.ser(1 + (i * 7) % 9000), owner: owners[Math.floor(r() * owners.length)] };
   }
 
@@ -150,7 +150,7 @@ const Space = (() => {
   }
   function setCourse(i) {
     course = i; arrived = false; mapOn = false; Sfx.whoosh(0.7, 0.18);
-    const inf = infoOf(i); UI.toast('Kurs gesetzt: ' + inf.name, 'ok'); renderList();
+    const inf = infoOf(i); UI.toast('Course set: ' + inf.name, 'ok'); renderList();
   }
 
   // ---------- Nahe Planeten als echte 3D-Modelle ----------
@@ -182,9 +182,9 @@ const Space = (() => {
   function suckStart(i) {
     if (SK || busyT || mode !== 'fly') return;
     const inf = infoOf(i);
-    if (inf.own) { UI.toast('Deine eigenen Planeten kannst du nicht aussaugen.', 'err'); return; }
-    if (Gfx.isStar(inf.rarity) || inf.burned) { UI.toast('Hier gibt es nichts zu holen.', 'err'); return; }
-    if (Game.looted(i)) { UI.toast('Diesen Planeten hast du schon ausgesaugt. Jeder Planet geht nur einmal.', 'err'); return; }
+    if (inf.own) { UI.toast('You cannot drain your own planets.', 'err'); return; }
+    if (Gfx.isStar(inf.rarity) || inf.burned) { UI.toast('There is nothing to collect here.', 'err'); return; }
+    if (Game.looted(i)) { UI.toast('You already drained this planet. Each planet works only once.', 'err'); return; }
     const b = built.get(i) || { g: null };
     busyT = 1; course = null; mapOn = false;
     const pc = b.g ? b.g.position.clone() : pAt(i), rad = 5;
@@ -226,13 +226,13 @@ const Space = (() => {
     if (S2.b.g) { S2.b.g.position.copy(S2.pc); S2.b.g.scale.setScalar(S2.s0); }
     renderSuckHud(false); $('#spPrompt', hud).dataset.k = '';
   }
-  function renderSuckHud(on) { const el = $('#spSuck', hud); if (!el) return; el.hidden = !on; if (on) el.innerHTML = `<div class="sp-suckt">Saugstrahl aktiv · ${UI.esc(SK.inf.name)}</div><div class="sp-suckb"><i id="spSuckBar"></i></div>`; }
+  function renderSuckHud(on) { const el = $('#spSuck', hud); if (!el) return; el.hidden = !on; if (on) el.innerHTML = `<div class="sp-suckt">Tractor beam active · ${UI.esc(SK.inf.name)}</div><div class="sp-suckb"><i id="spSuckBar"></i></div>`; }
   function showSuckLoot(g, inf) {
     const el = $('#spLoot', hud); if (!el) return;
-    const items = g ? [['staub', g.staub, 'Staub']].filter((x) => x[1] > 0) : [];
-    el.innerHTML = `<div class="sp-lootbox"><div class="sp-lh"><span>Ausbeute</span><b>${UI.esc(inf.name)}</b></div>
-      <div class="sp-li">${items.map(([k, v, l], n) => `<div class="sp-it ${k}" style="animation-delay:${n * 90}ms"><span class="ic">${UI.IC[k]}</span><b>+${UI.de(v)}</b><small>${l}</small></div>`).join('') || '<div class="muted">Nichts gefunden.</div>'}</div>
-      <div class="sp-lf"><span class="muted small">Jeder Planet nur einmal · Werte sind Platzhalter</span><button class="btn primary" data-sp="lootok">Weiter${kbd('Enter')}</button></div></div>`;
+    const items = g ? [['staub', g.staub, 'Dust']].filter((x) => x[1] > 0) : [];
+    el.innerHTML = `<div class="sp-lootbox"><div class="sp-lh"><span>Loot</span><b>${UI.esc(inf.name)}</b></div>
+      <div class="sp-li">${items.map(([k, v, l], n) => `<div class="sp-it ${k}" style="animation-delay:${n * 90}ms"><span class="ic">${UI.IC[k]}</span><b>+${UI.de(v)}</b><small>${l}</small></div>`).join('') || '<div class="muted">Nothing found.</div>'}</div>
+      <div class="sp-lf"><span class="muted small">Each planet only once · values are placeholders</span><button class="btn primary" data-sp="lootok">Continue${kbd('Enter')}</button></div></div>`;
     el.hidden = false; requestAnimationFrame(() => el.classList.add('on'));
     
     const onK = (e) => { if (e.key === 'Enter' || e.key === 'Escape' || e.code === 'KeyQ') { e.preventDefault(); e.stopPropagation(); suckClose(); } };
@@ -306,8 +306,8 @@ const Space = (() => {
     if (mode !== 'fly' || busyT) return;
     const inf = infoOf(i);
     if (inf.burned) return;
-    if (Gfx.isStar(inf.rarity)) { UI.toast(inf.rarity === 'sun' ? 'Viel zu heiß zum Landen.' : 'Hier gibt es keinen Boden.', 'err'); Sfx.error(); return; }
-    busyT = 1; course = null; Sfx.whoosh(1.1, 0.25); fade(true, 'Landeanflug auf ' + inf.name + ' …');
+    if (Gfx.isStar(inf.rarity)) { UI.toast(inf.rarity === 'sun' ? 'Far too hot to land.' : 'There is no ground here.', 'err'); Sfx.error(); return; }
+    busyT = 1; course = null; Sfx.whoosh(1.1, 0.25); fade(true, 'Approaching ' + inf.name + ' …');
     const it = inf.item || { rarity: inf.rarity, seed: inf.seed };
     const t0 = performance.now();
     const g = await Gfx.build(it, { json: walkJson(it) });
@@ -356,7 +356,7 @@ const Space = (() => {
   }
   function leavePlanet() {
     if (mode !== 'walk' || busyT) return;
-    busyT = 1; Sfx.whoosh(1.0, 0.25); fade(true, 'Start ins All …');
+    busyT = 1; Sfx.whoosh(1.0, 0.25); fade(true, 'Launching into space …');
     setTimeout(() => {
       const i = W.i, c = pAt(i);
       W.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m.dispose()); });
@@ -403,7 +403,7 @@ const Space = (() => {
       want.copy(to).normalize().multiplyScalar(sp);
       // anderen Planeten ausweichen
       for (const [i, b] of built) { if (i === course) continue; const off = tmp3.copy(ship.p).sub(b.g.position), dd = off.length(); if (dd < 22) want.addScaledVector(off.normalize(), (22 - dd) * 6); }
-      if (d < 13.5 && !arrived) { const tg = course; arrived = true; course = null; ship.v.multiplyScalar(0.05); Sfx.bell(660, 0.08); UI.toast('Angekommen: ' + infoOf(tg).name + ' · E zum Betreten', 'ok'); renderList(); }
+      if (d < 13.5 && !arrived) { const tg = course; arrived = true; course = null; ship.v.multiplyScalar(0.05); Sfx.bell(660, 0.08); UI.toast('Arrived: ' + infoOf(tg).name + ' · E to enter', 'ok'); renderList(); }
     } else {
       turn = (kA ? 1 : 0) - (kD ? 1 : 0); ship.yaw += turn * 1.9 * dt;
       const th = (kW ? 1 : 0) - (kS ? 0.6 : 0), max = boost ? 160 : 38;
@@ -500,16 +500,16 @@ const Space = (() => {
 
   // ---------- HUD ----------
   const kbd = (k) => `<kbd>${k}</kbd>`;
-  function shipName() { const it = Game.byId(shipId) || Game.byId(Game.S.ship); return it ? it.name : 'Schiff'; }
+  function shipName() { const it = Game.byId(shipId) || Game.byId(Game.S.ship); return it ? it.name : 'Ship'; }
   function renderHud() {
     if (!hud) return;
     const walk = mode === 'walk' && W;
     $('#spTop', hud).innerHTML = walk
-      ? `<div class="sp-chip">${UI.rb(W.inf.rarity)}<b>${UI.esc(W.inf.name)}</b><span class="muted">${W.inf.own ? 'dein Planet' : 'gehört ' + UI.esc(W.inf.owner)}</span></div>`
+      ? `<div class="sp-chip">${UI.rb(W.inf.rarity)}<b>${UI.esc(W.inf.name)}</b><span class="muted">${W.inf.own ? 'your planet' : 'owned by ' + UI.esc(W.inf.owner)}</span></div>`
       : `<div class="sp-chip"><span class="sp-dot"></span><b>${UI.esc(shipName())}</b><span class="muted" id="spSpeed">0 km/s</span></div>`;
     $('#spKeys', hud).innerHTML = walk
-      ? `${kbd('W')}${kbd('A')}${kbd('S')}${kbd('D')} laufen · ${kbd('Shift')} rennen · ${kbd('Leertaste')} springen · Maus ziehen: umsehen`
-      : `${kbd('W')}${kbd('S')} Schub · ${kbd('A')}${kbd('D')} drehen · ${kbd('Leertaste')}${kbd('C')} hoch/runter · ${kbd('Shift')} Boost · ${kbd('Q')} Looten · ${kbd('M')} Karte`;
+      ? `${kbd('W')}${kbd('A')}${kbd('S')}${kbd('D')} walk · ${kbd('Shift')} run · ${kbd('Space')} jump · drag mouse: look around`
+      : `${kbd('W')}${kbd('S')} thrust · ${kbd('A')}${kbd('D')} turn · ${kbd('Space')}${kbd('C')} up/down · ${kbd('Shift')} boost · ${kbd('Q')} loot · ${kbd('M')} map`;
     $('#spSide', hud).hidden = !!walk; $('#spMapBtn', hud).hidden = !!walk;
     $('#spLabels', hud).hidden = !!walk; $('#spTarget', hud).hidden = true; $('#spCourse', hud).hidden = true;
     $('#spPrompt', hud).hidden = true; $('#spPrompt', hud).dataset.k = ''; $('#spLeave', hud).hidden = !walk;
@@ -520,8 +520,8 @@ const Space = (() => {
     const mine = Game.S.items.filter((x) => x.t === 'planet' && x.gi != null);
     const ord = RAR_ORD;
     mine.sort((a, b) => ord.indexOf(b.rarity) - ord.indexOf(a.rarity) || a.serial - b.serial);
-    L.innerHTML = mine.length ? mine.map((it) => `<button class="sp-row ${course === it.gi ? 'on' : ''}" data-sp="course" data-i="${it.gi}" style="--rc:${RAR_COLOR[it.rarity]}"><span class="pic">${Gfx.thumbImg(it)}</span><span class="tx"><b>${RAR_LABEL[it.rarity]} ${UI.ser(it.serial)}</b><span class="muted" data-dist="${it.gi}"></span></span><span class="go">${course === it.gi ? 'Kurs aktiv' : 'Kurs'}</span></button>`).join('')
-      : '<div class="muted small" style="padding:10px">Noch keine eigenen Planeten. Öffne ein Signal im Hangar.</div>';
+    L.innerHTML = mine.length ? mine.map((it) => `<button class="sp-row ${course === it.gi ? 'on' : ''}" data-sp="course" data-i="${it.gi}" style="--rc:${RAR_COLOR[it.rarity]}"><span class="pic">${Gfx.thumbImg(it)}</span><span class="tx"><b>${RAR_LABEL[it.rarity]} ${UI.ser(it.serial)}</b><span class="muted" data-dist="${it.gi}"></span></span><span class="go">${course === it.gi ? 'Course set' : 'Set course'}</span></button>`).join('')
+      : '<div class="muted small" style="padding:10px">No planets of your own yet. Open a Signal in the hangar.</div>';
   }
   const labels = new Map();
   function hudFly(speed) {
@@ -534,7 +534,7 @@ const Space = (() => {
       const inf = infoOf(nearest.i), star = Gfx.isStar(inf.rarity);
       const lootable = !inf.own && !star && !inf.burned, done = lootable && Game.looted(nearest.i);
       const key = nearest.i + ':' + star + ':' + done;
-      if (pr.dataset.k !== key) { pr.dataset.k = key; pr.innerHTML = `<div class="sp-pl">${UI.rb(inf.rarity)}<b>${UI.esc(inf.name)}</b><span class="muted">${inf.own ? 'dein Planet' : 'gehört ' + UI.esc(inf.owner)}</span></div><div class="sp-btns">${star ? '<span class="muted">Nicht betretbar</span>' : `<button class="sp-enter" data-sp="enter">${kbd('E')} Planet betreten</button>`}${lootable ? (done ? '<span class="sp-done">Schon ausgesaugt</span>' : `<button class="sp-enter sp-suck" data-sp="suck">${kbd('Q')} Looten</button>`) : ''}</div>`; }
+      if (pr.dataset.k !== key) { pr.dataset.k = key; pr.innerHTML = `<div class="sp-pl">${UI.rb(inf.rarity)}<b>${UI.esc(inf.name)}</b><span class="muted">${inf.own ? 'your planet' : 'owned by ' + UI.esc(inf.owner)}</span></div><div class="sp-btns">${star ? '<span class="muted">Cannot be entered</span>' : `<button class="sp-enter" data-sp="enter">${kbd('E')} Enter planet</button>`}${lootable ? (done ? '<span class="sp-done">Already drained</span>' : `<button class="sp-enter sp-suck" data-sp="suck">${kbd('Q')} Loot</button>`) : ''}</div>`; }
       show = true;
     }
     pr.hidden = !show;
@@ -556,14 +556,14 @@ const Space = (() => {
     const tg = $('#spTarget', hud);
     if (course != null && !own.has(course)) { tmp.set(pos[course * 3], pos[course * 3 + 1], pos[course * 3 + 2]).project(cam); tg.hidden = tmp.z > 1; tg.style.transform = `translate(${((tmp.x + 1) / 2 * W2).toFixed(1)}px,${((1 - tmp.y) / 2 * H2).toFixed(1)}px)`; } else tg.hidden = true;
     const cr = $('#spCourse', hud);
-    if (course != null) { const d = pAt(course, tmp).distanceTo(ship.p); cr.hidden = false; cr.innerHTML = `Autopilot · ${UI.esc(infoOf(course).name)} · noch ${UI.de(d * 31)} km <button class="btn ghost sm" data-sp="stop">Abbrechen</button>`; } else cr.hidden = true;
+    if (course != null) { const d = pAt(course, tmp).distanceTo(ship.p); cr.hidden = false; cr.innerHTML = `Autopilot · ${UI.esc(infoOf(course).name)} · ${UI.de(d * 31)} km to go <button class="btn ghost sm" data-sp="stop">Cancel</button>`; } else cr.hidden = true;
     $('#spMapBtn', hud).classList.toggle('on', mapOn);
   }
   let distT = 0;
-  function $$dist() { if (t - distT < 0.5) return; distT = t; hud.querySelectorAll('[data-dist]').forEach((e) => { const i = +e.dataset.dist; const d = pAt(i, tmp).distanceTo(ship.p); e.textContent = d < ENTER ? 'hier' : UI.de(d * 31) + ' km'; }); }
+  function $$dist() { if (t - distT < 0.5) return; distT = t; hud.querySelectorAll('[data-dist]').forEach((e) => { const i = +e.dataset.dist; const d = pAt(i, tmp).distanceTo(ship.p); e.textContent = d < ENTER ? 'here' : UI.de(d * 31) + ' km'; }); }
   function hudWalk(nearShip, running) {
     const pr = $('#spPrompt', hud);
-    if (nearShip && !busyT) { if (pr.dataset.k !== 'board') { pr.dataset.k = 'board'; pr.innerHTML = `<button class="sp-enter" data-sp="board">${kbd('E')} Einsteigen</button>`; } pr.hidden = false; }
+    if (nearShip && !busyT) { if (pr.dataset.k !== 'board') { pr.dataset.k = 'board'; pr.innerHTML = `<button class="sp-enter" data-sp="board">${kbd('E')} Board</button>`; } pr.hidden = false; }
     else pr.hidden = true;
   }
 
@@ -605,7 +605,7 @@ const Space = (() => {
   function onHudClick(e) {
     const b = e.target.closest('[data-sp]'); if (!b) return; Sfx.press();
     const a = b.dataset.sp;
-    if (a === 'course') { const i = +b.dataset.i; if (pAt(i, tmp).distanceTo(ship.p) < ENTER) { UI.toast('Du bist schon da. Drücke E zum Betreten.', 'ok'); return; } setCourse(i); }
+    if (a === 'course') { const i = +b.dataset.i; if (pAt(i, tmp).distanceTo(ship.p) < ENTER) { UI.toast('You are already here. Press E to enter.', 'ok'); return; } setCourse(i); }
     if (a === 'stop') { course = null; renderList(); }
     if (a === 'enter' && nearest) enterPlanet(nearest.i);
     if (a === 'suck' && nearest) suckStart(nearest.i);
@@ -618,8 +618,8 @@ const Space = (() => {
   // ---------- Ein-/Aushängen ----------
   const HUD_HTML = `
     <div class="sp-top" id="spTop"></div>
-    <div class="sp-tr"><button class="btn sm" id="spMapBtn" data-sp="map">Karte ${kbd('M')}</button><button class="btn primary sm" id="spLeave" data-sp="leave" hidden>Zurück ins All</button></div>
-    <div class="sp-side" id="spSide"><div class="sp-sh">Deine Planeten</div><div class="sp-list" id="spList"></div></div>
+    <div class="sp-tr"><button class="btn sm" id="spMapBtn" data-sp="map">Map ${kbd('M')}</button><button class="btn primary sm" id="spLeave" data-sp="leave" hidden>Back to space</button></div>
+    <div class="sp-side" id="spSide"><div class="sp-sh">Your planets</div><div class="sp-list" id="spList"></div></div>
     <div class="sp-labels" id="spLabels"></div>
     <div class="sp-target" id="spTarget" hidden></div>
     <div class="sp-course" id="spCourse" hidden></div>

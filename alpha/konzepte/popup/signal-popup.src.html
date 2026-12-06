@@ -340,14 +340,14 @@ html[data-tbhide] .test{display:none}
   <span class="lb">Rand</span><select id="rimSel" aria-label="Rand"><option value="aus">Kein Rand</option><optgroup label="Regenbogen"><option value="dreh">Regenbogen dreht sich</option><option value="fluss">Regenbogen fließt</option><option value="aura">Regenbogen-Aura (Licht nach außen)</option></optgroup><optgroup label="Eigene Ideen"><option value="spektrum">Seltenheits-Spektrum (nur bis zur Fund-Farbe)</option><option value="prisma">Prisma (Lichtpunkt, beim Fund Spektrum)</option><option value="folie">Holo-Folie (folgt der Maus)</option><option value="zuend">Zündschnur (Rand brennt mit dem Aufdecken)</option><option value="echo">Seltenheits-Echo (Ringe pro Stufe)</option></optgroup></select><select id="rimMin" aria-label="Rand ab"><option value="0">Rand immer</option><option value="2">Rand erst ab Episch</option><option value="3">Rand erst ab Legendär</option></select><label title="Serie und Sammlung nach dem Fund"><input type="checkbox" id="rew" checked> Belohnungs-Schicht</label><label title="Zeiger/Name zuckt zur nächsten Seltenheit und fällt zurück"><input type="checkbox" id="near"> Beinahe-Treffer</label><label><input type="checkbox" id="slow"> Zeitlupe</label><label><input type="checkbox" id="snd" checked> Ton</label>
   <span class="lb">Funkspruch</span><select id="formSel" aria-label="Funkspruch-Form"><option value="karte">Form · Karte (bisher)</option><option value="brief">Form · Brief mit Siegel</option><option value="planet">Form · Planet mit Ring</option><option value="kapsel">Form · Funk-Kapsel</option><option value="funk">Form · Funkgerät</option><option value="ticket">Form · Bordkarte (abreißen)</option></select><select id="cSkin" aria-label="Funkspruch-Rahmen"><option value="wie">Rahmen wie Popup</option><option value="schlicht">Schlicht</option><option value="holo">Hologramm</option><option value="glut">Glut-Rand</option><option value="nebel">Nebel</option><option value="knete">Knete</option></select><select id="nebSel" aria-label="Nebel-Verlauf"><option value="violett">Nebel · Violett/Petrol (bisher)</option><option value="bernstein">Nebel · Bernstein</option><option value="polar">Nebel · Polarlicht</option><option value="rose">Nebel · Rosenquarz</option><option value="tiefsee">Nebel · Tiefsee</option><option value="nova">Nebel · Supernova</option><option value="rauch">Nebel · Rauch (grau)</option><option value="akzent">Nebel · aus Akzentfarbe</option><option value="eigen">Nebel · eigene Farben</option></select><span class="lb">Nebel-Farben</span><input type="color" id="nc1" title="Wolke oben links"><input type="color" id="nc2" title="Wolke unten rechts"><input type="color" id="nc3" title="Wolke Mitte"><input type="color" id="nc0" title="Grund"><label title="Wie schnell der Nebel wabert, ganz links = steht still">Bewegung <input type="range" id="nebT" min="0" max="10" value="5" style="width:80px;vertical-align:middle"></label><span class="lb">Aufdecken-Knopf</span><select id="obSel" aria-label="Knopf-Stil"><option value="standard">Stil · Standard</option><option value="verlauf">Stil · Verlauf</option><option value="block">Stil · 3D-Block</option><option value="knete">Stil · Knete</option><option value="neon">Stil · Neon</option><option value="holo">Stil · Holo-Folie</option></select><select id="obiSel" aria-label="Knopf in Ruhe"><option value="aus">Ruhe · still</option><option value="puls">Ruhe · Puls</option><option value="glanz">Ruhe · Glanz läuft durch</option><option value="atmen">Ruhe · Leuchten atmet</option><option value="wackeln">Ruhe · Wackeln (ruft)</option></select><select id="obfSel" aria-label="Knopf beim Drücken"><option value="aus">Drücken · normal</option><option value="druck">Drücken · 0,3 s eingedrückt + Federn</option><option value="funken">Drücken · Funken</option><option value="schock">Drücken · Schockwelle</option><option value="blitz">Drücken · Stromschlag</option><option value="alles">Drücken · alles zusammen</option></select><select id="obtSel" aria-label="Knopf-Text"><option>Aufdecken</option><option>Entschlüsseln</option><option>Öffnen</option><option>Scannen</option><option>Annehmen</option><option value="__eigen">Eigener Text …</option></select><input id="obtTxt" type="text" maxlength="18" placeholder="Eigener Text" style="width:110px" hidden><select id="obsSel" aria-label="Knopf-Größe"><option value="normal">Größe · normal</option><option value="gross">Größe · groß</option></select><label><input type="checkbox" id="obk" checked> Tasten-Hinweis</label><span class="lb">Fund-Nebel</span><span class="fn"><select id="fnRar" aria-label="Seltenheit für Fund-Nebel"><option value="common">Common</option><option value="rare">Rare</option><option value="epic">Epic</option><option value="legendary">Legendary</option><option value="mythic" selected>Mythic</option></select><select id="fnN" aria-label="Anzahl Farben"><option value="1">1 Farbe</option><option value="2">2 Farben</option><option value="3">3 Farben</option></select><input type="color" id="fn1" title="Farbe 1"><input type="color" id="fn2" title="Farbe 2"><input type="color" id="fn3" title="Farbe 3"><label title="Größe des Nebels">Größe <input type="range" id="fnS" min="60" max="180" value="100" style="width:70px;vertical-align:middle"></label><button class="btn ghost sm" id="fnPrev" type="button">Vorschau</button><button class="btn ghost sm" id="fnReset" type="button">Zurücksetzen</button></span><button class="btn pri sm" id="fire">Signal auslösen</button>
 </div>
-<div class="corner" id="corner" hidden><div class="ct"><span class="mono">FUNKSPRUCH</span><span id="cTime" class="mono"></span></div><div class="cb"><div class="radar sm"><i></i><i></i><i></i><b></b></div><div><b>Signal empfangen</b><span id="cP">Ein Planet wurde geortet.</span></div></div><div class="acts"><button class="btn ghost sm" data-a="later">Später</button><button class="btn pri sm" data-a="open"><span class="ol">Aufdecken</span><kbd>Enter</kbd></button></div></div>
-<div class="banner" id="banner" hidden><canvas id="wave"></canvas><div class="bt"><span class="mono" id="bType"></span><span id="bP"></span></div><div class="acts"><button class="btn ghost sm" data-a="later">Später</button><button class="btn pri sm" data-a="open"><span class="ol">Aufdecken</span><kbd>Enter</kbd></button></div></div>
+<div class="corner" id="corner" hidden><div class="ct"><span class="mono">TRANSMISSION</span><span id="cTime" class="mono"></span></div><div class="cb"><div class="radar sm"><i></i><i></i><i></i><b></b></div><div><b>Signal received</b><span id="cP">A planet has been located.</span></div></div><div class="acts"><button class="btn ghost sm" data-a="later">Later</button><button class="btn pri sm" data-a="open"><span class="ol">Reveal</span><kbd>Enter</kbd></button></div></div>
+<div class="banner" id="banner" hidden><canvas id="wave"></canvas><div class="bt"><span class="mono" id="bType"></span><span id="bP"></span></div><div class="acts"><button class="btn ghost sm" data-a="later">Later</button><button class="btn pri sm" data-a="open"><span class="ol">Reveal</span><kbd>Enter</kbd></button></div></div>
 <div class="scrim" id="scrim"></div>
 <div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dTitle">
-  <div class="hd"><span id="hdL">Signal · eingegangen</span><span class="sp"></span><span id="hdR"></span><button class="x" data-a="close" aria-label="Schließen">✕</button></div>
-  <div id="noteBox"><div class="note"><div class="radar"><i></i><i></i><i></i><b></b></div><div><h2 id="dTitle">Signal empfangen</h2><p id="noteP">Ein Planet wurde geortet und kann aufgedeckt werden.</p></div></div>
-    <div class="acts"><button class="btn ghost" data-a="later">Später</button><button class="btn pri" data-a="open"><span class="ol">Aufdecken</span><kbd>Enter</kbd></button></div></div>
-  <div class="vp" id="vp"><canvas id="cv"></canvas><div class="hud" id="hud"></div><button class="btn ghost sm skip" id="skip">Überspringen<kbd>Leertaste</kbd></button></div>
+  <div class="hd"><span id="hdL">Signal · received</span><span class="sp"></span><span id="hdR"></span><button class="x" data-a="close" aria-label="Close">✕</button></div>
+  <div id="noteBox"><div class="note"><div class="radar"><i></i><i></i><i></i><b></b></div><div><h2 id="dTitle">Signal received</h2><p id="noteP">A planet has been located and is ready to reveal.</p></div></div>
+    <div class="acts"><button class="btn ghost" data-a="later">Later</button><button class="btn pri" data-a="open"><span class="ol">Reveal</span><kbd>Enter</kbd></button></div></div>
+  <div class="vp" id="vp"><canvas id="cv"></canvas><div class="hud" id="hud"></div><button class="btn ghost sm skip" id="skip">Skip<kbd>Space</kbd></button></div>
   <div class="res" id="res"></div>
   <div class="acts" id="resActs" style="display:none"></div>
 </div>
@@ -434,8 +434,8 @@ function burst(tier,col){const R0=cur.json.shape.radius,c=new THREE.Color(col),p
  for(let i=0;i<200;i++){const a=i/200*Math.PI*2,d=new THREE.Vector3(Math.cos(a),0,Math.sin(a));PX.emit(d.clone().multiplyScalar(R0),d.multiplyScalar(R0*4.5),c.clone().multiplyScalar(1.8),1.2,.95)}PX.m.size=R0*.08}
 
 /* ---------- Daten zum Fund ---------- */
-function traits(p){const t=[];if(p.rings&&p.rings.length)t.push(p.rings.length>1?"Doppelring":"Ring");if(p.moons&&p.moons.length)t.push(p.moons.length+(p.moons.length>1?" Monde":" Mond"));if(p.spikes)t.push("Kristalle");if(p.glow)t.push("Leuchtrisse");if(p.craters)t.push(p.craters.count+" Krater");if(p.debris)t.push("Trümmergürtel");if(p.shatter)t.push("✦ Zersplittert");return t}
-const RES_LABEL={titan:"Titan",gold:"Gold",platin:"Platin",diamant:"Diamant",uran:"Uran"};
+function traits(p){const t=[];if(p.rings&&p.rings.length)t.push(p.rings.length>1?"Double Ring":"Ring");if(p.moons&&p.moons.length)t.push(p.moons.length+(p.moons.length>1?" Moons":" Moon"));if(p.spikes)t.push("Crystals");if(p.glow)t.push("Glowing Cracks");if(p.craters)t.push(p.craters.count+(p.craters.count>1?" Craters":" Crater"));if(p.debris)t.push("Debris Belt");if(p.shatter)t.push("✦ Shattered");return t}
+const RES_LABEL={titan:"Titan",gold:"Gold",platin:"Platinum",diamant:"Diamond",uran:"Uranium"};
 function makeFind(){const r=mulberry(Math.floor(Math.random()*2**31));const rar=$("rar").value||rollRarity(r);const seed=Math.floor(r()*1e9);
  return{rar,seed,tier:RAR.indexOf(rar),rate:wpick(RULES.RATES[rar],r),charges:irange(RULES.CHARGES[rar][0],RULES.CHARGES[rar][1],r),serial:1+Math.floor(r()*[9000,3600,1200,260,30][RAR.indexOf(rar)]),drop:0}}
 
@@ -443,8 +443,8 @@ function makeFind(){const r=mulberry(Math.floor(Math.random()*2**31));const rar=
 const dlg=$("dlg"),scrim=$("scrim");let state="idle",pstyle="mitte",noteEl=null;
 const R=(a,b)=>a+Math.random()*(b-a);
 function toast(t){const e=$("toast");e.textContent=t;e.getAnimations().forEach(a=>a.cancel());e.animate([{opacity:0,transform:"translate(-50%,8px)"},{opacity:1,transform:"translate(-50%,0)",offset:.12},{opacity:1,transform:"translate(-50%,0)",offset:.85},{opacity:0,transform:"translate(-50%,4px)"}],{duration:T(2600),easing:"linear"})}
-const timeStr=()=>new Date().toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});
-const moreTxt=()=>pending>1?`Noch ${pending-1} weitere Signale im Postfach.`:"Ein Planet wurde geortet.";
+const timeStr=()=>new Date().toLocaleTimeString("en-US",{hour:"2-digit",minute:"2-digit"});
+const moreTxt=()=>pending>1?`${pending-1} more Signals waiting.`:"A planet has been located.";
 let waveOn=false;
 function typewriter(el,txt,ms){el.textContent="";let i=0;const iv=setInterval(()=>{el.textContent=txt.slice(0,++i)+(i<txt.length?"▍":"");if(i%2)S.tick();if(i>=txt.length)clearInterval(iv)},T(ms/txt.length))}
 function drawWave(){const c=$("wave");if(!c)return;const d=Math.min(2,devicePixelRatio),W=c.width=160*d,H=c.height=40*d,g=c.getContext("2d");let t=0;waveOn=true;
@@ -460,13 +460,13 @@ async function showNotice(){if(state!=="idle")return;state="notice";S.signal();d
  $("noteBox").style.display="";$("vp").style.display="none";$("res").style.display="none";$("resActs").style.display="none";$("hdR").textContent="";
  dlg.classList.toggle("big",pstyle==="gross");scrim.classList.toggle("deep",pstyle==="gross");
  if(pstyle==="mitte"||pstyle==="gross"){noteEl=dlg;dlg.style.width=pstyle==="gross"?"560px":"380px";
-  $("hdL").textContent="Signal · "+timeStr();$("noteP").textContent=pending>1?`Ein Planet wurde geortet. Im Postfach warten noch ${pending-1} weitere Signale.`:"Ein Planet wurde geortet und kann aufgedeckt werden.";
+  $("hdL").textContent="Signal · "+timeStr();$("noteP").textContent=pending>1?`A planet has been located. ${pending-1} more Signals are waiting.`:"A planet has been located and is ready to reveal.";
   scrim.classList.add("on");dlg.classList.add("on");A(scrim,[{opacity:0},{opacity:1}],pstyle==="gross"?400:200,OUT);
   await enterDlg();
   dlg.querySelector('[data-a=open]').focus({preventScroll:true})}
  else if(pstyle==="ecke"){const c=$("corner");c.getAnimations().forEach(a=>a.cancel());buildCorner();noteEl=c;c.hidden=false;$("cTime").textContent=timeStr();$("cP").textContent=moreTxt();
   if(skin==="knete")await A(c,[{opacity:0,transform:"translateX(40px) scale(.7,.5)"},{opacity:1,transform:"scale(1.06,.94)",offset:.55},{transform:"scale(.98,1.02)",offset:.8},{opacity:1,transform:"none"}],460,OUT);else if(skin==="holo")await A(c,[{opacity:0,clipPath:"inset(50% 0 50% 0)",filter:"brightness(2.5)"},{opacity:1,clipPath:"inset(47% 0 47% 0)",offset:.35},{opacity:1,clipPath:"inset(0 0 0 0)",filter:"brightness(1)"}],380,OUT);else await A(c,[{opacity:0,transform:"translateX(28px)"},{opacity:1,transform:"none"}],300,OUT);c.querySelector('[data-a=open]').focus({preventScroll:true})}
- else{const b=$("banner");noteEl=b;b.hidden=false;$("bP").textContent=moreTxt();drawWave();typewriter($("bType"),"EINGEHENDES SIGNAL · "+timeStr(),520);
+ else{const b=$("banner");noteEl=b;b.hidden=false;$("bP").textContent=moreTxt();drawWave();typewriter($("bType"),"INCOMING SIGNAL · "+timeStr(),520);
   await A(b,[{transform:"translateY(-100%)",opacity:.4},{transform:"none",opacity:1}],300,OUT);b.querySelector('[data-a=open]').focus({preventScroll:true})}}
 async function hideSide(el){if(!el||el===dlg)return;await A(el,el.id==="banner"?[{transform:"none",opacity:1},{transform:"translateY(-100%)",opacity:0}]:[{opacity:1,transform:"none"},{opacity:0,transform:"translateX(16px)"}],120,IN);el.hidden=true;el.getAnimations().forEach(a=>a.cancel());if(el.id==="banner")waveOn=false}
 async function closeDlg(msg){if(state==="closing"||state==="idle")return;const was=state;state="closing";S.close();
@@ -480,7 +480,7 @@ async function openReveal(){if(state!=="notice")return;state="reveal";dlg.classL
  const f=makeFind();cur=f;document.documentElement.style.setProperty("--rc",RAR_COLOR[f.rar]);
  const big=pstyle==="gross",src=noteEl,r0=src.getBoundingClientRect();
  $("noteBox").style.display="none";$("vp").style.display="block";dlg.style.width=big?"880px":"600px";$("hdR").textContent="";$("hdL").textContent="Signal · "+timeStr();
- $("hud").innerHTML=`<div class="load">SIGNAL WIRD ENTSCHLÜSSELT …</div>`;$("skip").style.display="none";
+ $("hud").innerHTML=`<div class="load">DECODING SIGNAL …</div>`;$("skip").style.display="none";
  let g;
  if(src===dlg){const r1=dlg.getBoundingClientRect();g=dlg.animate([{width:r0.width+"px",height:r0.height+"px"},{width:r1.width+"px",height:r1.height+"px"}],{duration:T(300),easing:OUT}).finished}
  else{ // aus Ecke/Banner zur Mitte wachsen (FLIP)
@@ -505,14 +505,14 @@ async function revealed(f){const c=RAR_COLOR[f.rar];S.reveal(f.tier);dlg.classLi
  applyFundNebel(f);const h0=halo.material.opacity;tween(600,k=>halo.material.opacity=h0+(.15+.25*(1+f.tier*.15)-h0)*k,eOut);
  const fl=document.createElement("div");fl.style.cssText=`position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,${c}88,transparent 65%)`;$("hud").appendChild(fl);
  fl.animate([{opacity:1},{opacity:0}],{duration:T(900),easing:OUT,fill:"forwards"});
- $("hdR").innerHTML=($("rew").checked&&serie>1?`<span class="serie">SERIE ×${serie}</span>`:"")+`<span style="color:${c}">${RAR_LABEL[f.rar]}</span>`;if($("rew").checked&&serie>1){const sr=$("hdR").querySelector(".serie");sr.animate([{transform:"scale(1.6)",opacity:0},{transform:"scale(1)",opacity:1}],{duration:T(380),easing:"cubic-bezier(.3,1.6,.5,1)"});tone(880*Math.pow(1.06,Math.min(serie,12)),.18,.05,"triangle",.1)}
+ $("hdR").innerHTML=($("rew").checked&&serie>1?`<span class="serie">STREAK ×${serie}</span>`:"")+`<span style="color:${c}">${RAR_LABEL[f.rar]}</span>`;if($("rew").checked&&serie>1){const sr=$("hdR").querySelector(".serie");sr.animate([{transform:"scale(1.6)",opacity:0},{transform:"scale(1)",opacity:1}],{duration:T(380),easing:"cubic-bezier(.3,1.6,.5,1)"});tone(880*Math.pow(1.06,Math.min(serie,12)),.18,.05,"triangle",.1)}
  await vwait(450);showResult(f)}
 function showResult(f){const res=$("res"),acts=$("resActs"),tr=traits(f.json);const g=RES_OF[f.rar];
  res.innerHTML=`<div class="st"><span class="tag r-${f.rar}"><i></i>${RAR_LABEL[f.rar]}</span></div>
- <div class="st"><h2>Planet <span class="mono">#<span id="ser">00000</span></span></h2><div class="sub">Als Steam-Item gutgeschrieben · Seriennummer der Reihe nach</div></div>
- <div class="stats st"><div><div class="l">Rohstoff</div><div class="v" style="font-family:inherit">${RES_LABEL[g]}</div></div><div><div class="l">Mining</div><div class="v"><span id="rate">0</span><small> /h</small></div></div><div><div class="l">Ladungen</div><div class="v">${f.charges}<small> Suchen</small></div></div></div>
- <div class="chips st">${tr.length?tr.map(t=>`<span class="chip${t[0]==="✦"?" hot":""}">${t}</span>`).join(""):'<span class="chip">schlicht</span>'}</div>${$("rew").checked?collHtml(f):""}`;
- acts.innerHTML=`<button class="btn ghost" data-a="view">Ansehen</button><button class="btn ghost" data-a="mine">In Mining</button><button class="btn pri" data-a="done">${pending>0?`Nächstes Signal (${pending})`:"Ins Inventar"}<kbd>Enter</kbd></button>`;
+ <div class="st"><h2>Planet <span class="mono">#<span id="ser">00000</span></span></h2><div class="sub">Added as a Steam item · serial numbers in order</div></div>
+ <div class="stats st"><div><div class="l">Resource</div><div class="v" style="font-family:inherit">${RES_LABEL[g]}</div></div><div><div class="l">Mining</div><div class="v"><span id="rate">0</span><small> /h</small></div></div><div><div class="l">Charges</div><div class="v">${f.charges}<small> searches</small></div></div></div>
+ <div class="chips st">${tr.length?tr.map(t=>`<span class="chip${t[0]==="✦"?" hot":""}">${t}</span>`).join(""):'<span class="chip">plain</span>'}</div>${$("rew").checked?collHtml(f):""}`;
+ acts.innerHTML=`<button class="btn ghost" data-a="view">View</button><button class="btn ghost" data-a="mine">Start mining</button><button class="btn pri" data-a="done">${pending>0?`Next Signal (${pending})`:"To Inventory"}<kbd>Enter</kbd></button>`;
  const r0=dlg.getBoundingClientRect();res.style.display="block";acts.style.display="flex";const r1=dlg.getBoundingClientRect();
  dlg.animate([{height:r0.height+"px"},{height:r1.height+"px"}],{duration:T(300),easing:OUT});
  [...res.querySelectorAll(".st"),acts].forEach((el,i)=>el.animate([{opacity:0,transform:"translateY(6px)"},{opacity:1,transform:"none"}],{duration:T(300),delay:T(80+i*45),easing:OUT,fill:"both"}));
@@ -552,13 +552,13 @@ const sp=(R0)=>{PX.m.size=R0*.06};
 const V={};
 /* Weitere */
 V.scan=async f=>{const R0=f.json.shape.radius,E=f.sph*1.02;setClip(true);silOn=true;halo.material.opacity=.5;
- const line=document.createElement("div");line.className="scan";$("hud").appendChild(line);hint("SCAN LÄUFT");
+ const line=document.createElement("div");line.className="scan";$("hud").appendChild(line);hint("SCANNING");
  const yAt=y=>{const v=new THREE.Vector3(0,y,0).project(cam);return(1-v.y)/2*cv.clientHeight};
  let yc=E;const upd=()=>{planeReal.constant=-yc;planeSil.constant=yc;line.style.top=yAt(yc)+"px";const w=Math.sqrt(Math.max(0,R0*R0-yc*yc))/R0;line.style.left=(50-38*w-4)+"%";line.style.right=(50-38*w-4)+"%";line.dataset.t=Math.round((E-yc)/(2*E)*100)+" %"};
  upd();group.visible=true;line.animate([{opacity:0},{opacity:1}],{duration:T(200),fill:"forwards"});S.scan();
  let ticks=0;await tween(1700,k=>{yc=E-2*E*k;upd();if(Math.random()<.5){const x=(Math.random()*2-1)*Math.sqrt(Math.max(0,R0*R0-yc*yc));PX.emit(new THREE.Vector3(x,yc,Math.sqrt(Math.max(0,R0*R0-yc*yc-x*x))),new THREE.Vector3(0,.4,.3),new THREE.Color(.7,.9,1.3),.5,.95);sp(R0)}if(Math.floor(k*10)>ticks){ticks++;S.tick()}},eIO);
  line.animate([{opacity:1},{opacity:0}],{duration:T(120),easing:IN,fill:"forwards"});silOn=false;setClip(false);$("hud").querySelector(".hint").remove()};
-V.sun=async f=>{setLights(0);L.group.rotation.y=Math.PI*.95;group.visible=true;hint("SONNENAUFGANG");
+V.sun=async f=>{setLights(0);L.group.rotation.y=Math.PI*.95;group.visible=true;hint("SUNRISE");
  await tween(500,k=>halo.material.opacity=.55*k,eOut);
  await tween(2000,k=>{L.group.rotation.y=Math.PI*.95*(1-k);setLights(Math.min(1,k*1.15))},eOut);$("hud").querySelector(".hint").remove()};
 V.near=async f=>{const far=dist*16;camD=far;group.visible=true;const w=document.createElement("canvas");w.className="warp";$("hud").appendChild(w);const W=w.width=cv.clientWidth*devicePixelRatio,H=w.height=cv.clientHeight*devicePixelRatio,g=w.getContext("2d");
@@ -576,7 +576,7 @@ V.hKnete=async f=>{const R0=f.json.shape.radius,Rs=Math.min(f.sph*1.03,R0*1.42),
  spinV*=.4;sg.scale.setScalar(.8);await tween(320,k=>sg.scale.setScalar(.8+.2*eOut(k)));
  // Ruhe-Atmen der Glut
  hooks.add(dt=>{glow.material.opacity=Math.max(0,glow.userData.o||0)*(1+.12*Math.sin(wall*6))});
- await interactive(3,"KLICKEN ODER LEERTASTE · HÜLLE AUFBRECHEN",async n=>{S.crack();tone(90+n*30,.5,.12,"sine",0,50);shake=.3+n*.2;
+ await interactive(3,"CLICK OR SPACE · CRACK THE SHELL",async n=>{S.crack();tone(90+n*30,.5,.12,"sine",0,50);shake=.3+n*.2;
   const face=camFace(sg).add(new THREE.Vector3(R(-.4,.4),R(-.3,.3),0)).normalize();
   const left=ch.filter(x=>!x.gone).sort((a,b)=>b.dir.dot(face)-a.dir.dot(face));
   const k=n===3?left.length:Math.ceil(left.length*(n===1?.18:.3));
@@ -596,7 +596,7 @@ V.hEis=async f=>{const R0=f.json.shape.radius,Rs=Math.min(f.sph*1.03,R0*1.42);co
   for(let j=0;j<5+n*3;j++){let p=face.clone().add(new THREE.Vector3().randomDirection().multiplyScalar(.5)).normalize();const pts=[p.clone().multiplyScalar(Rs*1.01)];let d=new THREE.Vector3().randomDirection().cross(p).normalize();
    for(let s=0;s<9;s++){d.add(new THREE.Vector3().randomDirection().multiplyScalar(.5)).cross(p).cross(p).negate().normalize();p.addScaledVector(d,.09).normalize();pts.push(p.clone().multiplyScalar(Rs*1.01))}
    const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),lm);l.geometry.setDrawRange(0,0);cracks.add(l);let k=0;tween(260,q=>l.geometry.setDrawRange(0,Math.ceil(q*pts.length)),eOut)}};
- await interactive(3,"KLICKEN ODER LEERTASTE · EIS AUFBRECHEN",async n=>{
+ await interactive(3,"CLICK OR SPACE · BREAK THE ICE",async n=>{
   for(let i=0;i<6;i++)tone(R(2400,5200),R(.2,.5),.035,"sine",i*.02);noise(.15,5000,.35,1);shake=.15+n*.12;
   if(n<3){addCracks(n);ch.forEach(x=>{x.mesh.material.opacity=.5+n*.12});setLights(.4+n*.15);await vwait(180);return}
   disposeGroup(cracks);ch.forEach(x=>fly(x,R0*R(1.6,3),R0*.3));showOuter(hid);
@@ -614,7 +614,7 @@ V.hAstro=async f=>{const R0=f.json.shape.radius,Rs=Math.min(f.sph*1.05,R0*1.48);
  const alive=new Set(cent.map((_,i)=>i));scene.add(sg);group.visible=true;
  shell={update(dt){physics(ch,dt,R0);sg.rotation.y=pivot.rotation.y},dispose(){disposeGroup(sg)}};spinV*=.35;
  const ray=new THREE.Raycaster();
- await interactive(5,"KLICKEN · BROCKEN ABSPRENGEN",async(n,ev)=>{let cl=-1,pt=null;
+ await interactive(5,"CLICK · BLAST OFF THE CHUNKS",async(n,ev)=>{let cl=-1,pt=null;
   if(ev&&ev.clientX!=null){const r=cv.getBoundingClientRect();ray.setFromCamera(new THREE.Vector2((ev.clientX-r.left)/r.width*2-1,-(ev.clientY-r.top)/r.height*2+1),cam);const hit=ray.intersectObjects(sg.children.filter(m=>!ch.find(x=>x.mesh===m).gone),false)[0];if(hit){const x=ch.find(q=>q.mesh===hit.object);cl=x.cl;pt=hit.point}}
   if(cl<0||!alive.has(cl)){const face=camFace(sg);let bd=-2;alive.forEach(i=>{const d=cent[i].dot(face);if(d>bd){bd=d;cl=i}});pt=cent[cl].clone().applyAxisAngle(new THREE.Vector3(0,1,0),sg.rotation.y).multiplyScalar(Rs)}
   alive.delete(cl);S.crack();noise(.25,700,.4,.8,0,200,"lowpass");shake=.35;
@@ -636,7 +636,7 @@ V.hSiegel=async f=>{const R0=f.json.shape.radius,Rs=Math.min(f.sph*1.02,R0*1.5);
  const lamps=[.0,.25,.5];
  shell={update(dt){rings.forEach(r=>{if(r.g.userData.on)r.g.rotation[r.g.userData.ax]+=r.g.userData.w*dt})},dispose(){disposeGroup(sg)}};
  sg.scale.setScalar(.85);tween(300,k=>sg.scale.setScalar(.85+.15*eOut(k)));
- await interactive(3,"KLICKEN ODER LEERTASTE · SIEGEL LÖSEN",async n=>{const r=rings[3-n];r.g.userData.on=false;
+ await interactive(3,"CLICK OR SPACE · BREAK THE SEAL",async n=>{const r=rings[3-n];r.g.userData.on=false;
   tone(140,.25,.12,"square");noise(.08,3000,.35,2);tone(70,.4,.1,"sine",.05);shake=.18;
   r.inlay.color.set(n===3?RAR_COLOR[f.rar]:"#ffffff");
   const ax=new THREE.Vector3(R(-1,1),R(-1,1),R(-1,1)).normalize(),s0=r.g.scale.x;
@@ -650,7 +650,7 @@ V.hSiegel=async f=>{const R0=f.json.shape.radius,Rs=Math.min(f.sph*1.02,R0*1.5);
 V.sSkala=async f=>{silhouette();const W=110;const arc=(a0,a1)=>{const p=a=>[Math.sin(a*Math.PI/180)*W,-Math.cos(a*Math.PI/180)*W];const [x0,y0]=p(a0),[x1,y1]=p(a1);return`M${x0.toFixed(1)} ${y0.toFixed(1)} A${W} ${W} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`};
  const zones=RAR.map((r,i)=>`<path d="${arc(-90+i*36+1.5,-90+(i+1)*36-1.5)}" stroke="${RAR_COLOR[r]}" stroke-width="12" fill="none" opacity=".16" data-z="${i}"/>`).join("");
  const ticks=Array.from({length:31},(_,i)=>{const a=(-90+i*6)*Math.PI/180,l=i%3?6:11;return`<line x1="${(Math.sin(a)*(W-14)).toFixed(1)}" y1="${(-Math.cos(a)*(W-14)).toFixed(1)}" x2="${(Math.sin(a)*(W-14-l)).toFixed(1)}" y2="${(-Math.cos(a)*(W-14-l)).toFixed(1)}" stroke="#5d6270" stroke-width="1"/>`}).join("");
- $("hud").insertAdjacentHTML("beforeend",`<div class="gauge"><div class="cap">SIGNALSTÄRKE</div><svg viewBox="-130 -128 260 140">${ticks}${zones}<g id="ndl" style="transform:rotate(-100deg);transform-origin:0 0"><line x1="0" y1="8" x2="0" y2="-${W-6}" stroke="#f2f4f8" stroke-width="2.5" stroke-linecap="round"/></g><circle r="7" fill="#1a1d23" stroke="#f2f4f8" stroke-width="2"/></svg><div class="lab" id="glab">&nbsp;</div></div>`);
+ $("hud").insertAdjacentHTML("beforeend",`<div class="gauge"><div class="cap">SIGNAL STRENGTH</div><svg viewBox="-130 -128 260 140">${ticks}${zones}<g id="ndl" style="transform:rotate(-100deg);transform-origin:0 0"><line x1="0" y1="8" x2="0" y2="-${W-6}" stroke="#f2f4f8" stroke-width="2.5" stroke-linecap="round"/></g><circle r="7" fill="#1a1d23" stroke="#f2f4f8" stroke-width="2"/></svg><div class="lab" id="glab">&nbsp;</div></div>`);
  const gz=$("hud").querySelector(".gauge"),ndl=$("ndl"),lab=$("glab");
  gz.animate([{opacity:0,transform:"translate(-50%,-40%)"},{opacity:1,transform:"translate(-50%,-44%)"}],{duration:T(300),easing:OUT,fill:"forwards"});await vwait(300);
  let ang=-100;const go=(a,d,e)=>{const an=ndl.animate([{transform:`rotate(${ang}deg)`},{transform:`rotate(${a}deg)`}],{duration:T(d),easing:e,fill:"forwards"});ang=a;return an.finished};
@@ -684,7 +684,7 @@ V.sOrbit=async f=>{silhouette();halo.material.opacity=.3;const R0=f.json.shape.r
 
 /* Stufen 4: Decoder – Text entschlüsselt sich Stufe für Stufe */
 V.sDecoder=async f=>{silhouette();halo.material.opacity=.25;const CH="▓▒░#%&$@0123456789ABCDEFX";
- $("hud").insertAdjacentHTML("beforeend",`<div class="dec"><div class="cap">SELTENHEIT WIRD ENTSCHLÜSSELT</div><div class="big" id="dBig">▒▒▒▒▒▒</div><div class="bars">${RAR.map(()=>"<i></i>").join("")}</div></div>`);
+ $("hud").insertAdjacentHTML("beforeend",`<div class="dec"><div class="cap">DECODING RARITY</div><div class="big" id="dBig">▒▒▒▒▒▒</div><div class="bars">${RAR.map(()=>"<i></i>").join("")}</div></div>`);
  const big=$("dBig"),bars=[...$("hud").querySelectorAll(".dec .bars i")],dec=$("hud").querySelector(".dec");
  dec.animate([{opacity:0},{opacity:1}],{duration:T(250),easing:OUT,fill:"forwards"});
  const scramble=(len,ms)=>new Promise(res=>{const t0=performance.now();(function s(){big.textContent=Array.from({length:len},()=>CH[Math.floor(Math.random()*CH.length)]).join("");if(Math.random()<.4)S.tick();if(performance.now()-t0<T(ms))setTimeout(s,T(45));else res()})()});
@@ -696,14 +696,14 @@ V.sDecoder=async f=>{silhouette();halo.material.opacity=.25;const CH="▓▒░#
 
 /* ---------- Runde 3: Sammlung + neue Mechaniken ---------- */
 let serie=0;
-const COLL=[...RAR.map(r=>"r:"+r),"Ring","Doppelring","Mond","Kristalle","Leuchtrisse","Krater","Trümmergürtel","Zersplittert"];
+const COLL=[...RAR.map(r=>"r:"+r),"Ring","Double Ring","Moon","Crystals","Glowing Cracks","Crater","Debris Belt","Shattered"];
 const collName=k=>k.startsWith("r:")?RAR_LABEL[k.slice(2)]:k;
-function collKeys(f){return["r:"+f.rar,...traits(f.json).map(t=>t.replace("✦ ","").replace(/^\d+ Monde?$/,"Mond").replace(/^\d+ Krater$/,"Krater"))].filter(k=>COLL.includes(k))}
+function collKeys(f){return["r:"+f.rar,...traits(f.json).map(t=>t.replace("✦ ","").replace(/^\d+ Moons?$/,"Moon").replace(/^\d+ Craters?$/,"Crater"))].filter(k=>COLL.includes(k))}
 let collPrev=0,collNew=[];
 function collHtml(f){let have;try{have=new Set(JSON.parse(localStorage.getItem("sp-coll")||"[]"))}catch(e){have=new Set()}
  have.forEach(k=>{if(!COLL.includes(k))have.delete(k)});collPrev=have.size;collNew=collKeys(f).filter(k=>!have.has(k));collNew.forEach(k=>have.add(k));
  try{localStorage.setItem("sp-coll",JSON.stringify([...have]))}catch(e){}
- return `<div class="coll st"><div class="ct2"><span>Sammlung</span><b id="collN">${collPrev}/${COLL.length}</b></div><div class="bar2"><i id="collB" style="width:${collPrev/COLL.length*100}%"></i></div><div class="nw">${collNew.length?collNew.map(k=>`<span class="n" style="opacity:0">NEU · ${collName(k)}</span>`).join(""):`<span>Nichts Neues dabei. Noch ${COLL.length-collPrev} offen.</span>`}</div></div>`}
+ return `<div class="coll st"><div class="ct2"><span>Collection</span><b id="collN">${collPrev}/${COLL.length}</b></div><div class="bar2"><i id="collB" style="width:${collPrev/COLL.length*100}%"></i></div><div class="nw">${collNew.length?collNew.map(k=>`<span class="n" style="opacity:0">NEW · ${collName(k)}</span>`).join(""):`<span>Nothing new this time. ${COLL.length-collPrev} still to find.</span>`}</div></div>`}
 function collAnim(){const n=collNew.length;if(!n)return;const b=$("collB");
  setTimeout(()=>{if(!b||!b.isConnected)return;b.classList.add("nw");b.animate([{width:collPrev/COLL.length*100+"%"},{width:(collPrev+n)/COLL.length*100+"%"}],{duration:T(600),easing:OUT,fill:"forwards"});
   [...document.querySelectorAll(".coll .n")].forEach((e,i)=>setTimeout(()=>{if(!e.isConnected)return;e.style.opacity=1;e.animate([{transform:"scale(1.7)",opacity:0},{transform:"scale(1)",opacity:1}],{duration:T(360),easing:"cubic-bezier(.3,1.6,.5,1)"});tone(660*Math.pow(1.335,i),.25,.06,"triangle");const N=$("collN");if(N)N.textContent=(collPrev+i+1)+"/"+COLL.length},T(i*220)))},T(900))}
@@ -739,13 +739,13 @@ V.mKratz=async f=>{const R0=f.json.shape.radius,c0=RAR_COLOR[f.rar];const hid=hi
  const count=()=>{const D=g.getImageData(X0,Y0,SW,SH).data;let n=0,t=0;for(let y=0;y<SH;y+=6)for(let x=0;x<SW;x+=6){const dx=(X0+x)/d-cx,dy=(Y0+y)/d-cy;if(dx*dx+dy*dy>rr*rr*.95)continue;t++;if(D[(y*SW+x)*4+3]>40)n++}return t?n/t:0};
  const cr=[];const crumbs=(x,y,n,s=1)=>{for(let i=0;i<n;i++)cr.push({x,y,vx:R(-90,90)*s,vy:R(-140,-20)*s,s:R(2,5.5),c:tones[Math.floor(R(0,4.99))],a:R(0,6),life:R(.45,.9),t:0})};
  hooks.add(dt=>{const G=fx.g;G.clearRect(0,0,W,H);for(let i=cr.length-1;i>=0;i--){const p=cr[i];p.t+=dt;if(p.t>p.life){cr.splice(i,1);continue}p.vy+=520*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.a+=dt*9;G.globalAlpha=1-p.t/p.life;G.fillStyle=p.c;G.save();G.translate(p.x,p.y);G.rotate(p.a);G.fillRect(-p.s/2,-p.s/2,p.s,p.s);G.restore()}G.globalAlpha=1});
- const hb=hint("RUBBELN · KNETE ABKRATZEN · 0 %");const BR=Math.max(18,rr*.22);
+ const hb=hint("SCRATCH · SCRAPE OFF THE CLAY · 0 %");const BR=Math.max(18,rr*.22);
  let last=null,down=false,lastS=0,done=false,fin;const finP=new Promise(r=>fin=r);
  const scratch=p=>{if(done)return;g.globalCompositeOperation="destination-out";g.lineCap="round";g.lineJoin="round";g.lineWidth=BR;g.beginPath();g.moveTo((last||p).x,(last||p).y);g.lineTo(p.x+.01,p.y);g.stroke();g.globalCompositeOperation="source-over";
   const dl=last?Math.hypot(p.x-last.x,p.y-last.y):0;last=p;if((p.x-cx)**2+(p.y-cy)**2<rr*rr){if(Math.random()<.7)crumbs(p.x,p.y,1+Math.floor(dl/7));const n=performance.now();if(n-lastS>70){lastS=n;noise(.07,700+Math.min(2200,dl*60),.18,1.4)}}};
  const finish=async()=>{if(done)return;done=true;api.cleanup();hb.remove();S.crack();crumbs(cx,cy,50,2.4);for(let i=0;i<50;i++){const a=Math.random()*7;crumbs(cx+Math.cos(a)*rr*.85,cy+Math.sin(a)*rr*.85,1,1.7)}
   setLights(1);await A(c,[{opacity:1,transform:"scale(1)"},{opacity:0,transform:"scale(1.07)"}],260,OUT);c.remove();showOuter(hid);await vwait(260);fin()};
- let acc=0;hooks.add(dt=>{acc+=dt;if(acc<.2||done)return;acc=0;const cl=1-count();hb.textContent=`RUBBELN · ${Math.round(Math.min(1,cl/.6)*100)} %`;setLights(Math.min(1,cl*1.4));if(cl>=.6)finish()});
+ let acc=0;hooks.add(dt=>{acc+=dt;if(acc<.2||done)return;acc=0;const cl=1-count();hb.textContent=`SCRATCH · ${Math.round(Math.min(1,cl/.6)*100)} %`;setLights(Math.min(1,cl*1.4));if(cl>=.6)finish()});
  c.addEventListener("pointerdown",e=>{down=true;last=null;try{c.setPointerCapture(e.pointerId)}catch(_){}scratch(pt(c,e))});
  c.addEventListener("pointermove",e=>{if(down)scratch(pt(c,e))});
  const up=()=>{down=false;last=null};c.addEventListener("pointerup",up);c.addEventListener("pointercancel",up);
@@ -758,7 +758,7 @@ V.mTap=async f=>{silhouette();const R0=f.json.shape.radius,s0=R0*5,hud=$("hud");
  const sv=document.createElementNS("http://www.w3.org/2000/svg","svg");sv.setAttribute("class","warp");sv.setAttribute("viewBox",`${-W/2} ${-H/2} ${W} ${H}`);
  sv.innerHTML=`<circle r="${rr}" fill="none" stroke="#232733" stroke-width="7"/><circle r="${rr}" fill="none" stroke="#8a90a0" stroke-width="7" stroke-dasharray="0 ${C}" transform="rotate(-90)"/>`;hud.appendChild(sv);const tq=sv.lastElementChild;
  const tl=document.createElement("div");tl.className="tierlab";hud.appendChild(tl);const cb=document.createElement("div");cb.className="combo";cb.style.opacity=0;hud.appendChild(cb);
- const hb=hint("TIPPEN · SO SCHNELL DU KANNST");let q=0,combo=0,lastT=0,lvl=-1,pulse=0,done=false,fin;const finP=new Promise(r=>fin=r);
+ const hb=hint("TAP · AS FAST AS YOU CAN");let q=0,combo=0,lastT=0,lvl=-1,pulse=0,done=false,fin;const finP=new Promise(r=>fin=r);
  const setLvl=i=>{lvl=i;const c=RAR_COLOR[RAR[i]];halo.material.color.set(c);tq.setAttribute("stroke",c);tl.textContent=RAR_LABEL[RAR[i]].toUpperCase();tl.style.color=c;
   tl.animate([{transform:"scale(1.5)",opacity:0},{transform:"scale(1)",opacity:1}],{duration:T(300),easing:"cubic-bezier(.3,1.6,.5,1)"});S.step(i);
   for(let j=0;j<120;j++){const a=j/120*Math.PI*2,d=new THREE.Vector3(Math.cos(a),Math.sin(a),0);PX.emit(d.clone().multiplyScalar(R0*1.05),d.multiplyScalar(R0*(1.5+i*.6)),new THREE.Color(c).multiplyScalar(1.5),.7,.93)}sp(R0)};
@@ -780,7 +780,7 @@ V.mTap=async f=>{silhouette();const R0=f.json.shape.radius,s0=R0*5,hud=$("hud");
 V.mSling=async f=>{const R0=f.json.shape.radius;const {c,g,W,H}=ov(true);c.style.cursor="grab";
  const cx=W/2,cy=H/2,rest={x:cx,y:H*.74},A1={x:cx-Math.min(70,W*.13),y:H*.68},A2={x:cx+Math.min(70,W*.13),y:H*.68},MAX=H*.22,BR=Math.max(11,Math.min(18,H*.05)),pr=Math.min(projR(R0)*.6,W*.3);
  let ball={x:rest.x,y:rest.y,s:1},st=null,down=false,pow=0,flying=false,done=false,spring=null,t=0,fin;const finP=new Promise(r=>fin=r);
- const hb=hint("ZIEHEN UND LOSLASSEN");const dr=drone(60,"sawtooth",0,200);
+ const hb=hint("PULL AND RELEASE");const dr=drone(60,"sawtooth",0,200);
  hooks.add(dt=>{t+=dt;if(spring&&!down){spring.vx+=((rest.x-ball.x)*260-spring.vx*9)*dt;spring.vy+=((rest.y-ball.y)*260-spring.vy*9)*dt;ball.x+=spring.vx*dt;ball.y+=spring.vy*dt;if(Math.abs(spring.vx)+Math.abs(spring.vy)<4&&Math.hypot(ball.x-rest.x,ball.y-rest.y)<.5){spring=null;ball.x=rest.x;ball.y=rest.y}}
   g.clearRect(0,0,W,H);g.save();g.translate(cx,cy);g.scale(1,.36);
   const gr=g.createRadialGradient(0,0,0,0,0,pr*1.25);gr.addColorStop(0,`rgba(205,220,255,${.28+pow*.45})`);gr.addColorStop(1,"rgba(120,140,255,0)");g.fillStyle=gr;g.beginPath();g.arc(0,0,pr*1.25,0,7);g.fill();
@@ -795,7 +795,7 @@ V.mSling=async f=>{const R0=f.json.shape.radius;const {c,g,W,H}=ov(true);c.style
   fl.animate([{opacity:.9},{opacity:0}],{duration:T(500),easing:OUT,fill:"forwards"});A(c,[{opacity:1},{opacity:0}],250,OUT);
   await tween(520,k=>group.scale.setScalar(Math.max(.01,eBack(k))));group.scale.setScalar(1);c.remove();fl.remove();fin()};
  const release=()=>{if(flying||done)return;down=false;c.style.cursor="grab";dr.set(null,0);
-  if(pow<.3){spring={vx:0,vy:0};tone(330,.28,.07,"sine",0,110);hb.textContent="STÄRKER ZIEHEN";pow=0;return}
+  if(pow<.3){spring={vx:0,vy:0};tone(330,.28,.07,"sine",0,110);hb.textContent="PULL HARDER";pow=0;return}
   flying=true;S.whoosh();tone(180,.3,.08,"triangle",0,520);const p0={x:ball.x,y:ball.y},P=pow;pow=0;
   tween(420*(1.25-P*.5),k=>{ball.x=p0.x+(cx-p0.x)*k;ball.y=p0.y+(cy-p0.y)*k-Math.sin(k*Math.PI)*H*.14*P;ball.s=1-.85*k*k}).then(hitPortal)};
  c.addEventListener("pointerdown",e=>{if(flying||done)return;down=true;spring=null;st=pt(c,e);st.x-=ball.x-rest.x;st.y-=ball.y-rest.y;try{c.setPointerCapture(e.pointerId)}catch(_){}c.style.cursor="grabbing";tone(140,.08,.05,"square")});
@@ -809,17 +809,17 @@ V.mTune=async f=>{const R0=f.json.shape.radius,hud=$("hud");group.visible=true;s
  const nz=ov(false);const pad=document.createElement("div");pad.className="warp";pad.style.cssText="pointer-events:auto;touch-action:none;cursor:ew-resize";hud.appendChild(pad);
  const tu=document.createElement("div");tu.className="tuner";tu.innerHTML=`<div class="sc"></div><div class="nd"></div><div class="fq"></div>`;hud.appendChild(tu);const nd=tu.querySelector(".nd"),fq=tu.querySelector(".fq");
  const rnd=mulberry(f.seed^313);let u=rnd()<.5?.06:.94;const tg=.22+rnd()*.56;let lockT=0,done=false,fin,fr=0,lit=.04;const finP=new Promise(r=>fin=r);
- const hb=hint("ZIEHEN ODER ← → · FREQUENZ FINDEN");const dr=drone(196,"sawtooth",.03,600);
+ const hb=hint("DRAG OR ← → · FIND THE FREQUENCY");const dr=drone(196,"sawtooth",.03,600);
  const NI=[0,1,2,3].map(()=>{const cc=document.createElement("canvas");cc.width=160;cc.height=100;const x=cc.getContext("2d"),im=x.createImageData(160,100);for(let i=0;i<im.data.length;i+=4){const v=Math.random()*255;im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=255}x.putImageData(im,0,0);return cc});
  const set=v=>{const o=Math.floor(u*50);u=Math.max(0,Math.min(1,v));if(Math.floor(u*50)!==o)S.tick()};
- const lock=async()=>{if(done)return;done=true;api.cleanup();u=tg;nd.style.left=u*100+"%";nd.style.background=RAR_COLOR[f.rar];nd.style.boxShadow=`0 0 14px ${RAR_COLOR[f.rar]}`;hb.textContent="SIGNAL GEFUNDEN";
+ const lock=async()=>{if(done)return;done=true;api.cleanup();u=tg;nd.style.left=u*100+"%";nd.style.background=RAR_COLOR[f.rar];nd.style.boxShadow=`0 0 14px ${RAR_COLOR[f.rar]}`;hb.textContent="SIGNAL FOUND";
   dr.stop();tone(392,.6,.06,"triangle");tone(587,.7,.05,"triangle",.06);pivot.position.x=0;
   await tween(300,k=>{nz.c.style.opacity=1-k},eOut);await tween(420,k=>setLights(lit+(1-lit)*k),eOut);
   tu.animate([{opacity:1},{opacity:0}],{duration:T(160),easing:IN,fill:"forwards"});hb.remove();pad.remove();fin()};
  hooks.add(dt=>{if(done)return;const dist=Math.abs(u-tg),s=Math.max(0,1-dist*3.2);nd.style.left=(u*100)+"%";fq.textContent=(88+u*20).toFixed(2)+" MHz";
   const G=nz.g;G.clearRect(0,0,nz.W,nz.H);G.globalAlpha=Math.min(.82,(1-s)*.85);G.imageSmoothingEnabled=false;G.drawImage(NI[(fr++)%4],0,0,nz.W,nz.H);G.globalAlpha=1;
   lit=.04+s*s*.6;setLights(lit);pivot.position.x=(Math.random()-.5)*(1-s)*R0*.12;dr.set(196,.035,500+s*2200,(1-s)*14);
-  hb.textContent=s>.9?"FAST …":s>.6?"STÄRKER":s>.25?"SIGNAL":"ZIEHEN ODER ← → · FREQUENZ FINDEN";if(dist<.06){lockT+=dt*1000;if(lockT>350)lock()}else lockT=0});
+  hb.textContent=s>.9?"FAST …":s>.6?"STRONGER":s>.25?"SIGNAL":"DRAG OR ← → · FIND THE FREQUENCY";if(dist<.06){lockT+=dt*1000;if(lockT>350)lock()}else lockT=0});
  let down=false;const mv=e=>{const r=tu.getBoundingClientRect();set((e.clientX-r.left)/r.width)};
  pad.addEventListener("pointerdown",e=>{down=true;try{pad.setPointerCapture(e.pointerId)}catch(_){}mv(e)});pad.addEventListener("pointermove",e=>{if(down)mv(e)});pad.addEventListener("pointerup",()=>down=false);pad.addEventListener("pointercancel",()=>down=false);
  const api=manual(()=>{const u0=u;tween(700,k=>{u=u0+(tg-u0)*k},eIO)},e=>{if(e.code==="ArrowLeft"||e.code==="ArrowRight"){set(u+(e.code==="ArrowLeft"?-.015:.015));return true}},()=>{dr.stop();pivot.position.x=0});
@@ -829,7 +829,7 @@ V.mTune=async f=>{const R0=f.json.shape.radius,hud=$("hud");group.visible=true;s
 V.mStir=async f=>{const R0=f.json.shape.radius;group.visible=true;group.scale.setScalar(.25);setLights(.1);
  const {c,g,W,H}=ov(true);c.style.cursor="grab";const cx=W/2,cy=H/2,pr=Math.min(projR(R0),Math.min(W,H)*.32);const pal=(f.json.color&&f.json.color.palette||["#ffffff"]);const rnd=mulberry(f.seed^57);
  const P=[];for(let i=0;i<420;i++){const r0=pr*(.6+rnd()*1.1);P.push({a:rnd()*7,r0,r:r0,w:.2+rnd()*.5,s:1+rnd()*2,c:pal[i%pal.length]})}
- let E=0,push=0,cond=0,lastA=null,down=false,done=false,fin;const finP=new Promise(r=>fin=r);const hb=hint("IM KREIS ZIEHEN · 0 %");const dr=drone(80,"triangle",0,600);
+ let E=0,push=0,cond=0,lastA=null,down=false,done=false,fin;const finP=new Promise(r=>fin=r);const hb=hint("DRAG IN A CIRCLE · 0 %");const dr=drone(80,"triangle",0,600);
  const stir=p=>{const dx=p.x-cx,dy=(p.y-cy)/.7;if(dx*dx+dy*dy<400){lastA=null;return}const a=Math.atan2(dy,dx);
   if(lastA!=null){let da=a-lastA;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;push+=da*5;const o=Math.floor(E*24);E=Math.min(1,E+Math.abs(da)/(2*Math.PI*3));if(Math.floor(E*24)>o)tone(300*Math.pow(2,E*1.5),.06,.04,"triangle");if(E>=1)finish()}lastA=a};
  hooks.add(dt=>{push*=Math.pow(.18,dt);push=Math.max(-14,Math.min(14,push));if(!done)E=Math.max(0,E-dt*.025);
@@ -837,7 +837,7 @@ V.mStir=async f=>{const R0=f.json.shape.radius;group.visible=true;group.scale.se
   for(const p of P){p.a+=(p.w*.5+push*(1.3-p.r0/pr*.35))*dt;const tr=p.r0*(1-.45*E)*(1-cond);p.r+=(tr-p.r)*Math.min(1,dt*6);const sn=Math.sin(p.a),x=cx+Math.cos(p.a)*p.r,y=cy+sn*p.r*.5;
    g.globalAlpha=(.3+.55*E)*(sn<0?.45:1)*(1-cond*.6);g.fillStyle=p.c;g.fillRect(x-p.s/2,y-p.s/2,p.s,p.s)}
   g.globalAlpha=1;g.globalCompositeOperation="source-over";
-  if(!done){group.scale.setScalar(.25+.45*E);setLights(.1+.5*E);hb.textContent=`IM KREIS ZIEHEN · ${Math.round(E*100)} %`;dr.set(80+E*260,.012+Math.min(.04,Math.abs(push)*.006),400+E*2600)}});
+  if(!done){group.scale.setScalar(.25+.45*E);setLights(.1+.5*E);hb.textContent=`DRAG IN A CIRCLE · ${Math.round(E*100)} %`;dr.set(80+E*260,.012+Math.min(.04,Math.abs(push)*.006),400+E*2600)}});
  const finish=async()=>{if(done)return;done=true;api.cleanup();hb.remove();dr.set(700,.05,5000);noise(.5,400,.25,.8,0,3500);
   await tween(420,k=>{cond=eIn(k);group.scale.setScalar(.7+.3*eBack(k));setLights(.6+.4*k)});dr.stop();group.scale.setScalar(1);shake=.3;
   await A(c,[{opacity:1},{opacity:0}],200,OUT);c.remove();fin()};
@@ -850,14 +850,14 @@ V.mStir=async f=>{const R0=f.json.shape.radius;group.visible=true;group.scale.se
 function skip(){if(state!=="reveal")return;skipReq=true;if(hitApi){hitApi.auto();return}speed=8}
 $("skip").onclick=skip;
 document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b||!(dlg.contains(b)||$("corner").contains(b)||$("banner").contains(b)))return;const a=b.dataset.a;
- if(a==="later"){serie=0;closeDlg("Signal liegt weiter im Postfach.")}
- if(a==="close")closeDlg(state==="result"?"Planet ist im Inventar.":"Signal liegt weiter im Postfach.");
+ if(a==="later"){serie=0;closeDlg("Signal saved for later.")}
+ if(a==="close")closeDlg(state==="result"?"Planet is in your Inventory.":"Signal saved for later.");
  if(a==="open"){if(state==="notice"&&!opening&&!b.dataset.busy){b.dataset.busy=1;pressFx(b).then(()=>{delete b.dataset.busy;openFromNote()})}}
  if(a==="view"){enterView();return}if(a==="back"){exitView();return}
- if(a==="mine")closeDlg("Planet fördert jetzt "+RES_LABEL[RES_OF[cur.rar]]+".");
- if(a==="done"){if(pending>0){closeDlg().then(()=>setTimeout(showNotice,T(180)))}else closeDlg("Planet ist im Inventar.")}});
-scrim.addEventListener("click",()=>{if(state==="notice")closeDlg("Signal liegt weiter im Postfach.")});
-addEventListener("keydown",e=>{if(e.key==="Escape"&&viewing){e.preventDefault();exitView();return}if(e.key==="Escape"&&state!=="idle"&&state!=="closing"){closeDlg(state==="result"?"Planet ist im Inventar.":"Signal liegt weiter im Postfach.")}
+ if(a==="mine")closeDlg("Planet is now mining "+RES_LABEL[RES_OF[cur.rar]]+".");
+ if(a==="done"){if(pending>0){closeDlg().then(()=>setTimeout(showNotice,T(180)))}else closeDlg("Planet is in your Inventory.")}});
+scrim.addEventListener("click",()=>{if(state==="notice")closeDlg("Signal saved for later.")});
+addEventListener("keydown",e=>{if(e.key==="Escape"&&viewing){e.preventDefault();exitView();return}if(e.key==="Escape"&&state!=="idle"&&state!=="closing"){closeDlg(state==="result"?"Planet is in your Inventory.":"Signal saved for later.")}
  if(e.code==="Space"&&state==="reveal"&&!hitApi){e.preventDefault();skip()}});
 $("fire").onclick=()=>{if(state!=="idle")return;if(pending<1)pending=3;$("postN").textContent=pending;showNotice()};
 function measureTb(){document.documentElement.style.setProperty("--tb",document.querySelector(".test").offsetHeight+"px")}
@@ -896,14 +896,14 @@ try{rimMin=+(localStorage.getItem("sp-rimmin")||0);$("rimMin").value=rimMin;setR
 const NEB={violett:["#3b1d5c","#0c3e4e","#4a1838","#0b0d16"],bernstein:["#5a2a08","#3a1030","#6b3a0a","#120b08"],polar:["#0f4a3a","#1a2a6b","#1f6b4a","#070d12"],rose:["#5c1d4a","#2a1d5c","#6b2a3a","#100a14"],tiefsee:["#0c2a5c","#0c4e4e","#1a1050","#060a14"],nova:["#6b1a10","#5c3a0a","#3b0c4a","#0e0608"],rauch:["#2a2f3a","#1a1d24","#3a3f4a","#0b0c10"],
  akzent:["color-mix(in srgb,var(--acc) 38%,#000)","color-mix(in srgb,var(--acc) 18%,#0a1030)","color-mix(in srgb,var(--acc) 26%,#200818)","#0b0c10"]};
 let form="karte",neb="violett";var cSkin;
-const CORE=`<div class="ct"><span class="mono">FUNKSPRUCH</span><span id="cTime" class="mono"></span></div><div class="cb"><div class="radar sm"><i></i><i></i><i></i><b></b></div><div><b>Signal empfangen</b><span id="cP">Ein Planet wurde geortet.</span></div></div>`;
-const ACTS=`<div class="acts"><button class="btn ghost sm" data-a="later">Später</button><button class="btn pri sm" data-a="open"><span class="ol">Aufdecken</span><kbd>Enter</kbd></button></div>`;
+const CORE=`<div class="ct"><span class="mono">TRANSMISSION</span><span id="cTime" class="mono"></span></div><div class="cb"><div class="radar sm"><i></i><i></i><i></i><b></b></div><div><b>Signal received</b><span id="cP">A planet has been located.</span></div></div>`;
+const ACTS=`<div class="acts"><button class="btn ghost sm" data-a="later">Later</button><button class="btn pri sm" data-a="open"><span class="ol">Reveal</span><kbd>Enter</kbd></button></div>`;
 const FORMS={karte:()=>CORE+ACTS,
- brief:()=>`<div class="flap"></div><div class="seal">✦</div><div class="stamp">SEKTOR<br>7G<br>∗</div>`+CORE.replace("FUNKSPRUCH","LUFTPOST · FUNKSPRUCH")+ACTS,
+ brief:()=>`<div class="flap"></div><div class="seal">✦</div><div class="stamp">SECTOR<br>7G<br>∗</div>`+CORE.replace("TRANSMISSION","AIRMAIL · TRANSMISSION")+ACTS,
  planet:()=>`<div class="pring back"></div>`+CORE+ACTS+`<div class="pring front"></div><div class="pmoon"></div>`,
  kapsel:()=>`<div class="ant"></div>`+CORE+ACTS,
- funk:()=>`<div class="ant"></div><div class="grill"></div>`+CORE.replace("FUNKSPRUCH","▮ 108.4 MHz")+ACTS,
- ticket:()=>CORE.replace("FUNKSPRUCH","BORDKARTE · EINWEG")+`<div class="tf"><div>ZIEL<b>Planet ???</b></div><div>SEKTOR<b>7G</b></div><div>KLASSE<b>???</b></div></div><div class="acts"><button class="btn ghost sm" data-a="later">Später</button></div><button class="stub" data-a="open" aria-label="Abreißen und aufdecken"><i class="bc"></i><span>ABREISSEN ⏎</span></button><i class="notch t"></i><i class="notch b"></i>`};
+ funk:()=>`<div class="ant"></div><div class="grill"></div>`+CORE.replace("TRANSMISSION","▮ 108.4 MHz")+ACTS,
+ ticket:()=>CORE.replace("TRANSMISSION","BOARDING PASS · ONE WAY")+`<div class="tf"><div>DESTINATION<b>Planet ???</b></div><div>SECTOR<b>7G</b></div><div>CLASS<b>???</b></div></div><div class="acts"><button class="btn ghost sm" data-a="later">Later</button></div><button class="stub" data-a="open" aria-label="Tear off and reveal"><i class="bc"></i><span>TEAR OFF ⏎</span></button><i class="notch t"></i><i class="notch b"></i>`};
 function buildCorner(){const c=$("corner");c.innerHTML=FORMS[form]();c.dataset.form=form;const r=document.createElement("i");r.className="rim";c.appendChild(r);const h=document.createElement("i");h.className="sheen";c.appendChild(h);
  c.dataset.skin=cSkin==="wie"?skin:cSkin;c.dataset.rim=dlg.dataset.rim||"aus";if(window.OB)applyOB()}
 function setForm(v){form=FORMS[v]?v:"karte";$("formSel").value=form;buildCorner();try{localStorage.setItem("sp-form",form)}catch(e){}}
@@ -929,8 +929,8 @@ async function openFromNote(){if(opening||state!=="notice")return;const c=$("cor
 try{setForm(localStorage.getItem("sp-form")||"karte");setNeb(localStorage.getItem("sp-neb")||"violett");setCSkin(localStorage.getItem("sp-cskin")||"wie");setNebT(localStorage.getItem("sp-nebt2")||5)}catch(e){setForm("karte");setNeb("violett")}
 
 /* Aufdecken-Knopf */
-var OB={s:"standard",i:"aus",f:"aus",t:"Aufdecken",z:"normal",k:true};
-function applyOB(){const h=document.documentElement.dataset;h.ob=OB.s;h.obi=OB.i;h.obs=OB.z;h.obk=OB.k?"an":"aus";document.querySelectorAll("[data-a=open] .ol").forEach(e=>e.textContent=OB.t||"Aufdecken");try{localStorage.setItem("sp-ob",JSON.stringify(OB))}catch(e){}}
+var OB={s:"standard",i:"aus",f:"aus",t:"Reveal",z:"normal",k:true};
+function applyOB(){const h=document.documentElement.dataset;h.ob=OB.s;h.obi=OB.i;h.obs=OB.z;h.obk=OB.k?"an":"aus";document.querySelectorAll("[data-a=open] .ol").forEach(e=>e.textContent=OB.t||"Reveal");try{localStorage.setItem("sp-ob",JSON.stringify(OB))}catch(e){}}
 function pressFx(b){const f=OB.f;if(f==="aus"||!b||!b.classList.contains("btn"))return Promise.resolve();const r=b.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,all=f==="alles";
  if(f==="druck"||all){b.classList.remove("rel");b.classList.add("prs");tone(160,.08,.08,"square");setTimeout(()=>{b.classList.remove("prs");b.classList.add("rel");tone(520,.12,.05,"triangle",0,780)},T(300))}
  if(f==="funken"||all){for(let i=0;i<22;i++){const e=document.createElement("i");e.className="fxp";e.style.left=cx+"px";e.style.top=cy+"px";document.body.appendChild(e);const a=Math.random()*Math.PI*2,d=40+Math.random()*70;
@@ -943,9 +943,9 @@ function pressFx(b){const f=OB.f;if(f==="aus"||!b||!b.classList.contains("btn"))
   sv.innerHTML=`<path d="${d}" fill="none" stroke="#dff6ff" stroke-width="1.6" style="filter:drop-shadow(0 0 4px #7fd4ff)"/>`;document.body.appendChild(sv);sv.animate([{opacity:1},{opacity:0,offset:.3},{opacity:1,offset:.5},{opacity:0}],{duration:T(320),fill:"forwards"}).finished.then(()=>sv.remove());for(let i=0;i<5;i++)noise(.03,5000,.3,3,i*.04)}
  return new Promise(res=>setTimeout(res,T(f==="druck"||all?330:200)))}
 $("obSel").onchange=e=>{OB.s=e.target.value;applyOB()};$("obiSel").onchange=e=>{OB.i=e.target.value;applyOB()};$("obfSel").onchange=e=>{OB.f=e.target.value;applyOB()};$("obsSel").onchange=e=>{OB.z=e.target.value;applyOB()};$("obk").onchange=e=>{OB.k=e.target.checked;applyOB()};
-$("obtSel").onchange=e=>{const v=e.target.value;$("obtTxt").hidden=v!=="__eigen";if(v==="__eigen"){$("obtTxt").focus();OB.t=$("obtTxt").value||"Aufdecken"}else OB.t=v;applyOB()};
-$("obtTxt").oninput=e=>{OB.t=e.target.value.trim()||"Aufdecken";applyOB()};
-try{Object.assign(OB,JSON.parse(localStorage.getItem("sp-ob")||"{}"))}catch(e){}
+$("obtSel").onchange=e=>{const v=e.target.value;$("obtTxt").hidden=v!=="__eigen";if(v==="__eigen"){$("obtTxt").focus();OB.t=$("obtTxt").value||"Reveal"}else OB.t=v;applyOB()};
+$("obtTxt").oninput=e=>{OB.t=e.target.value.trim()||"Reveal";applyOB()};
+try{Object.assign(OB,JSON.parse(localStorage.getItem("sp-ob")||"{}"))}catch(e){}if(OB.t==="Aufdecken")OB.t="Reveal";
 $("obSel").value=OB.s;$("obiSel").value=OB.i;$("obfSel").value=OB.f;$("obsSel").value=OB.z;$("obk").checked=OB.k;
 if([...$("obtSel").options].some(o=>o.value===OB.t))$("obtSel").value=OB.t;else{$("obtSel").value="__eigen";$("obtTxt").hidden=false;$("obtTxt").value=OB.t}
 applyOB();
@@ -981,7 +981,7 @@ function fnUi(){const r=$("fnRar").value,o=fnGet(r);$("fnN").value=o.n;[1,2,3].f
 function fnSave(){const r=$("fnRar").value,n=+$("fnN").value;FN[r]={n,c:[1,2,3].map(i=>$("fn"+i).value),s:+$("fnS").value};try{localStorage.setItem("sp-fn",JSON.stringify(FN))}catch(e){}
  [1,2,3].forEach(i=>$("fn"+i).hidden=i>n);if(state==="result"&&cur&&cur.rar===r)applyFundNebel(cur)}
 $("fnRar").onchange=fnUi;["fnN","fn1","fn2","fn3","fnS"].forEach(id=>$(id).oninput=fnSave);$("fnN").onchange=fnSave;
-$("fnReset").onclick=()=>{delete FN[$("fnRar").value];try{localStorage.setItem("sp-fn",JSON.stringify(FN))}catch(e){}fnUi();if(state==="result"&&cur)applyFundNebel(cur);toast("Fund-Nebel zurückgesetzt.")};
+$("fnReset").onclick=()=>{delete FN[$("fnRar").value];try{localStorage.setItem("sp-fn",JSON.stringify(FN))}catch(e){}fnUi();if(state==="result"&&cur)applyFundNebel(cur);toast("Find nebula reset.")};
 $("fnPrev").onclick=()=>{if(state!=="idle")return;$("rar").value=$("fnRar").value;if(pending<1)pending=3;showNotice().then(()=>{const b=noteEl&&noteEl.querySelector('[data-a=open]');if(b)b.click()})};
 fnUi();
 
@@ -989,7 +989,7 @@ fnUi();
 var viewing=false;let vDrag=null,vSpin=0;
 function enterView(){if(state!=="result"||viewing)return;viewing=true;const r0=dlg.getBoundingClientRect();dlg.classList.add("viewing");resize();const r1=dlg.getBoundingClientRect();
  dlg.animate([{width:r0.width+"px",height:r0.height+"px"},{width:r1.width+"px",height:r1.height+"px"}],{duration:T(300),easing:OUT});
- vSpin=spinV;spinV=vSpin*.3;$("resActs").dataset.prev=$("resActs").innerHTML;$("resActs").innerHTML=`<span class="mono" style="margin-right:auto;color:var(--mute);font-size:11px;align-self:center">ZIEHEN = DREHEN · MAUSRAD = ZOOM · DOPPELKLICK = ZURÜCKSETZEN</span><button class="btn pri" data-a="back">Zurück<kbd>Esc</kbd></button>`;
+ vSpin=spinV;spinV=vSpin*.3;$("resActs").dataset.prev=$("resActs").innerHTML;$("resActs").innerHTML=`<span class="mono" style="margin-right:auto;color:var(--mute);font-size:11px;align-self:center">DRAG = ROTATE · WHEEL = ZOOM · DOUBLE-CLICK = RESET</span><button class="btn pri" data-a="back">Back<kbd>Esc</kbd></button>`;
  $("resActs").querySelector("[data-a=back]").focus({preventScroll:true});tone(440,.12,.05,"triangle",0,660)}
 function exitView(silent){if(!viewing)return;viewing=false;dlg.classList.remove("viewing");pivot.rotation.x=0;camD=dist;spinV=vSpin||spinV;const a=$("resActs");if(a.dataset.prev){a.innerHTML=a.dataset.prev;delete a.dataset.prev}resize();
  if(!silent){const b=a.querySelector("[data-a=done]");if(b)b.focus({preventScroll:true});tone(330,.1,.04,"triangle",0,220)}}

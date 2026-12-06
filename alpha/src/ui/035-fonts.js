@@ -4,7 +4,7 @@
   // Gespeichert in IndexedDB (nur in diesem Browser). Rollen: Überschriften, Text, Zahlen.
   // ======================================================================
   const FONT_EXT = ['ttf', 'otf', 'woff', 'woff2'];
-  const FONT_ROLES = [['head', 'Überschriften', '--font-head', 'Titel, Namen, Fenster'], ['ui', 'Text', '--font-ui', 'Menüs, Tabellen, Knöpfe'], ['mono', 'Zahlen', '--font-mono', 'Werte, Preise, Timer']];
+  const FONT_ROLES = [['head', 'Headings', '--font-head', 'Titles, names, windows'], ['ui', 'Text', '--font-ui', 'Menus, tables, buttons'], ['mono', 'Numbers', '--font-mono', 'Stats, prices, timers']];
   const fdb = {
     open: () => new Promise((ok, no) => { try { const r = indexedDB.open('planet-alpha-fonts', 1); r.onupgradeneeded = () => r.result.createObjectStore('f', { keyPath: 'name' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); } catch (e) { no(e); } }),
     async all() { const d = await fdb.open(); return new Promise((ok) => { const q = d.transaction('f').objectStore('f').getAll(); q.onsuccess = () => ok(q.result || []); q.onerror = () => ok([]); }); },
@@ -33,7 +33,7 @@
   async function unzip(file) {
     const buf = await file.arrayBuffer(), v = new DataView(buf), u8 = new Uint8Array(buf), out = [];
     let eocd = -1; for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 66000); i--) if (v.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
-    if (eocd < 0) throw new Error('kein ZIP');
+    if (eocd < 0) throw new Error('not a ZIP');
     let p = v.getUint32(eocd + 16, true); const n = v.getUint16(eocd + 10, true), dec = new TextDecoder();
     for (let k = 0; k < n; k++) {
       if (v.getUint32(p, true) !== 0x02014b50) break;
@@ -58,9 +58,9 @@
   async function addFont(fname, buf) {
     const name = fname.replace(/\.(ttf|otf|woff2?)$/i, '').trim();
     const f = { name, file: fname, buf, at: Date.now(), size: buf.byteLength };
-    try { await loadFace(f); } catch (e) { toast(fname + ' konnte nicht als Schrift gelesen werden.', 'err'); return null; }
+    try { await loadFace(f); } catch (e) { toast(fname + ' could not be read as a font.', 'err'); return null; }
     userFonts = userFonts.filter((x) => x.name !== name).concat(f);
-    try { await fdb.put({ name, file: fname, buf, at: f.at, size: f.size }); } catch (e) { toast('Gespeichert nur bis zum Neuladen (Browser-Speicher blockiert).', ''); }
+    try { await fdb.put({ name, file: fname, buf, at: f.at, size: f.size }); } catch (e) { toast('Saved only until reload (browser storage is blocked).', ''); }
     return f;
   }
   async function addFiles(files) {
@@ -69,46 +69,46 @@
       const ext = file.name.split('.').pop().toLowerCase();
       try {
         if (ext === 'zip') {
-          toast('ZIP wird entpackt …', '');
+          toast('Unpacking ZIP …', '');
           let n = 0;
           for (const e of await unzip(file)) {
             const base = e.name.split('/').pop(), x = base.split('.').pop().toLowerCase();
             if (e.dir || e.name.includes('__MACOSX') || base.startsWith('.') || !FONT_EXT.includes(x)) continue;
             const f = await addFont(base, await e.data()); if (f) { added.push(f); n++; }
           }
-          if (!n) toast(file.name + ': keine Schriftdatei darin gefunden.', 'err');
+          if (!n) toast(file.name + ': no font file found inside.', 'err');
         } else if (FONT_EXT.includes(ext)) { const f = await addFont(file.name, await file.arrayBuffer()); if (f) added.push(f); }
-        else toast(file.name + ': keine Schrift. Erlaubt: ttf, otf, woff, woff2 oder zip.', 'err');
-      } catch (e) { toast(file.name + ': konnte nicht geladen werden' + (ext === 'zip' ? ' (ZIP nicht lesbar, Schrift einzeln reinziehen)' : '') + '.', 'err'); }
+        else toast(file.name + ': not a font. Allowed: ttf, otf, woff, woff2 or zip.', 'err');
+      } catch (e) { toast(file.name + ': could not be loaded' + (ext === 'zip' ? ' (ZIP unreadable, drop the font files in one by one)' : '') + '.', 'err'); }
     }
     if (!added.length) return;
     // Direkt übernehmen: der normale Schnitt wird Überschrift- und Text-Schrift
     const main = pickRegular(added);
     lsSet('planet-alpha-role-head', main.name); lsSet('planet-alpha-role-ui', main.name);
     applyRoles(); Sfx.unlock();
-    toast(`„${main.name}“ übernommen für Überschriften und Text` + (added.length > 1 ? ` (${added.length} Dateien geladen, die anderen im Schriften-Tab)` : '') + '.', 'ok', IC.font,
-      () => { lsSet('planet-alpha-role-head', null); lsSet('planet-alpha-role-ui', null); applyRoles(); if (cur === 'fonts') render(); toast('Wieder die alte Schrift', 'ok'); });
+    toast(`“${main.name}” applied to headings and text` + (added.length > 1 ? ` (${added.length} files loaded, the others are in the Fonts tab)` : '') + '.', 'ok', IC.font,
+      () => { lsSet('planet-alpha-role-head', null); lsSet('planet-alpha-role-ui', null); applyRoles(); if (cur === 'fonts') render(); toast('Back to the previous font', 'ok'); });
     if (cur !== 'fonts') go('fonts'); else render();
   }
   B.nFonts = () => userFonts.length || '';
   const SAMPLE = 'Mythic #00058 · 2.100 Sternenstaub · 0123456789';
   SCREENS.fonts = {
     html: () => {
-      const opts = (k) => `<option value="">IBM Plex ${k === 'mono' ? 'Mono' : 'Sans'} (Standard)</option>` + userFonts.map((f) => `<option value="${esc(f.name)}" ${roleOf(k) === f.name ? 'selected' : ''}>${esc(f.name)}</option>`).join('');
-      return `<div class="hd"><h1>Schriften</h1><span class="muted small">Schriftdatei oder ZIP hier hineinziehen. Wird sofort übernommen und in diesem Browser gespeichert.</span></div>
+      const opts = (k) => `<option value="">IBM Plex ${k === 'mono' ? 'Mono' : 'Sans'} (default)</option>` + userFonts.map((f) => `<option value="${esc(f.name)}" ${roleOf(k) === f.name ? 'selected' : ''}>${esc(f.name)}</option>`).join('');
+      return `<div class="hd"><h1>Fonts</h1><span class="muted small">Drop a font file or ZIP here. It is applied right away and saved in this browser.</span></div>
       <div class="body">
         <label class="drop" id="fontDrop"><input type="file" id="fontFile" multiple accept=".ttf,.otf,.woff,.woff2,.zip" hidden>
-          <b>${IC.font} Schrift hierher ziehen</b><span>oder klicken zum Auswählen · ttf, otf, woff, woff2 oder zip</span></label>
+          <b>${IC.font} Drop a font here</b><span>or click to choose · ttf, otf, woff, woff2 or zip</span></label>
         <div class="panels">${FONT_ROLES.map(([k, l, v, d]) => `<div class="panel"><div class="lab">${l}</div><select class="input" style="width:100%" data-role="${k}">${opts(k)}</select>
-          <div class="fsample" style="font-family:var(${v})">${k === 'head' ? 'Planeten' : k === 'ui' ? 'Planet in Mining setzen' : '2:41:09 · 412,00 €'}</div><div class="muted small">${d}</div></div>`).join('')}</div>
-        ${userFonts.length ? `<table class="tbl"><thead><tr><th>Schrift</th><th>Vorschau</th><th class="r">Größe</th><th>Benutzt für</th><th></th></tr></thead><tbody>
+          <div class="fsample" style="font-family:var(${v})">${k === 'head' ? 'Planeten' : k === 'ui' ? 'Place planet on a slot' : '2:41:09 · €412.00'}</div><div class="muted small">${d}</div></div>`).join('')}</div>
+        ${userFonts.length ? `<table class="tbl"><thead><tr><th>Font</th><th>Preview</th><th class="r">Size</th><th>Used for</th><th></th></tr></thead><tbody>
           ${userFonts.map((f) => { const roles = FONT_ROLES.filter(([k]) => roleOf(k) === f.name); return `<tr><td><b>${esc(f.name)}</b><span class="pl"><span class="sub">${esc(f.file)}</span></span></td><td style="font-family:'${famOf(f.name)}';font-size:16px">${SAMPLE}</td><td class="n">${de(f.size / 1024)} KB</td>
             <td>${roles.length ? roles.map((r) => `<span class="job ok">${r[1]}</span>`).join(' ') : '<span class="muted small">–</span>'}</td>
-            <td class="r"><span class="acts">${FONT_ROLES.map(([k, l]) => `<button class="btn sm ${roleOf(k) === f.name ? 'primary' : ''}" data-act="fontRole" data-k="${k}" data-n="${esc(f.name)}">${l}</button>`).join('')}<button class="btn sm x" data-act="fontDel" data-n="${esc(f.name)}" title="Schrift löschen">${IC.x}</button></span></td></tr>`; }).join('')}</tbody></table>`
-          : '<div class="empty"><b>Noch keine eigenen Schriften</b>Zieh eine .ttf-, .otf- oder .zip-Datei irgendwo ins Spiel.</div>'}
-        <div class="sec" style="border-top:1px solid var(--line)"><div class="lab">Oder per Name aus Google Fonts</div>
-          <div class="fontrow" style="max-width:640px"><input class="input" id="fU" placeholder="Text-Schrift, z. B. Space Grotesk" value="${esc(lsGet('planet-alpha-font-u', ''))}"><input class="input" id="fM" placeholder="Zahlen-Schrift, z. B. JetBrains Mono" value="${esc(lsGet('planet-alpha-font-m', ''))}"></div>
-          <div class="row" style="margin-top:8px"><button class="btn sm primary" data-act="fontApply">Übernehmen</button><button class="btn sm ghost" data-act="fontReset">Alles auf IBM Plex zurück</button><span class="muted small">Eine hineingezogene Datei gewinnt gegen den Google-Namen.</span></div></div>
+            <td class="r"><span class="acts">${FONT_ROLES.map(([k, l]) => `<button class="btn sm ${roleOf(k) === f.name ? 'primary' : ''}" data-act="fontRole" data-k="${k}" data-n="${esc(f.name)}">${l}</button>`).join('')}<button class="btn sm x" data-act="fontDel" data-n="${esc(f.name)}" title="Delete font">${IC.x}</button></span></td></tr>`; }).join('')}</tbody></table>`
+          : '<div class="empty"><b>No custom fonts yet</b>Drop a .ttf, .otf or .zip file anywhere in the game.</div>'}
+        <div class="sec" style="border-top:1px solid var(--line)"><div class="lab">Or by name from Google Fonts</div>
+          <div class="fontrow" style="max-width:640px"><input class="input" id="fU" placeholder="Text font, e.g. Space Grotesk" value="${esc(lsGet('planet-alpha-font-u', ''))}"><input class="input" id="fM" placeholder="Number font, e.g. JetBrains Mono" value="${esc(lsGet('planet-alpha-font-m', ''))}"></div>
+          <div class="row" style="margin-top:8px"><button class="btn sm primary" data-act="fontApply">Apply</button><button class="btn sm ghost" data-act="fontReset">Reset all to IBM Plex</button><span class="muted small">A dropped-in file takes priority over the Google name.</span></div></div>
       </div>`;
     },
     mount: (el) => {
@@ -118,9 +118,9 @@
   };
   const FONT_ACT = {
     fontRole: (el) => { const k = el.dataset.k, n = el.dataset.n; lsSet('planet-alpha-role-' + k, roleOf(k) === n ? null : n); applyRoles(); Sfx.tab(); render(); },
-    fontDel: (el) => { const n = el.dataset.n; confirmBox('Schrift löschen?', `<b>${esc(n)}</b> wird aus dem Spiel entfernt. Die Datei auf deinem Rechner bleibt.`, 'Ja, löschen', 'danger', async () => {
+    fontDel: (el) => { const n = el.dataset.n; confirmBox('Delete font?', `<b>${esc(n)}</b> is removed from the game. The file on your computer stays.`, 'Yes, delete', 'danger', async () => {
       const f = userFonts.find((x) => x.name === n); if (f && f.face) document.fonts.delete(f.face); userFonts = userFonts.filter((x) => x !== f); await fdb.del(n);
-      FONT_ROLES.forEach(([k]) => { if (roleOf(k) === n) lsSet('planet-alpha-role-' + k, null); }); applyRoles(); render(); toast('Gelöscht', 'ok'); }); }
+      FONT_ROLES.forEach(([k]) => { if (roleOf(k) === n) lsSet('planet-alpha-role-' + k, null); }); applyRoles(); render(); toast('Deleted', 'ok'); }); }
   };
   // Überall im Spiel: Datei hineinziehen
   let dragN = 0;

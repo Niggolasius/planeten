@@ -28,12 +28,12 @@ const Gfx = (() => {
   // Merkmale wie auf der Fundkarte
   function traits(it) {
     const p = planetJson(it), t = [];
-    if (p.kind === 'sun') { t.push('Korona'); if (p.sun.flares) t.push(p.sun.flares + ' Protuberanzen'); if (p.sun.rays) t.push('Strahlenkranz'); return t; }
-    if (p.kind === 'blackhole') { t.push('Akkretionsscheibe'); if (p.hole.jets) t.push('Jets'); if (p.hole.lens) t.push('Lichtbogen'); return t; }
-    if (p.rings.length) t.push(p.rings.length > 1 ? 'Doppelring' : 'Ring');
-    if (p.moons.length) t.push(p.moons.length + (p.moons.length > 1 ? ' Monde' : ' Mond'));
-    if (p.spikes) t.push('Kristalle'); if (p.glow) t.push('Leuchtrisse'); if (p.craters) t.push(p.craters.count + ' Krater'); if (p.debris) t.push('Trümmergürtel');
-    if (p.shatter) t.push('✦ Zersplittert');
+    if (p.kind === 'sun') { t.push('Corona'); if (p.sun.flares) t.push(p.sun.flares + ' Flares'); if (p.sun.rays) t.push('Ray Crown'); return t; }
+    if (p.kind === 'blackhole') { t.push('Accretion Disk'); if (p.hole.jets) t.push('Jets'); if (p.hole.lens) t.push('Light Arc'); return t; }
+    if (p.rings.length) t.push(p.rings.length > 1 ? 'Double Ring' : 'Ring');
+    if (p.moons.length) t.push(p.moons.length + (p.moons.length > 1 ? ' Moons' : ' Moon'));
+    if (p.spikes) t.push('Crystals'); if (p.glow) t.push('Glowing Cracks'); if (p.craters) t.push(p.craters.count + (p.craters.count > 1 ? ' Craters' : ' Crater')); if (p.debris) t.push('Debris Belt');
+    if (p.shatter) t.push('✦ Shattered');
     return t;
   }
 
