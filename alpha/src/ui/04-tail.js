@@ -24,6 +24,7 @@
     fxTry: () => { Game.cheat('sig'); ACT.openSignal(); },
     claim: (el) => { if (!S().post) { if (cur !== 'home') go('home'); return; } const n = S().post; const r = Game.claimSignals(); if (!res(r)) return; Sfx.coin(2); flyGain(el, { sig: n }); popTile('i:sig'); toast(n > 1 ? n + ' Signal Cards added to Inventory' : 'Signal Card added to Inventory', 'gold', IC.sigcard, null, { label: 'View', run: () => go('planets', { cur: 'i:sig' }) }); },
     statusSig: () => { if (S().post > 0) runAction('claim'); else go('planets', { cur: 'i:sig' }); },
+    buyCard: (el) => { const r = Game.buyCard(); if (res(r)) { Sfx.coin(2); popTile('i:sig'); toast('Traded ' + RULES.AM_CARD + ' Antimatter for 1 Signal Card', 'gold', IC.sigcard, null, { label: 'Open', run: () => runAction('openSignal') }); } },
     sellCrystals: (el) => { const k = (el && el.dataset.k) || 'all', n = el && el.dataset.n === 'all' ? 'all' : +((el && el.dataset.n) || 1); const r = Game.sellCrystals(k, k === 'all' ? 'all' : n); if (res(r)) { Sfx.coin(2); flyGain(el, { staub: r.staub }); toast(r.n + (r.n > 1 ? ' Crystals' : ' Crystal') + ' sold · +' + de(r.staub) + ' Dust', 'gold', IC.staub); } },
     collectAll: (el) => { const r = Game.collectAll(); if (!r.n) { toast('No Chest is ready yet', 'err'); return; } gotChests(el, r.gain); },
     collect: (el) => { const r = Game.collect(el.dataset.slot); if (res(r)) gotChests(el, r.gain); },
@@ -93,7 +94,7 @@
     }, ms);
   }
   // Auch ein gesperrter Button antwortet: wackeln + kurzer Grund.
-  const WHY = { hasPost: 'No new Signal Card right now.', hasSig: 'No Signal Card in your Inventory.', anyCollect: 'No Chest is ready yet.', canCollect: 'No Chest is ready yet.', hasChest: 'No Chests in your Inventory.', canPassive: '', canUnlock: 'You need a Key for the next slot.', canTempo: 'Not enough Stardust, or already at max level.', canSteam: 'Not enough Steam Wallet funds.', has: 'You have none of these right now.' };
+  const WHY = { canCard: 'You need ' + RULES.AM_CARD + ' Antimatter.', hasPost: 'No new Signal Card right now.', hasSig: 'No Signal Card in your Inventory.', anyCollect: 'No Chest is ready yet.', canCollect: 'No Chest is ready yet.', hasChest: 'No Chests in your Inventory.', canPassive: '', canUnlock: 'You need a Key for the next slot.', canTempo: 'Not enough Stardust, or already at max level.', canSteam: 'Not enough Steam Wallet funds.', has: 'You have none of these right now.' };
   function nope(d) {
     d.classList.remove('nope'); void d.offsetWidth; d.classList.add('nope'); setTimeout(() => d.classList.remove('nope'), 400);
     const k = (d.dataset.en || '').split(':')[0]; Sfx.error();
@@ -130,7 +131,7 @@
     if (ev.t === 'post') { bind(); if (!Flow.busy()) { Sfx.unlock(); toast(ev.n > 1 ? ev.n + ' new Signal Cards · collect them up top' : 'New Signal Card · collect it up top', 'gold', IC.sigcard, null, { label: 'Collect', run: () => runAction('claim') }); } const c = $('.claim'); if (c) { c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); } }
     if (ev.t === 'claim' && ['home', 'planets'].includes(cur)) soon();
     if (['inv', 'slots', 'reset', 'skip'].includes(ev.t)) soon();
-    if (ev.t === 'tut' || ev.t === 'reset') { renderTut(); if (ev.t === 'tut' && S().tut.step >= TUT.length) { Sfx.unlock(); toast('Tutorial complete! From now on a Signal Card arrives every hour while you are online.', 'gold', IC.check); } }
+    if (ev.t === 'tut' || ev.t === 'reset') { renderTut(); if (ev.t === 'tut' && S().tut.step >= TUT.length) { Sfx.unlock(); toast('Tutorial complete! A bonus Signal Card is waiting for you. After that, a new one arrives every hour while you are online.', 'gold', IC.check); } }
     
     if (ev.t === 'mkt') { bind($('.side')); if (cur === 'smarket' && sTab === 'buy') mktLive(ev); return; }
     if (ev.t === 'bag') { bind(); if (['smarket', 'planets'].includes(cur)) soon(); }
