@@ -12,7 +12,10 @@ const RULES = {
   // ---------- Mining: Truhen ----------
   // Jede volle Mining-Stunde legt der Platz 1 Truhe in der Seltenheit des Planeten ab. Truhen stapeln im Inventar, dort öffnen.
   DUST_H: { common: 1, rare: 2, epic: 4, legendary: 10, mythic: 25 },   // Common 1 = Nicolas, Rest mein Vorschlag (05.12.)
-  CHEST_ROLL: [0.75, 1.25],      // OFFEN: Staub je Truhe = DUST_H × Wurf (gerundet, mind. 1)
+  CHEST_ROLL: [0.75, 1.25],      // alt (vor Kristallen), nicht mehr benutzt
+  // Kristalle (ENTSCHIEDEN Nicolas 07.12.): jede Truhe gibt 1 Kristall, die Truhen-Seltenheit bestimmt die Chancen (C/R/E/L/M in %)
+  CRYSTAL_VALUE: { common: 1, rare: 3, epic: 10, legendary: 40, mythic: 200 },   // Staub beim NPC
+  CRYSTAL_ODDS: { common: [90, 8.5, 1.3, 0.19, 0.01], rare: [70, 24, 5, 0.9, 0.1], epic: [45, 38, 14, 2.6, 0.4], legendary: [20, 40, 30, 8.5, 1.5], mythic: [0, 30, 45, 20, 5] },
   CHEST_CAP: 10,                 // ENTSCHIEDEN: max 10 Truhen pro Platz, dann Pause bis Abholen
 
   // ---------- Plätze ----------
@@ -64,12 +67,14 @@ const RAR = ['common', 'rare', 'epic', 'legendary', 'mythic'];
 const RAR_LABEL = { common: 'Common', rare: 'Rare', epic: 'Epic', legendary: 'Legendary', mythic: 'Mythic', sun: 'Sun', blackhole: 'Black Hole' };
 const RAR_COLOR = { common: '#b8c0cc', rare: '#4da3ff', epic: '#b05cff', legendary: '#ffb02e', mythic: '#ff3d6e', sun: '#ffd23f', blackhole: '#b06bff' };
 const CHESTS = RAR.map((r) => 'ch_' + r);
+const CRYS = RAR.map((r) => 'cr_' + r);
 const GOODS = {
   staub: { label: 'Stardust', short: 'Dust', color: '#c9b8ff', icon: 'staub' },
   key: { label: 'Key', short: 'Keys', color: '#ff5a5a', icon: 'key', steam: true },
   sig: { label: 'Signal Card', short: 'Signals', color: '#f0a020', icon: 'sigcard' },
   am: { label: 'Antimatter', short: 'Antimatter', color: '#ff6ad5', icon: 'am' } // Nicolas 06.12.: genau 1 pro Planeten-Drop, egal welche Seltenheit; Verwendung kommt später
 };
+RAR.forEach((r) => { GOODS['cr_' + r] = { label: RAR_LABEL[r] + ' Crystal', short: RAR_LABEL[r], color: RAR_COLOR[r], icon: 'crystal', crystal: r }; });
 RAR.forEach((r) => { GOODS['ch_' + r] = { label: RAR_LABEL[r] + ' Chest', short: RAR_LABEL[r], color: RAR_COLOR[r], icon: 'chest', chest: r }; });
 const EXPLODE_STYLES = ['supernova', 'asche', 'kristall', 'feuerwerk', 'schwarzloch', 'kette'];
 
@@ -102,3 +107,6 @@ function wrapB3(fn) {
     return j;
   };
 }
+
+// Kristall aus einer Truhe würfeln
+function rollCrystal(chestR, r) { const o = RULES.CRYSTAL_ODDS[chestR]; let x = (r || Math.random)() * 100; for (let i = RAR.length - 1; i >= 0; i--) { if ((x -= o[i]) < 0) return RAR[i]; } return RAR[o.findIndex((p) => p > 0)]; }

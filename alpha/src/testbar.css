@@ -1,0 +1,13 @@
+#ui2sw{position:fixed;left:12px;bottom:12px;z-index:61;display:flex;gap:10px;align-items:center;background:#0d0f14e6;color:#e8eaf0;border:1px solid #ffffff22;border-radius:4px;padding:6px 10px;font:500 12px/1 system-ui,sans-serif;box-shadow:0 8px 24px #0006}
+#ui2sw select{font:600 12px system-ui;background:#1b1e26;color:#fff;border:1px solid #ffffff2a;border-radius:3px;padding:4px 6px}
+#ui2sw .mute{opacity:.55}
+#ui2sw label{display:flex;gap:6px;align-items:center}
+#ui2sw{flex-wrap:wrap;max-width:calc(100vw - 24px);row-gap:6px}
+/* Design-Leiste ausblenden (Nicolas 06.12.) */
+#ui2sw[hidden]{display:none!important}
+#ui2sw .swhide{font:600 12px system-ui;background:#1b1e26;color:#e8eaf0;border:1px solid #ffffff2a;border-radius:3px;padding:4px 10px;cursor:pointer}
+#ui2sw .swhide:hover{background:#262a35}
+#ui2swtab{position:fixed;left:12px;bottom:12px;z-index:61;font:600 11px/1 system-ui,sans-serif;letter-spacing:.04em;background:#0d0f14cc;color:#c9ccd6;border:1px solid #ffffff22;border-radius:3px;padding:6px 9px;cursor:pointer;opacity:.7}
+#ui2swtab:hover{opacity:1}
+#ui2swtab[hidden]{display:none}
+.bump{animation:u2bump .45s cubic-bezier(.3,1.6,.5,1)}@keyframes u2bump{40%{transform:scale(1.08)}}

@@ -35,6 +35,7 @@ const UI = (() => {
     refill: '<svg viewBox="0 0 24 24"><path fill="#7b2a45" d="M9 2h6v3H9z"/><path fill="#ff3d6e" d="M8 5h8v3l3 5v6a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3v-6l3-5z"/><path fill="#ffd0dc" opacity=".7" d="M7 14h10v4a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2z"/><circle cx="10" cy="16" r="1" fill="#fff"/></svg>',
     key: '<svg viewBox="0 0 24 24"><defs><linearGradient id="gKy" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".3" stop-color="#ffd9d4"/><stop offset=".58" stop-color="#d0182c"/><stop offset="1" stop-color="#4a0610"/></linearGradient></defs><path d="M12 1.5L21 10l-9 12.5L3 10z" fill="url(#gKy)" stroke="#fff4f0" stroke-width="1" stroke-linejoin="round"/><path d="M3 10h18M12 1.5L9 10l3 12.5M12 1.5l3 8.5-3 12.5" fill="none" stroke="#7a0a16" stroke-width=".6" opacity=".7"/><path d="M12 1.5L9 10h6z" fill="#fff" opacity=".55"/><path d="M9.6 5.2l1.5-2" stroke="#fff" stroke-width=".9" stroke-linecap="round"/></svg>',
     tok: '<svg viewBox="0 0 24 24"><defs><linearGradient id="gSig" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a4cff"/><stop offset=".55" stop-color="#2a1a5e"/><stop offset="1" stop-color="#f0a020"/></linearGradient></defs><path d="M5 3.5h9.5l-2.2 4.2 3.4 2.1-4.6 4 1.6 6.7L5 21z" fill="url(#gSig)" stroke="#ffd27a" stroke-width="1.1" stroke-linejoin="round"/><path d="M7 6h4" stroke="#fff3d6" stroke-width="1" stroke-linecap="round" opacity=".7"/></svg>',
+    crystal: (c) => `<svg viewBox="0 0 24 24"><path d="M12 2l6 6.5-6 13.5-6-13.5z" fill="${c}" fill-opacity=".55" stroke="${c}" stroke-width="1.3" stroke-linejoin="round"/><path d="M12 2l-2.4 6.5L12 22l2.4-13.5z" fill="#fff" fill-opacity=".32"/><path d="M6 8.5h12" stroke="#fff" stroke-opacity=".6" stroke-width="1"/><path d="M4 14l2.6-1.2L8 16.5zM20 14l-2.6-1.2L16 16.5z" fill="${c}" fill-opacity=".8"/></svg>`,
     chest: (c) => `<svg viewBox="0 0 24 24"><path d="M3.5 10.5h17v9a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z" fill="${c}" fill-opacity=".28" stroke="${c}" stroke-width="1.4" stroke-linejoin="round"/><path d="M3.5 10.5V8a4.5 3.5 0 0 1 4.5-3.5h8A4.5 3.5 0 0 1 20.5 8v2.5z" fill="${c}" fill-opacity=".5" stroke="${c}" stroke-width="1.4" stroke-linejoin="round"/><path d="M3.5 10.5h17" stroke="#fff" stroke-opacity=".55" stroke-width="1"/><rect x="10" y="9" width="4" height="4.2" rx=".6" fill="#fff" stroke="${c}" stroke-width="1"/><path d="M7.5 4.8v15.7M16.5 4.8v15.7" stroke="${c}" stroke-opacity=".7" stroke-width="1"/></svg>`,
     trophy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M9 17h6"/></svg>',
     bolt: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
@@ -48,6 +49,7 @@ const UI = (() => {
     slots: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-20 12 12)"/><path d="M12 2v2M12 20v2"/></svg>',
     market: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l2-5h14l2 5"/><path d="M4 9v11h16V9"/><path d="M3 9h18c0 2-2 3-3 3s-3-1-3-3c0 2-2 3-3 3s-3-1-3-3c0 2-2 3-3 3S3 11 3 9z"/><path d="M10 20v-5h4v5"/></svg>',
     workshop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8 6.2 21l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg>',
+    bp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 9h18M8 4v16" opacity=".45"/><circle cx="14.5" cy="14.5" r="3.2"/></svg>',
     grave: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V10a6 6 0 0 1 12 0v11"/><path d="M4 21h16M12 8v6M9.5 10.5h5"/></svg>',
     pick: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4c3 0 6 2 7 5-3-1-6-1-9 1"/><path d="M14 4c-1 3-1 6 1 9"/><path d="M12 10L3 19l2 2 9-9"/></svg>',
     search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
@@ -184,6 +186,8 @@ const UI = (() => {
     canKey: () => false,
     canBuild: () => Game.chestCount() > 0,
     hasChest: () => Game.chestCount() > 0,
+    hasCrys: () => Game.crystalCount() > 0,
+    crysVal: () => de(Game.crystalValue()),
     chestN: () => de(Game.chestCount()),
     keyChance: () => de(Game.pot().sig, 1) + ' %',
     potTxt: () => { const p = Game.pot(); return de(p.circ) + ' in circulation · target ' + de(p.target); },
@@ -230,6 +234,7 @@ const UI = (() => {
     slotsUsed: () => S().slots.filter((x) => x.pid).length + ' / ' + S().slots.length,
     nPlanets: () => S().items.filter((x) => x.t === 'planet').length,
     nGraves: () => S().graves.length,
+    nBp: () => (S().bp || []).length,
     nSteam: () => (S().steam ? S().steam.list.length : 0)
   };
   const rankBadge = () => '';
@@ -366,7 +371,7 @@ const UI = (() => {
   }
   const NAV = [
     ['Station', [['home', 'Overview', IC.home, ''], ['slots', 'Slots', IC.slots, '<span class="c" data-cls="y|hasReady" data-b="slotsUsed"></span>'], ['galaxy', 'Galaxy', IC.galaxy, '']]],
-    ['Inventory', [['planets', 'Inventory', IC.planet, '<span class="c" data-cls="y|hasSig" data-b="invBadge"></span>'], ['history', 'History', IC.history, '']]],
+    ['Inventory', [['planets', 'Inventory', IC.planet, '<span class="c" data-cls="y|hasSig" data-b="invBadge"></span>'], ['history', 'History', IC.history, ''], ['blueprints', 'Blueprints', IC.bp, '<span class="c" data-b="nBp"></span>']]],
     ['Trade', [['smarket', 'Steam Market', IC.steam, '<span class="c" data-b="nSteam"></span>']]],
     ['Archive', [['graves', 'Graveyard', IC.grave, '<span class="c" data-b="nGraves"></span>'], ['log', 'Log', IC.log, '']]],
     ['Settings', [['fonts', 'Fonts', IC.font, '<span class="c" data-b="nFonts"></span>']]]
@@ -444,6 +449,7 @@ const UI = (() => {
     A('Collect Signal Card', IC.sigcard, '', () => runAction('claim'), S().post > 0);
     A('Open Signal Card', IC.sigcard, 'O', () => runAction('openSignal'), S().bag.sig > 0);
     A('Collect all (mining)', IC.pick, 'A', () => runAction('collectAll'), B.anyCollect());
+    A('Sell all crystals', IC.crystal, B.crysVal() + ' Dust', () => runAction('sellCrystals', { k: 'all' }), B.hasCrys());
     A('Open all chests', IC.chest, B.chestN() + ' chests', () => runAction('openChests', { k: 'all' }), B.hasChest());
     A('Unlock slot', IC.lock, B.unlockTxt(), () => runAction('unlock'), B.canUnlock());
     A(S().online ? 'Go offline' : 'Go online', IC.signal, '', () => runAction('online'));
@@ -519,7 +525,7 @@ const UI = (() => {
     // Bildschirm-Tasten: erst auf Markierte (Massenaktion), sonst auf die aktuelle Zeile
     const KU = lk.toUpperCase();
     if (s.marks.size && sc.bulk) { const a = sc.bulk([...s.marks]).find((x) => x.k === KU); if (a) { e.preventDefault(); runBulk(KU); return; } }
-    if (lk === 'e' && !e.ctrlKey && !e.metaKey) { const vb = $('#insp .dvbig'); if (vb) { e.preventDefault(); vb.click(); return; } }
+    if (lk === 'e' && !e.ctrlKey && !e.metaKey) { const vb = $('#insp .dvbig, #insp [data-act=bpView]'); if (vb) { e.preventDefault(); vb.click(); return; } }
     if (sc.keys && sc.keys[lk] && (s.cur || sc.keysNoCur)) { e.preventDefault(); const btn = $(`#insp [data-key="${lk}"]`) || $(`#main [data-key="${lk}"]`); if (btn && btn.disabled) { nope(btn); return; } if (btn) { btn.click(); return; } sc.keys[lk](s.cur); return; }
     if (lk === 'o') { runAction('openSignal'); return; }
     if (lk === 'a') { runAction('collectAll'); return; }
@@ -599,11 +605,13 @@ const UI = (() => {
   function flyTo(it) { if (!it || it.gi == null) { toast('This item has no location in the Galaxy.', 'err'); return; } go('galaxy'); setTimeout(() => { try { Space.setCourse(it.gi); } catch (e) {} }, 400); }
   const fmtH = (h) => h >= 1 ? de(h, 1) + ' h' : Math.round(h * 60) + ' min';
   const statCols = (it, lvl) => { const st = pstats(it, lvl); if (!st) return '<td class="n">–</td><td></td>'; return `<td class="n">${de(st.dustH, 1)}</td><td class="nw"><span class="muted small">${RAR_LABEL[it.rarity]} Chest</span></td>`; };
+  const chestAvg = (r) => RULES.CRYSTAL_ODDS[r].reduce((a, p, i) => a + p / 100 * RULES.CRYSTAL_VALUE[RAR[i]], 0);
+  const oddsFmt = (p) => p >= 1 ? de(p, p % 1 ? 1 : 0) : String(p).replace('.', '.');
   const chestRange = (r) => { const lo = Math.max(1, Math.round(RULES.DUST_H[r] * RULES.CHEST_ROLL[0])), hi = Math.max(1, Math.round(RULES.DUST_H[r] * RULES.CHEST_ROLL[1])); return lo === hi ? String(lo) : lo + '–' + hi; };
   // Werte eines Planeten (Inspektor): nur noch Seltenheit → Staub/h und Truhen-Takt
   function statDl(it, lvl) {
     const st = pstats(it, lvl); if (!st) return '';
-    return `<dt>Dust</dt><dd>${chestRange(it.rarity)} per chest</dd>
+    return `<dt>Contents</dt><dd>1 Crystal per chest (≈ ${de(chestAvg(it.rarity), 1)} Dust)</dd>
       <dt>Chest</dt><dd><span class="chipc" style="--rc:${RAR_COLOR[it.rarity]}">${IC.chest(RAR_COLOR[it.rarity])}${RAR_LABEL[it.rarity]} Chest</span> every ${fmtH(st.chestMin / 60)}</dd>
       <dt>Yield</dt><dd>≈ ${de(st.dustH, 1)} Dust/h${lvl > 1 ? ' <span class="muted small">(Slot Lvl ' + lvl + ')</span>' : ''}</dd>`;
   }
@@ -624,14 +632,14 @@ const UI = (() => {
     return `<button class="fl ${RF[key].size ? '' : 'on'}" data-act="rfil" data-k="${key}" data-v="">All <span class="c">${all}</span></button>` + rars.map((r) => `<button class="fl ${RF[key].has(r) ? 'on' : ''}" data-act="rfil" data-k="${key}" data-v="${r}"><i style="background:${RAR_COLOR[r]}"></i>${RAR_LABEL[r]} <span class="c">${cnt(r)}</span></button>`).join('');
   }
   // Inventar: oben Items (Key, Fragmente, Splitter) als Kacheln, darunter Planeten als Raster oder Liste
-  const ITEMS = ['sig', 'key', 'am', ...CHESTS];
+  const ITEMS = ['sig', 'key', 'am', ...CHESTS, ...CRYS];
   const isItem = (id) => typeof id === 'string' && id.slice(0, 2) === 'i:';
   let invView = lsGet('planet-alpha-invview', 'grid');
-  const MAT = { sig: 'sigc', key: 'dmc', am: 'amc' }; CHESTS.forEach((c) => { MAT[c] = 'chc'; });
+  const MAT = { sig: 'sigc', key: 'dmc', am: 'amc' }; CHESTS.forEach((c) => { MAT[c] = 'chc'; }); CRYS.forEach((c) => { MAT[c] = 'chc crc'; });
   function itemTile(k, small, row) {
     const can = k === 'sig' ? 'hasSig' : GOODS[k].chest ? 'has:' + k : '';
     return `<div class="tile it ${MAT[k]} ${small ? 'sm' : ''}" ${small && !row ? `data-act="openItem" data-id="i:${k}"` : `data-row data-id="i:${k}"`} style="--rc:${GOODS[k].color}" title="${GOODS[k].label}">
-      <span class="ic">${wzOn() ? (k === 'key' ? IC.key : k === 'am' ? IC.amL : gIcon(k)) : gIcon(k)}</span><b class="cnt" data-b="bag:${k}"></b><span class="nm">${GOODS[k].chest && wzOn() ? `<span class="rw r-${GOODS[k].chest}" style="--rwc:${GOODS[k].color}">${GOODS[k].short}</span>` : GOODS[k].short}</span>${can ? `<span class="ready" data-show="${can}">open</span>` : ''}</div>`;
+      <span class="ic">${wzOn() ? (k === 'key' ? IC.key : k === 'am' ? IC.amL : gIcon(k)) : gIcon(k)}</span><b class="cnt" data-b="bag:${k}"></b><span class="nm">${(GOODS[k].chest || GOODS[k].crystal) && wzOn() ? `<span class="rw r-${GOODS[k].chest || GOODS[k].crystal}" style="--rwc:${GOODS[k].color}">${GOODS[k].short}</span>` : GOODS[k].short}</span>${can ? `<span class="ready" data-show="${can}">open</span>` : ''}</div>`;
   }
   function planetTile(it, opt) {
     opt = opt || {}; const st = pstats(it), so = Game.slotOf(it.id), s = sel(), on = !opt.link && s.marks.has(it.id);
@@ -651,7 +659,7 @@ const UI = (() => {
         : `<table class="tbl inv"><thead><tr><th class="cbx"><button class="cb" data-markall aria-label="select all"></button></th>${th('rar', 'Planet')}${th('dust', 'Dust/h', 'r')}<th>Chest</th>${th('job', 'Status')}${th('steam', 'Steam', 'r')}</tr></thead><tbody>
         ${L.map((it) => { const so = Game.slotOf(it.id); return `<tr data-row data-id="${it.id}">${cbx(it.id, s.marks.has(it.id))}<td>${plCell(it)}</td>${statCols(it, so ? so.slot.lvl : 1)}<td>${jobTag(it)}</td><td class="n">${it.lock ? '<span class="muted">bound</span>' : Game.euro(Game.steamValue(it))}</td></tr>`; }).join('')}</tbody></table>`;
       return `<div class="hd"><h1>Inventory</h1><div class="r"><div class="search">${IC.search}<input class="input" id="invQ" placeholder="Search serial no." value="${esc(invQ)}"></div>${seg}</div></div><div class="tbar">${rfBar('planets', base)}</div>
-      <div class="body"><div class="sec"><div class="lab">Items <span class="muted">· stack without limit</span><span class="sp"></span><button class="btn sm gold" data-act="openChests" data-k="all" data-en="hasChest">${IC.chest('currentColor')}Open all chests</button></div><div class="tiles items">${ITEMS.map((k) => itemTile(k)).join('')}</div></div>
+      <div class="body"><div class="sec"><div class="lab">Items <span class="muted">· stack without limit</span><span class="sp"></span><button class="btn sm gold" data-act="openChests" data-k="all" data-en="hasChest">${IC.chest('currentColor')}Open all chests</button><button class="btn sm" data-act="sellCrystals" data-k="all" data-en="hasCrys">${IC.crystal('currentColor')}Sell all crystals · <span data-b="crysVal"></span> Dust</button></div><div class="tiles items">${['sig', 'key', 'am'].map((k) => itemTile(k)).join('')}</div><div class="lab sublab">Chests <span class="muted">· each holds 1 Crystal</span></div><div class="tiles items">${CHESTS.map((k) => itemTile(k)).join('')}</div><div class="lab sublab">Crystals <span class="muted">· sell to the trader for Dust</span></div><div class="tiles items">${CRYS.map((k) => itemTile(k)).join('')}</div></div>
         <div class="sec"><div class="lab">Planets <span class="muted">· ${L.length}</span><span class="sp"></span><button class="lk" data-markall ${invView === 'grid' && L.length ? '' : 'style="visibility:hidden"'}>select all</button></div>${planets}</div></div>`;
     },
     mount: (el) => { const q = $('#invQ', el); if (q) q.oninput = () => { invQ = q.value; const p = q.selectionStart; render(); const q2 = $('#invQ'); q2.focus(); q2.setSelectionRange(p, p); }; Gfx.prioritize(planetList().slice(0, 40).map((it) => it.rarity + ':' + it.seed)); },
@@ -687,9 +695,9 @@ const UI = (() => {
   }
   // Planet groß ansehen (Nicolas 06.12.: es gab nirgends einen Knopf dafür): Vollbild, ziehen = drehen, Mausrad = zoomen, ◀ ▶ blättern
   let pv = null;
-  function viewBig(it) {
+  function viewBig(it, list) {
     if (!it || it.t !== 'planet') return;
-    const L = S().items.filter((x) => x.t === 'planet'); let i = Math.max(0, L.findIndex((x) => x.id === it.id));
+    const L = list || S().items.filter((x) => x.t === 'planet'); let i = Math.max(0, L.findIndex((x) => x.id === it.id));
     if (pv) pv.close(true);
     const o = document.createElement('div'); o.className = 'pview';
     o.innerHTML = `<div class="pv-stage"><div class="pv-hint">Drag to rotate · scroll to zoom</div></div><aside class="pv-side"><div class="pv-info"></div><div class="pv-nav"><button class="btn" data-pv="prev">${kb('◀')}Back</button><span class="pv-n"></span><button class="btn" data-pv="next">Next${kb('▶')}</button></div><button class="btn ghost full" data-pv="snd">${kb('L')}${IC.sound} Sound</button><button class="btn primary full" data-pv="close">${kb('Esc')}Close</button></aside>`;
@@ -798,10 +806,16 @@ const UI = (() => {
       <div class="lab" style="margin-top:16px">What's inside</div><div class="odds">${RAR.slice().reverse().map((r) => `<div>${rr(r)}<span class="meter" style="--c:${RAR_COLOR[r]};--p:${Math.max(0.02, Math.sqrt(RULES.ODDS[r] / 0.65))}"><i></i></span><span>${de(RULES.ODDS[r] * 100, r === 'mythic' || r === 'legendary' ? 1 : 0)} %</span></div>`).join('')}
         <div><span class="kname">Key</span><span class="meter" style="--c:#ff5a5a;--p:${Math.max(0.02, Math.sqrt(Game.pot().sig / 100 / 0.65))}"><i></i></span><span data-b="keyChance"></span></div></div>
       <p class="note">Every card becomes exactly one planet, plus a chance at a Key. That chance drops when many Keys are in circulation and rises when there are few (now: <span data-b="potTxt"></span>). New cards arrive every hour while you're online.</p>`;
-    if (g.chest) { const r = g.chest, lo = Math.max(1, Math.round(RULES.DUST_H[r] * RULES.CHEST_ROLL[0])), hi = Math.max(1, Math.round(RULES.DUST_H[r] * RULES.CHEST_ROLL[1]));
+    if (g.chest) { const r = g.chest, o = RULES.CRYSTAL_ODDS[r], mx = Math.max(...o);
       return `<div class="img"><div class="chestbig" style="--rc:${g.color}">${IC.chest(g.color)}<span class="sc-n">×<b data-b="bag:${k}"></b></span></div></div><h2>${g.label}</h2><div class="sub">In-game item · Stack <b data-b="bag:${k}"></b></div>
-      <dl><dt>Contains</dt><dd>${lo === hi ? lo : lo + '–' + hi} Stardust</dd><dt>Comes from</dt><dd>${RAR_LABEL[r]} planets on a slot, 1 per hour</dd></dl>
-      <div class="btns"><button class="btn gold" data-main data-act="openChests" data-k="${k}" data-n="1" data-en="has:${k}">${kb('Enter')}Open 1</button><button class="btn" data-act="openChests" data-k="${k}" data-n="all" data-en="has:${k}">Open all</button><button class="btn ghost full" data-act="openChests" data-k="all" data-en="hasChest">Open all Chests of every kind</button></div>`; }
+      <div class="btns"><button class="btn gold" data-main data-act="openChests" data-k="${k}" data-n="1" data-en="has:${k}">${kb('Enter')}Open 1</button><button class="btn" data-act="openChests" data-k="${k}" data-n="all" data-en="has:${k}">Open all</button><button class="btn ghost full" data-act="openChests" data-k="all" data-en="hasChest">Open all Chests of every kind</button></div>
+      <div class="lab" style="margin-top:16px">Contains 1 Crystal</div><div class="odds">${RAR.slice().reverse().map((x) => { const p = o[RAR.indexOf(x)]; return `<div>${rr(x)}<span class="meter" style="--c:${RAR_COLOR[x]};--p:${p ? Math.max(0.02, Math.sqrt(p / mx)) : 0}"><i></i></span><span>${p ? oddsFmt(p) + ' %' : '–'}</span></div>`; }).join('')}</div>
+      <dl><dt>Average</dt><dd>≈ ${de(chestAvg(r), 1)} Dust</dd><dt>Comes from</dt><dd>${RAR_LABEL[r]} planets on a slot</dd></dl>`; }
+    if (g.crystal) { const r = g.crystal, v = RULES.CRYSTAL_VALUE[r];
+      return `<div class="img"><div class="chestbig crb" style="--rc:${g.color}">${IC.crystal(g.color)}<span class="sc-n">×<b data-b="bag:${k}"></b></span></div></div><h2>${r === 'mythic' ? '<span class="kdrop">Mythic Crystal</span>' : g.label}</h2><div class="sub">In-game item · not tradable · Stack <b data-b="bag:${k}"></b></div>
+      <div class="btns"><button class="btn gold" data-main data-act="sellCrystals" data-k="${k}" data-n="1" data-en="has:${k}">${kb('Enter')}Sell 1 · ${de(v)} Dust</button><button class="btn" data-act="sellCrystals" data-k="${k}" data-n="all" data-en="has:${k}">Sell all</button><button class="btn ghost full" data-act="sellCrystals" data-k="all" data-en="hasCrys">Sell all crystals · <span data-b="crysVal"></span> Dust</button></div>
+      <dl><dt>Trader pays</dt><dd>${de(v)} Dust each</dd><dt>Comes from</dt><dd>Chests · the rarer the chest, the better the odds</dd></dl>
+      <p class="note">Crystals stay in your inventory until you sell them. Nothing is converted automatically.</p>`; }
     if (k === 'am') return `<div class="img"><div class="chestbig amb" style="--rc:${g.color}">${IC.am}<span class="sc-n">×<b data-b="bag:am"></b></span></div></div><h2>Antimatter</h2><div class="sub">In-game currency · Stack <b data-b="bag:am"></b></div>
       <dl><dt>How to get it</dt><dd>exactly 1 with every planet drop, whatever the rarity</dd><dt>Collected</dt><dd><b data-b="amTotal"></b> in total</dd><dt>Used for</dt><dd>coming later</dd></dl>
       <p class="note">Antimatter only comes from drops, never from Chests, burning or the market. That keeps it rare and keeps its value.</p>`;
@@ -913,6 +927,29 @@ const UI = (() => {
   // ======================================================================
   // Friedhof und Logbuch
   // ======================================================================
+  // ======================================================================
+  // Blaupausen: eigenes Inventar. Jede geöffnete Signal-Karte gibt 1 Blaupause des Planeten (Nicolas 06.12.), Nutzung später (Kulisse, Fähigkeits-Skins)
+  // ======================================================================
+  let bpF = '';
+  const bpList = () => (S().bp || []).filter((b) => !bpF || b.rarity === bpF);
+  const bpArt = (b, big) => `<span class="bpart${big ? ' big' : ''}">${Gfx.thumbImg(b)}</span>`;
+  SCREENS.blueprints = {
+    insp: true, rows: () => bpList().map((b) => b.id),
+    html: () => { const all = S().bp || [], L = bpList();
+      const chips = `<button class="fl ${bpF ? '' : 'on'}" data-act="bpF" data-v="">All <span class="c">${all.length}</span></button>` + RAR.concat(['sun', 'blackhole']).filter((r) => all.some((b) => b.rarity === r)).map((r) => `<button class="fl ${bpF === r ? 'on' : ''}" data-act="bpF" data-v="${r}"><i style="background:${RAR_COLOR[r]}"></i>${RAR_LABEL[r]} <span class="c">${all.filter((b) => b.rarity === r).length}</span></button>`).join('');
+      return `<div class="hd"><h1>Blueprints</h1><span class="muted small">One blueprint for every planet you open · use comes later (backdrop, ability skins)</span></div>
+      <div class="bpbar">${chips}</div>
+      <div class="body">${L.length ? `<div class="sec"><div class="tiles bpt">${L.map((b) => `<div class="tile bp" data-row data-id="${b.id}" style="--rc:${RAR_COLOR[b.rarity]}" title="${esc(RAR_LABEL[b.rarity] + ' ' + ser(b.serial))}">${bpArt(b)}<span class="nm">${rr(b.rarity)}</span><span class="muted small mono">${ser(b.serial)}</span></div>`).join('')}</div></div>`
+        : `<div class="empty"><b>${all.length ? 'No blueprint matches the filter' : 'No blueprints yet'}</b>${all.length ? 'Set the filter to “All”.' : 'Every Signal Card you open adds the blueprint of its planet here.'}</div>`}</div>`; },
+    insp: (id) => { const b = (S().bp || []).find((x) => x.id === id); if (!b) return '<div class="empty"><b>Select a blueprint</b>Details appear here.</div>';
+      return `<div class="img">${bpArt(b, true)}</div><h2>${RAR_LABEL[b.rarity]} ${ser(b.serial)}</h2><div class="sub">Blueprint · account-bound</div>
+        <div class="btns"><button class="btn primary wide" data-main data-act="bpView" data-id="${b.id}">${kb('E')}View planet</button></div>
+        <dl><dt>Rarity</dt><dd>${rr(b.rarity)}</dd><dt>Seed</dt><dd class="mono">${b.seed}</dd><dt>Received</dt><dd>${new Date(b.at).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })}</dd><dt>Used for</dt><dd>coming later</dd></dl>
+        <p class="note">You keep the blueprint even if you burn or sell the planet.</p>`; },
+    enter: (id) => bpView(id)
+  };
+  // Blaupause in Originaloptik ansehen: gleiche 3D-Ansicht wie Planeten, blättert durch die (gefilterten) Blaupausen
+  function bpView(id) { const L = bpList().map((b) => Object.assign({ t: 'planet' }, b)); const it = L.find((x) => x.id === id) || L[0]; if (it) viewBig(it, L); }
   SCREENS.graves = {
     html: () => { const G = S().graves;
       return `<div class="hd"><h1>Graveyard</h1><span class="muted small">Burned planets. Replays are rebuilt from saved data, not video.</span></div>
@@ -1130,6 +1167,7 @@ const UI = (() => {
     fxTry: () => { Game.cheat('sig'); ACT.openSignal(); },
     claim: (el) => { if (!S().post) { if (cur !== 'home') go('home'); return; } const n = S().post; const r = Game.claimSignals(); if (!res(r)) return; Sfx.coin(2); flyGain(el, { sig: n }); popTile('i:sig'); toast(n > 1 ? n + ' Signal Cards added to Inventory' : 'Signal Card added to Inventory', 'gold', IC.sigcard, null, { label: 'View', run: () => go('planets', { cur: 'i:sig' }) }); },
     statusSig: () => { if (S().post > 0) runAction('claim'); else go('planets', { cur: 'i:sig' }); },
+    sellCrystals: (el) => { const k = (el && el.dataset.k) || 'all', n = el && el.dataset.n === 'all' ? 'all' : +((el && el.dataset.n) || 1); const r = Game.sellCrystals(k, k === 'all' ? 'all' : n); if (res(r)) { Sfx.coin(2); flyGain(el, { staub: r.staub }); toast(r.n + (r.n > 1 ? ' Crystals' : ' Crystal') + ' sold · +' + de(r.staub) + ' Dust', 'gold', IC.staub); } },
     collectAll: (el) => { const r = Game.collectAll(); if (!r.n) { toast('No Chest is ready yet', 'err'); return; } gotChests(el, r.gain); },
     collect: (el) => { const r = Game.collect(el.dataset.slot); if (res(r)) gotChests(el, r.gain); },
     openChests: (el) => { if (lootOpen) return; const k = (el && el.dataset.k) || 'all', n = el && el.dataset.n === 'all' ? 'all' : +((el && el.dataset.n) || 1); const hold = lootHold(); const r = Game.openChests(k, k === 'all' ? 'all' : n); if (res(r)) lootShow(r, hold); else hold.release(); },
@@ -1161,6 +1199,8 @@ const UI = (() => {
     tutGo: () => { const st = S().tut ? S().tut.step : 99; if (TUT[st]) { Sfx.tab(); TUT[st].run(); } },
     tutSkip: () => confirmBox('Skip the tutorial?', 'The steps will be done for you: your first planet is revealed and placed on a slot, and Slots 2 and 3 are unlocked with your account-bound Keys. The Practice Planet stays in your Inventory.', 'Yes, skip', 'primary', () => { Game.tutSkip(); renderTut(); toast('Tutorial skipped', 'ok'); }),
     replay: (el) => Flow.replay(S().graves[+el.dataset.i]),
+    bpView: (el) => bpView(el.dataset.id),
+    bpF: (el) => { bpF = el.dataset.v; Sfx.tab && Sfx.tab(); render(); },
     viewBig: () => { const it = Game.byId(sel().cur) || (dViewer && dViewer.item); viewBig(it && it.t === 'planet' ? it : dViewer && dViewer.item); },
     detailSound: async (el) => {
       if (detailSound) { stopDetailSound(); el.classList && el.classList.remove('on'); toast('Sound off', ''); return; }
@@ -1258,8 +1298,8 @@ const UI = (() => {
     const ttl = N > 1 ? 'Open ' + N + ' Chests' : 'Open Chest';
     const cnt = {}; rows.forEach((x) => { cnt[x.rarity] = (cnt[x.rarity] || 0) + 1; }); const sub = RAR.filter((x) => cnt[x]).map((x) => cnt[x] + '× ' + RAR_LABEL[x]).join(' · ');
     ov.innerHTML = `<div class="lootbox" role="dialog" aria-label="Loot"><div class="lh"><div><b>${ttl}</b><span>${sub}</span></div><span class="lp" id="lootProg">0 / ${N}</span></div>
-      <div class="lsum one"><div class="ls s"><span class="ic">${IC.staub}</span><b id="lsS">0</b><small>Stardust</small></div></div>
-      <div class="llist" id="lootList">${rows.map((x, i) => `<div class="lr ch" data-i="${i}" style="--rc:${RAR_COLOR[x.rarity]}"><span class="lt"><span class="cic">${IC.chest(RAR_COLOR[x.rarity])}</span>${RAR_LABEL[x.rarity]} Chest</span><span class="lv">+${de(x.staub)} Dust</span><span class="lx"></span><span class="cover"></span></div>`).join('')}</div>
+      <div class="lsum one"><div class="ls s"><span class="ic">${IC.crystal('currentColor')}</span><b id="lsS">0</b><small>Dust value · sell at the trader</small></div></div>
+      <div class="llist" id="lootList">${rows.map((x, i) => `<div class="lr ch" data-i="${i}" style="--rc:${RAR_COLOR[x.rarity]}"><span class="lt"><span class="cic">${IC.chest(RAR_COLOR[x.rarity])}</span>${RAR_LABEL[x.rarity]} Chest</span><span class="lv" style="--cc:${RAR_COLOR[x.cr]}"><span class="cic">${IC.crystal(RAR_COLOR[x.cr])}</span>${x.cr === 'mythic' ? '<span class="kdrop">Mythic Crystal</span>' : RAR_LABEL[x.cr] + ' Crystal'}<small class="muted"> · ${de(x.staub)}</small></span><span class="lx"></span><span class="cover"></span></div>`).join('')}</div>
       <div class="lf"><button class="btn ghost" data-l="skip">Reveal all<kbd>Space</kbd></button><span class="sp"></span><button class="btn primary" data-l="done" disabled>Done<kbd>Enter</kbd></button></div></div>`;
     document.body.append(ov); requestAnimationFrame(() => ov.classList.add('on'));
     const list = $('#lootList', ov), prog = $('#lootProg', ov), done = $('[data-l=done]', ov), skipB = $('[data-l=skip]', ov);
@@ -1269,19 +1309,20 @@ const UI = (() => {
     function reveal(r, el, fast) {
       el.classList.add('open'); n++; prog.textContent = n + ' / ' + N;
       total.staub += r.staub; bump('lsS', total.staub);
-      const hi = RAR.indexOf(r.rarity) >= 2; if (hi) el.classList.add('hitf');
+      const ci = RAR.indexOf(r.cr), hi = ci > RAR.indexOf(r.rarity) || ci >= 2; if (hi) el.classList.add('hitf');
+      if (r.cr === 'mythic' && !fast) { const lb = $('.lootbox', ov); lb.classList.remove('kflash'); void lb.offsetWidth; lb.classList.add('kflash'); Sfx.coin(3); }
       if (!fast) { if (hi) Sfx.coin(1); else if (n % 2) Sfx.tick && Sfx.tick(); }
       if (!fast) { const lt = el.offsetTop - list.clientHeight + el.offsetHeight + 8; if (lt > list.scrollTop) list.scrollTop = lt; }
     }
     function next() {
       if (i >= rows.length) return finish();
       const r = rows[i], el = $(`[data-i="${i}"]`, list); i++; reveal(r, el);
-      timer = setTimeout(next, RAR.indexOf(r.rarity) >= 3 ? 700 : RAR.indexOf(r.rarity) === 2 ? 380 : step);
+      const ci = RAR.indexOf(r.cr); timer = setTimeout(next, ci >= 3 ? 900 : ci === 2 ? 420 : ci > RAR.indexOf(r.rarity) ? 300 : step);
     }
     function finish() { if (fin) return; fin = true; clearTimeout(timer);
       for (; i < rows.length; i++) reveal(rows[i], $(`[data-i="${i}"]`, list), true);
       hold.release(); done.disabled = false; skipB.disabled = true; done.focus({ preventScroll: true }); ov.classList.add('fin');
-      Sfx.coin && Sfx.coin(2); flyGain($('.lsum', ov), total);
+      Sfx.coin && Sfx.coin(2); Object.keys(r.got || {}).forEach((c) => popTile('i:cr_' + c));
     }
     function close() { if (!fin) { finish(); return; } ov.classList.remove('on'); ov.classList.add('out'); setTimeout(() => ov.remove(), 140); document.removeEventListener('keydown', key, true); lootOpen = null; }
     function key(e) { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); close(); } else if (e.key === ' ') { e.preventDefault(); e.stopPropagation(); finish(); } }

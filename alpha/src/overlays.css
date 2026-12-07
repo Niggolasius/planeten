@@ -621,3 +621,35 @@ tr.tut-hi::after { display: none; }
 .ddi:focus { outline: none; }
 .ddg { padding: 10px 10px 4px; font: 600 10.5px/1 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--mute); }
 .ddb.sw { height: 26px; font-size: 12px; min-width: 120px; }
+
+/* Blaupausen-Inventar */
+.bpbar { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.bpbar .fl i { width: 7px; height: 7px; border-radius: 50%; }
+.bpart { position: relative; display: grid; place-items: center; width: 84px; height: 84px; border: 1px solid rgba(110,170,255,.35); border-radius: 3px; overflow: hidden;
+  background: #0c2347 linear-gradient(rgba(140,190,255,.13) 1px, transparent 1px) 0 0/12px 12px, linear-gradient(90deg, rgba(140,190,255,.13) 1px, transparent 1px) 0 0/12px 12px; background-color: #0c2347; }
+.bpart img.thumb { width: 74%; height: 74%; filter: grayscale(1) contrast(1.3) brightness(1.25) sepia(1) hue-rotate(178deg) saturate(2.6); opacity: .92; mix-blend-mode: screen; }
+.bpart::after { content: ''; position: absolute; inset: 5px; border: 1px dashed rgba(150,200,255,.28); pointer-events: none; }
+.bpart.big { width: 190px; height: 190px; background-size: 19px 19px, 19px 19px; }
+.tile.bp { gap: 6px; }
+.tile.bp .nm { font-size: 12px; }
+
+/* Unterlängen (g, y, p) nicht abschneiden: einzeilige Texte mit overflow:hidden brauchen Zeilenhöhe > 1 (Nicolas 06.12.) */
+.claim span, .ddb .ddv, .ddi span, .tile .nm, #status span, .status span, .ddb, .ddi { line-height: 1.35; }
+.claim span, .ddb .ddv, .tile .nm, #status span, .status span { padding-block: 1px; }
+.tiles .tile.it .nm { line-height: 1.35 !important; padding-block: 0 1px; }
+.insp .img .bpart.big { width: 190px; height: 190px; }
+.bpart img.thumb { aspect-ratio: 1; object-fit: contain; flex: none; }
+.bpart { flex: none; aspect-ratio: 1; }
+
+/* Eigener Tooltip (tip.js) */
+.uitip { position: fixed; z-index: 500; max-width: 280px; padding: 6px 9px; border: 1px solid var(--line); border-radius: var(--r-sm, 3px); background: var(--surf); color: var(--ink); font: 500 12px/1.35 var(--font-ui); box-shadow: 0 8px 22px rgba(0,0,0,.35); pointer-events: none; opacity: 0; transform: translateY(-3px); transition: opacity .12s var(--ease-in), transform .12s var(--ease-in); }
+.uitip.up { transform: translateY(3px); }
+.uitip.on { opacity: 1; transform: none; transition: opacity .3s var(--ease-out), transform .3s var(--ease-out); }
+/* Kopfleiste springt beim Hover nicht (Skelett-Regel): kein Anheben, nur heller */
+.claim:hover { transform: none; filter: brightness(1.08); }
+/* Kristalle aus Truhen (07.12.) */
+.lr.ch .lv { display: flex; align-items: center; gap: 7px; color: var(--cc); font: 600 13px/1 var(--font-ui, inherit); }
+.lr.ch .lv small { font: 500 12px/1 var(--font-mono); }
+.lr.ch .lv .kdrop { height: 20px; font-size: 13px; }
+.chestbig.crb svg { filter: drop-shadow(0 0 14px color-mix(in srgb, var(--rc) 55%, transparent)); }
+.lab.sublab { margin-top: 14px; }

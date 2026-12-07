@@ -88,6 +88,8 @@
     canKey: () => false,
     canBuild: () => Game.chestCount() > 0,
     hasChest: () => Game.chestCount() > 0,
+    hasCrys: () => Game.crystalCount() > 0,
+    crysVal: () => de(Game.crystalValue()),
     chestN: () => de(Game.chestCount()),
     keyChance: () => de(Game.pot().sig, 1) + ' %',
     potTxt: () => { const p = Game.pot(); return de(p.circ) + ' in circulation · target ' + de(p.target); },
@@ -134,6 +136,7 @@
     slotsUsed: () => S().slots.filter((x) => x.pid).length + ' / ' + S().slots.length,
     nPlanets: () => S().items.filter((x) => x.t === 'planet').length,
     nGraves: () => S().graves.length,
+    nBp: () => (S().bp || []).length,
     nSteam: () => (S().steam ? S().steam.list.length : 0)
   };
   const rankBadge = () => '';
@@ -270,7 +273,7 @@
   }
   const NAV = [
     ['Station', [['home', 'Overview', IC.home, ''], ['slots', 'Slots', IC.slots, '<span class="c" data-cls="y|hasReady" data-b="slotsUsed"></span>'], ['galaxy', 'Galaxy', IC.galaxy, '']]],
-    ['Inventory', [['planets', 'Inventory', IC.planet, '<span class="c" data-cls="y|hasSig" data-b="invBadge"></span>'], ['history', 'History', IC.history, '']]],
+    ['Inventory', [['planets', 'Inventory', IC.planet, '<span class="c" data-cls="y|hasSig" data-b="invBadge"></span>'], ['history', 'History', IC.history, ''], ['blueprints', 'Blueprints', IC.bp, '<span class="c" data-b="nBp"></span>']]],
     ['Trade', [['smarket', 'Steam Market', IC.steam, '<span class="c" data-b="nSteam"></span>']]],
     ['Archive', [['graves', 'Graveyard', IC.grave, '<span class="c" data-b="nGraves"></span>'], ['log', 'Log', IC.log, '']]],
     ['Settings', [['fonts', 'Fonts', IC.font, '<span class="c" data-b="nFonts"></span>']]]
@@ -348,6 +351,7 @@
     A('Collect Signal Card', IC.sigcard, '', () => runAction('claim'), S().post > 0);
     A('Open Signal Card', IC.sigcard, 'O', () => runAction('openSignal'), S().bag.sig > 0);
     A('Collect all (mining)', IC.pick, 'A', () => runAction('collectAll'), B.anyCollect());
+    A('Sell all crystals', IC.crystal, B.crysVal() + ' Dust', () => runAction('sellCrystals', { k: 'all' }), B.hasCrys());
     A('Open all chests', IC.chest, B.chestN() + ' chests', () => runAction('openChests', { k: 'all' }), B.hasChest());
     A('Unlock slot', IC.lock, B.unlockTxt(), () => runAction('unlock'), B.canUnlock());
     A(S().online ? 'Go offline' : 'Go online', IC.signal, '', () => runAction('online'));
@@ -423,7 +427,7 @@
     // Bildschirm-Tasten: erst auf Markierte (Massenaktion), sonst auf die aktuelle Zeile
     const KU = lk.toUpperCase();
     if (s.marks.size && sc.bulk) { const a = sc.bulk([...s.marks]).find((x) => x.k === KU); if (a) { e.preventDefault(); runBulk(KU); return; } }
-    if (lk === 'e' && !e.ctrlKey && !e.metaKey) { const vb = $('#insp .dvbig'); if (vb) { e.preventDefault(); vb.click(); return; } }
+    if (lk === 'e' && !e.ctrlKey && !e.metaKey) { const vb = $('#insp .dvbig, #insp [data-act=bpView]'); if (vb) { e.preventDefault(); vb.click(); return; } }
     if (sc.keys && sc.keys[lk] && (s.cur || sc.keysNoCur)) { e.preventDefault(); const btn = $(`#insp [data-key="${lk}"]`) || $(`#main [data-key="${lk}"]`); if (btn && btn.disabled) { nope(btn); return; } if (btn) { btn.click(); return; } sc.keys[lk](s.cur); return; }
     if (lk === 'o') { runAction('openSignal'); return; }
     if (lk === 'a') { runAction('collectAll'); return; }

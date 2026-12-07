@@ -319,7 +319,7 @@ function colorize(g, c) { return paint(g, c, { grad: 0, ao: 0 }); }
 function flat(g) { return smooth(g); }
 // Knete-Klumpen: Kugel, weich verbeult (Beulen nach Position, damit die Naht schließt)
 function blob(r, detail, lump, sx, sy, sz, color, seed, opt) {
-  let g = new THREE.IcosahedronGeometry(1, Math.max(2, detail + 2));
+  let g = new THREE.IcosahedronGeometry(1, LOD_LO ? 1 : Math.max(2, detail + 2));
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
@@ -713,6 +713,7 @@ const MT = {
 };
 const LABEL = { krabbler: 'Krabbler', schwirrer: 'Schwirrer', spucker: 'Spucker', brocken: 'Brocken', boss: 'Brutmutter' };
 const geoCache = {};
+let LOD_LO = false;   // beim Bauen gesetzt: vereinfachtes Monster-Modell für die Ferne (weniger Dreiecke)
 const hx = (c) => '#' + new THREE.Color(c).getHexString();
 // Knete-Auge: weißer Augapfel, dunkle Pupille nach vorn
 function eyeGeo(r, x, y, z) {
@@ -797,7 +798,7 @@ function almondEye(r, x, y, z, tilt, glow) {
   ];
 }
 function alienGeo(type, mp) {
-  const key = 'alien_' + type + '_' + mp.hue.toFixed(3) + '_' + mp.sat; if (geoCache[key]) return geoCache[key];
+  const key = 'alien_' + type + '_' + mp.hue.toFixed(3) + '_' + mp.sat + (LOD_LO ? '_lo' : ''); if (geoCache[key]) return geoCache[key];
   const skin = hx(mp.body(0, 0.42)), skinD = hx(mp.body(0.03, 0.27)), skinL = hx(mp.body(-0.03, 0.56)), glow = hx(mp.eye);
   const g = {};
   if (type === 'spaeher') {
@@ -865,7 +866,8 @@ function alienGeo(type, mp) {
   geoCache[key] = g; return g;
 }
 function makeAlien(type, mp) {
-  const T = AT[type], g = (typeof ALIEN_V2!=='undefined'&&ALIEN_V2 ? alienGeo2 : alienGeo)(type, mp), root = new THREE.Group();
+  const gen = (typeof ALIEN_V2!=='undefined'&&ALIEN_V2 ? alienGeo2 : alienGeo), T = AT[type], g = gen(type, mp), root = new THREE.Group();
+  LOD_LO = true; let lo = null; try { lo = gen(type, mp); } finally { LOD_LO = false; }
   const mat = toon({ vertexColors: true, emissive: new THREE.Color(0, 0, 0) });
   const body = new THREE.Mesh(g.body, mat); body.castShadow = true; addOutline(body, 1); root.add(body);
   let dome = null;
@@ -875,9 +877,16 @@ function makeAlien(type, mp) {
   const arms = [limb(g.arm, sx, sy, sz), limb(g.arm, -sx, sy, sz)], legs = [limb(g.leg, hx2, hy, hz), limb(g.leg, -hx2, hy, hz)];
   arms[0].rotation.z = 0.12; arms[1].rotation.z = -0.12;
   const sh = softShadow(T.r * 1.3, 0.4); sh.position.y = 0.03; root.add(sh);
-  return { root, body, mat, dome, arms, legs, type, T, shadow: sh };
+  const lod = [[body, g.body, lo.body]]; if (dome && lo.dome) lod.push([dome, g.dome, lo.dome]);
+  arms.forEach((pv) => lod.push([pv.children[0], g.arm, lo.arm])); legs.forEach((pv) => lod.push([pv.children[0], g.leg, lo.leg]));
+  return { root, body, mat, dome, arms, legs, type, T, shadow: sh, lod, lodLo: false };
 }
 // Gang-Animation: Beine pendeln, Arme gegengleich, Körper wippt
+// Fern-Modell umschalten (gleiche Form und Farben, nur weniger Dreiecke)
+function setAlienLod(a, lo) {
+  if (!a.lod || a.lodLo === lo) return; a.lodLo = lo;
+  for (const [m, h, l] of a.lod) { m.geometry = lo ? l : h; if (m.userData.outline) m.userData.outline.geometry = m.geometry; }
+}
 function animAlien(a, t, speed) {
   const w = Math.sin(t * (4 + speed)) * Math.min(1, speed / 3);
   a.legs[0].rotation.x = w * 0.6; a.legs[1].rotation.x = -w * 0.6;
@@ -1622,13 +1631,15 @@ function update(dt) {
     const sprint = keys.ShiftLeft || keys.ShiftRight;
     const speed = (sprint ? 11 : 7) * (g.swing > 0 ? 0.8 : 1);
     const want = V().addScaledVector(p.f, mz).addScaledVector(right, mx); if (want.lengthSq() > 1) want.normalize(); want.multiplyScalar(speed);
+    if (COMBAT && CB && CB.pstun > 0) want.set(0, 0, 0);   // betäubt
     const acc = p.onGround ? 14 : 4;
     p.vel.lerp(want, 1 - Math.exp(-acc * dt));
     p.vel.addScaledVector(up, -p.vel.dot(up));
-    if (keys.Space && p.onGround) { p.vr = 9.5; p.onGround = false; }
+    if (keys.Space && p.onGround && !(COMBAT && CB && CB.pstun > 0)) { p.vr = 9.5; p.onGround = false; }
     p.vr -= 24 * dt;
     const rad = p.pos.length();
     p.pos.addScaledVector(p.vel, dt);
+    if (COMBAT && p.kb) { p.kb.addScaledVector(up, -p.kb.dot(up)); p.pos.addScaledVector(p.kb, dt); p.kb.multiplyScalar(Math.exp(-(p.onGround ? 5 : 0.35) * dt)); }   // Rückstoß (Schläger)
     // Turm blockiert
     const tpos = V().copy(g.tw.dir).multiplyScalar(rad); const dT = V().copy(p.pos).sub(tpos); dT.addScaledVector(up, -dT.dot(up)); if (DEFENSE && dT.length() < 3.6) p.pos.add(dT.setLength(3.6 - dT.length()));
     const nr = rad + p.vr * dt; p.pos.setLength(nr);
@@ -1877,7 +1888,7 @@ function radar() {
   // Turm
   if (DEFENSE) { let [a, b, L] = proj(V().copy(g.tw.dir).multiplyScalar(R)); let k = Rr / range; let px = a * k, py = b * k; const pl = Math.hypot(px, py); if (pl > Rr) { px *= Rr / pl; py *= Rr / pl; } x.fillStyle = '#ffb02e'; x.fillRect(px - 6, py - 6, 12, 12); }
   for (const m of g.monsters) { const [a, b] = proj(m.root.position); let px = a * Rr / range, py = b * Rr / range; const pl = Math.hypot(px, py); const out = pl > Rr; if (out) { px *= Rr / pl; py *= Rr / pl; } x.fillStyle = m.T.boss ? '#ff3d6e' : out ? 'rgba(255,90,100,.5)' : '#ff5a64'; x.beginPath(); x.arc(px, py, m.T.boss ? 9 : out ? 3 : 4 + m.T.r, 0, 6.283); x.fill(); }
-  if (COMBAT && CB) { for (const m of CB.aliens) { if (m.dead || m.far) continue; const [a, b] = proj(V().copy(m.dir).multiplyScalar(R)); let px = a * Rr / range, py = b * Rr / range; const pl = Math.hypot(px, py); const out = pl > Rr; if (out) { px *= Rr / pl; py *= Rr / pl; } x.fillStyle = out ? 'rgba(255,90,100,.5)' : '#ff5a64'; x.beginPath(); x.arc(px, py, out ? 3 : 3 + m.T.r * 1.5, 0, 6.283); x.fill(); } if (CB.boss && CB.boss.on) { const [a, b] = proj(V().copy(CB.boss.dir).multiplyScalar(R)); x.fillStyle = '#7cf08a'; x.beginPath(); x.arc(a * Rr / range, b * Rr / range, 7, 0, 6.283); x.fill(); } CB.P.loot.forEach((L) => { if (!L.on) return; const [a, b] = proj(L.g.position); let px = a * Rr / range, py = b * Rr / range; const pl = Math.hypot(px, py); if (pl > Rr) { px *= Rr / pl; py *= Rr / pl; } x.fillStyle = '#ffd35a'; x.fillRect(px - 3, py - 3, 6, 6); }); }
+  if (COMBAT && CB) { for (const m of CB.aliens) { if (m.dead || m.far) continue; const [a, b] = proj(V().copy(m.dir).multiplyScalar(R)); let px = a * Rr / range, py = b * Rr / range; const pl = Math.hypot(px, py); const out = pl > Rr; if (out) { px *= Rr / pl; py *= Rr / pl; } x.fillStyle = m.pvp ? m.col : out ? 'rgba(255,90,100,.5)' : '#ff5a64'; x.beginPath(); x.arc(px, py, out ? 3 : 3 + m.T.r * 1.5, 0, 6.283); x.fill(); } if (CB.boss && CB.boss.on) { const [a, b] = proj(V().copy(CB.boss.dir).multiplyScalar(R)); x.fillStyle = '#7cf08a'; x.beginPath(); x.arc(a * Rr / range, b * Rr / range, 7, 0, 6.283); x.fill(); } CB.P.loot.forEach((L) => { if (!L.on) return; const [a, b] = proj(L.g.position); let px = a * Rr / range, py = b * Rr / range; const pl = Math.hypot(px, py); if (pl > Rr) { px *= Rr / pl; py *= Rr / pl; } x.fillStyle = '#ffd35a'; x.fillRect(px - 3, py - 3, 6, 6); }); }
   x.fillStyle = '#6fd3ff'; x.beginPath(); x.moveTo(0, -9); x.lineTo(6, 7); x.lineTo(-6, 7); x.fill();
   x.restore();
 }

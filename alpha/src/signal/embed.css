@@ -82,3 +82,6 @@ html[data-ios^="i"] .dlg{will-change:transform,opacity}
 @keyframes kin{from{transform:scale(.92);opacity:0;filter:brightness(1.8)}60%{filter:brightness(1.25)}to{transform:none;opacity:1;filter:none}}
 @keyframes ksweep{to{transform:translateX(110%)}}
 @media (prefers-reduced-motion:reduce){.res .kgot,.res .kgot::before,.res .kgot::after{animation:none}}
+.res .bpgot{display:flex;align-items:center;gap:10px;margin-top:8px;padding:8px 12px;border:1px solid rgba(120,180,255,.22);border-radius:4px;background:rgba(70,130,230,.08);font-size:13px;color:#b9d4ff}
+.res .bpgot .bi{display:inline-grid;width:18px;height:18px;color:#7fb4ff}.res .bpgot .bi svg{width:18px;height:18px}
+.res .bpgot .bn{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:600;color:#cfe2ff}

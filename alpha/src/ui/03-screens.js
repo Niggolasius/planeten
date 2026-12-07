@@ -50,11 +50,13 @@
   function flyTo(it) { if (!it || it.gi == null) { toast('This item has no location in the Galaxy.', 'err'); return; } go('galaxy'); setTimeout(() => { try { Space.setCourse(it.gi); } catch (e) {} }, 400); }
   const fmtH = (h) => h >= 1 ? de(h, 1) + ' h' : Math.round(h * 60) + ' min';
   const statCols = (it, lvl) => { const st = pstats(it, lvl); if (!st) return '<td class="n">–</td><td></td>'; return `<td class="n">${de(st.dustH, 1)}</td><td class="nw"><span class="muted small">${RAR_LABEL[it.rarity]} Chest</span></td>`; };
+  const chestAvg = (r) => RULES.CRYSTAL_ODDS[r].reduce((a, p, i) => a + p / 100 * RULES.CRYSTAL_VALUE[RAR[i]], 0);
+  const oddsFmt = (p) => p >= 1 ? de(p, p % 1 ? 1 : 0) : String(p).replace('.', '.');
   const chestRange = (r) => { const lo = Math.max(1, Math.round(RULES.DUST_H[r] * RULES.CHEST_ROLL[0])), hi = Math.max(1, Math.round(RULES.DUST_H[r] * RULES.CHEST_ROLL[1])); return lo === hi ? String(lo) : lo + '–' + hi; };
   // Werte eines Planeten (Inspektor): nur noch Seltenheit → Staub/h und Truhen-Takt
   function statDl(it, lvl) {
     const st = pstats(it, lvl); if (!st) return '';
-    return `<dt>Dust</dt><dd>${chestRange(it.rarity)} per chest</dd>
+    return `<dt>Contents</dt><dd>1 Crystal per chest (≈ ${de(chestAvg(it.rarity), 1)} Dust)</dd>
       <dt>Chest</dt><dd><span class="chipc" style="--rc:${RAR_COLOR[it.rarity]}">${IC.chest(RAR_COLOR[it.rarity])}${RAR_LABEL[it.rarity]} Chest</span> every ${fmtH(st.chestMin / 60)}</dd>
       <dt>Yield</dt><dd>≈ ${de(st.dustH, 1)} Dust/h${lvl > 1 ? ' <span class="muted small">(Slot Lvl ' + lvl + ')</span>' : ''}</dd>`;
   }
@@ -75,14 +77,14 @@
     return `<button class="fl ${RF[key].size ? '' : 'on'}" data-act="rfil" data-k="${key}" data-v="">All <span class="c">${all}</span></button>` + rars.map((r) => `<button class="fl ${RF[key].has(r) ? 'on' : ''}" data-act="rfil" data-k="${key}" data-v="${r}"><i style="background:${RAR_COLOR[r]}"></i>${RAR_LABEL[r]} <span class="c">${cnt(r)}</span></button>`).join('');
   }
   // Inventar: oben Items (Key, Fragmente, Splitter) als Kacheln, darunter Planeten als Raster oder Liste
-  const ITEMS = ['sig', 'key', 'am', ...CHESTS];
+  const ITEMS = ['sig', 'key', 'am', ...CHESTS, ...CRYS];
   const isItem = (id) => typeof id === 'string' && id.slice(0, 2) === 'i:';
   let invView = lsGet('planet-alpha-invview', 'grid');
-  const MAT = { sig: 'sigc', key: 'dmc', am: 'amc' }; CHESTS.forEach((c) => { MAT[c] = 'chc'; });
+  const MAT = { sig: 'sigc', key: 'dmc', am: 'amc' }; CHESTS.forEach((c) => { MAT[c] = 'chc'; }); CRYS.forEach((c) => { MAT[c] = 'chc crc'; });
   function itemTile(k, small, row) {
     const can = k === 'sig' ? 'hasSig' : GOODS[k].chest ? 'has:' + k : '';
     return `<div class="tile it ${MAT[k]} ${small ? 'sm' : ''}" ${small && !row ? `data-act="openItem" data-id="i:${k}"` : `data-row data-id="i:${k}"`} style="--rc:${GOODS[k].color}" title="${GOODS[k].label}">
-      <span class="ic">${wzOn() ? (k === 'key' ? IC.key : k === 'am' ? IC.amL : gIcon(k)) : gIcon(k)}</span><b class="cnt" data-b="bag:${k}"></b><span class="nm">${GOODS[k].chest && wzOn() ? `<span class="rw r-${GOODS[k].chest}" style="--rwc:${GOODS[k].color}">${GOODS[k].short}</span>` : GOODS[k].short}</span>${can ? `<span class="ready" data-show="${can}">open</span>` : ''}</div>`;
+      <span class="ic">${wzOn() ? (k === 'key' ? IC.key : k === 'am' ? IC.amL : gIcon(k)) : gIcon(k)}</span><b class="cnt" data-b="bag:${k}"></b><span class="nm">${(GOODS[k].chest || GOODS[k].crystal) && wzOn() ? `<span class="rw r-${GOODS[k].chest || GOODS[k].crystal}" style="--rwc:${GOODS[k].color}">${GOODS[k].short}</span>` : GOODS[k].short}</span>${can ? `<span class="ready" data-show="${can}">open</span>` : ''}</div>`;
   }
   function planetTile(it, opt) {
     opt = opt || {}; const st = pstats(it), so = Game.slotOf(it.id), s = sel(), on = !opt.link && s.marks.has(it.id);
@@ -102,7 +104,7 @@
         : `<table class="tbl inv"><thead><tr><th class="cbx"><button class="cb" data-markall aria-label="select all"></button></th>${th('rar', 'Planet')}${th('dust', 'Dust/h', 'r')}<th>Chest</th>${th('job', 'Status')}${th('steam', 'Steam', 'r')}</tr></thead><tbody>
         ${L.map((it) => { const so = Game.slotOf(it.id); return `<tr data-row data-id="${it.id}">${cbx(it.id, s.marks.has(it.id))}<td>${plCell(it)}</td>${statCols(it, so ? so.slot.lvl : 1)}<td>${jobTag(it)}</td><td class="n">${it.lock ? '<span class="muted">bound</span>' : Game.euro(Game.steamValue(it))}</td></tr>`; }).join('')}</tbody></table>`;
       return `<div class="hd"><h1>Inventory</h1><div class="r"><div class="search">${IC.search}<input class="input" id="invQ" placeholder="Search serial no." value="${esc(invQ)}"></div>${seg}</div></div><div class="tbar">${rfBar('planets', base)}</div>
-      <div class="body"><div class="sec"><div class="lab">Items <span class="muted">· stack without limit</span><span class="sp"></span><button class="btn sm gold" data-act="openChests" data-k="all" data-en="hasChest">${IC.chest('currentColor')}Open all chests</button></div><div class="tiles items">${ITEMS.map((k) => itemTile(k)).join('')}</div></div>
+      <div class="body"><div class="sec"><div class="lab">Items <span class="muted">· stack without limit</span><span class="sp"></span><button class="btn sm gold" data-act="openChests" data-k="all" data-en="hasChest">${IC.chest('currentColor')}Open all chests</button><button class="btn sm" data-act="sellCrystals" data-k="all" data-en="hasCrys">${IC.crystal('currentColor')}Sell all crystals · <span data-b="crysVal"></span> Dust</button></div><div class="tiles items">${['sig', 'key', 'am'].map((k) => itemTile(k)).join('')}</div><div class="lab sublab">Chests <span class="muted">· each holds 1 Crystal</span></div><div class="tiles items">${CHESTS.map((k) => itemTile(k)).join('')}</div><div class="lab sublab">Crystals <span class="muted">· sell to the trader for Dust</span></div><div class="tiles items">${CRYS.map((k) => itemTile(k)).join('')}</div></div>
         <div class="sec"><div class="lab">Planets <span class="muted">· ${L.length}</span><span class="sp"></span><button class="lk" data-markall ${invView === 'grid' && L.length ? '' : 'style="visibility:hidden"'}>select all</button></div>${planets}</div></div>`;
     },
     mount: (el) => { const q = $('#invQ', el); if (q) q.oninput = () => { invQ = q.value; const p = q.selectionStart; render(); const q2 = $('#invQ'); q2.focus(); q2.setSelectionRange(p, p); }; Gfx.prioritize(planetList().slice(0, 40).map((it) => it.rarity + ':' + it.seed)); },
@@ -138,9 +140,9 @@
   }
   // Planet groß ansehen (Nicolas 06.12.: es gab nirgends einen Knopf dafür): Vollbild, ziehen = drehen, Mausrad = zoomen, ◀ ▶ blättern
   let pv = null;
-  function viewBig(it) {
+  function viewBig(it, list) {
     if (!it || it.t !== 'planet') return;
-    const L = S().items.filter((x) => x.t === 'planet'); let i = Math.max(0, L.findIndex((x) => x.id === it.id));
+    const L = list || S().items.filter((x) => x.t === 'planet'); let i = Math.max(0, L.findIndex((x) => x.id === it.id));
     if (pv) pv.close(true);
     const o = document.createElement('div'); o.className = 'pview';
     o.innerHTML = `<div class="pv-stage"><div class="pv-hint">Drag to rotate · scroll to zoom</div></div><aside class="pv-side"><div class="pv-info"></div><div class="pv-nav"><button class="btn" data-pv="prev">${kb('◀')}Back</button><span class="pv-n"></span><button class="btn" data-pv="next">Next${kb('▶')}</button></div><button class="btn ghost full" data-pv="snd">${kb('L')}${IC.sound} Sound</button><button class="btn primary full" data-pv="close">${kb('Esc')}Close</button></aside>`;
@@ -249,10 +251,16 @@
       <div class="lab" style="margin-top:16px">What's inside</div><div class="odds">${RAR.slice().reverse().map((r) => `<div>${rr(r)}<span class="meter" style="--c:${RAR_COLOR[r]};--p:${Math.max(0.02, Math.sqrt(RULES.ODDS[r] / 0.65))}"><i></i></span><span>${de(RULES.ODDS[r] * 100, r === 'mythic' || r === 'legendary' ? 1 : 0)} %</span></div>`).join('')}
         <div><span class="kname">Key</span><span class="meter" style="--c:#ff5a5a;--p:${Math.max(0.02, Math.sqrt(Game.pot().sig / 100 / 0.65))}"><i></i></span><span data-b="keyChance"></span></div></div>
       <p class="note">Every card becomes exactly one planet, plus a chance at a Key. That chance drops when many Keys are in circulation and rises when there are few (now: <span data-b="potTxt"></span>). New cards arrive every hour while you're online.</p>`;
-    if (g.chest) { const r = g.chest, lo = Math.max(1, Math.round(RULES.DUST_H[r] * RULES.CHEST_ROLL[0])), hi = Math.max(1, Math.round(RULES.DUST_H[r] * RULES.CHEST_ROLL[1]));
+    if (g.chest) { const r = g.chest, o = RULES.CRYSTAL_ODDS[r], mx = Math.max(...o);
       return `<div class="img"><div class="chestbig" style="--rc:${g.color}">${IC.chest(g.color)}<span class="sc-n">×<b data-b="bag:${k}"></b></span></div></div><h2>${g.label}</h2><div class="sub">In-game item · Stack <b data-b="bag:${k}"></b></div>
-      <dl><dt>Contains</dt><dd>${lo === hi ? lo : lo + '–' + hi} Stardust</dd><dt>Comes from</dt><dd>${RAR_LABEL[r]} planets on a slot, 1 per hour</dd></dl>
-      <div class="btns"><button class="btn gold" data-main data-act="openChests" data-k="${k}" data-n="1" data-en="has:${k}">${kb('Enter')}Open 1</button><button class="btn" data-act="openChests" data-k="${k}" data-n="all" data-en="has:${k}">Open all</button><button class="btn ghost full" data-act="openChests" data-k="all" data-en="hasChest">Open all Chests of every kind</button></div>`; }
+      <div class="btns"><button class="btn gold" data-main data-act="openChests" data-k="${k}" data-n="1" data-en="has:${k}">${kb('Enter')}Open 1</button><button class="btn" data-act="openChests" data-k="${k}" data-n="all" data-en="has:${k}">Open all</button><button class="btn ghost full" data-act="openChests" data-k="all" data-en="hasChest">Open all Chests of every kind</button></div>
+      <div class="lab" style="margin-top:16px">Contains 1 Crystal</div><div class="odds">${RAR.slice().reverse().map((x) => { const p = o[RAR.indexOf(x)]; return `<div>${rr(x)}<span class="meter" style="--c:${RAR_COLOR[x]};--p:${p ? Math.max(0.02, Math.sqrt(p / mx)) : 0}"><i></i></span><span>${p ? oddsFmt(p) + ' %' : '–'}</span></div>`; }).join('')}</div>
+      <dl><dt>Average</dt><dd>≈ ${de(chestAvg(r), 1)} Dust</dd><dt>Comes from</dt><dd>${RAR_LABEL[r]} planets on a slot</dd></dl>`; }
+    if (g.crystal) { const r = g.crystal, v = RULES.CRYSTAL_VALUE[r];
+      return `<div class="img"><div class="chestbig crb" style="--rc:${g.color}">${IC.crystal(g.color)}<span class="sc-n">×<b data-b="bag:${k}"></b></span></div></div><h2>${r === 'mythic' ? '<span class="kdrop">Mythic Crystal</span>' : g.label}</h2><div class="sub">In-game item · not tradable · Stack <b data-b="bag:${k}"></b></div>
+      <div class="btns"><button class="btn gold" data-main data-act="sellCrystals" data-k="${k}" data-n="1" data-en="has:${k}">${kb('Enter')}Sell 1 · ${de(v)} Dust</button><button class="btn" data-act="sellCrystals" data-k="${k}" data-n="all" data-en="has:${k}">Sell all</button><button class="btn ghost full" data-act="sellCrystals" data-k="all" data-en="hasCrys">Sell all crystals · <span data-b="crysVal"></span> Dust</button></div>
+      <dl><dt>Trader pays</dt><dd>${de(v)} Dust each</dd><dt>Comes from</dt><dd>Chests · the rarer the chest, the better the odds</dd></dl>
+      <p class="note">Crystals stay in your inventory until you sell them. Nothing is converted automatically.</p>`; }
     if (k === 'am') return `<div class="img"><div class="chestbig amb" style="--rc:${g.color}">${IC.am}<span class="sc-n">×<b data-b="bag:am"></b></span></div></div><h2>Antimatter</h2><div class="sub">In-game currency · Stack <b data-b="bag:am"></b></div>
       <dl><dt>How to get it</dt><dd>exactly 1 with every planet drop, whatever the rarity</dd><dt>Collected</dt><dd><b data-b="amTotal"></b> in total</dd><dt>Used for</dt><dd>coming later</dd></dl>
       <p class="note">Antimatter only comes from drops, never from Chests, burning or the market. That keeps it rare and keeps its value.</p>`;
@@ -364,6 +372,29 @@
   // ======================================================================
   // Friedhof und Logbuch
   // ======================================================================
+  // ======================================================================
+  // Blaupausen: eigenes Inventar. Jede geöffnete Signal-Karte gibt 1 Blaupause des Planeten (Nicolas 06.12.), Nutzung später (Kulisse, Fähigkeits-Skins)
+  // ======================================================================
+  let bpF = '';
+  const bpList = () => (S().bp || []).filter((b) => !bpF || b.rarity === bpF);
+  const bpArt = (b, big) => `<span class="bpart${big ? ' big' : ''}">${Gfx.thumbImg(b)}</span>`;
+  SCREENS.blueprints = {
+    insp: true, rows: () => bpList().map((b) => b.id),
+    html: () => { const all = S().bp || [], L = bpList();
+      const chips = `<button class="fl ${bpF ? '' : 'on'}" data-act="bpF" data-v="">All <span class="c">${all.length}</span></button>` + RAR.concat(['sun', 'blackhole']).filter((r) => all.some((b) => b.rarity === r)).map((r) => `<button class="fl ${bpF === r ? 'on' : ''}" data-act="bpF" data-v="${r}"><i style="background:${RAR_COLOR[r]}"></i>${RAR_LABEL[r]} <span class="c">${all.filter((b) => b.rarity === r).length}</span></button>`).join('');
+      return `<div class="hd"><h1>Blueprints</h1><span class="muted small">One blueprint for every planet you open · use comes later (backdrop, ability skins)</span></div>
+      <div class="bpbar">${chips}</div>
+      <div class="body">${L.length ? `<div class="sec"><div class="tiles bpt">${L.map((b) => `<div class="tile bp" data-row data-id="${b.id}" style="--rc:${RAR_COLOR[b.rarity]}" title="${esc(RAR_LABEL[b.rarity] + ' ' + ser(b.serial))}">${bpArt(b)}<span class="nm">${rr(b.rarity)}</span><span class="muted small mono">${ser(b.serial)}</span></div>`).join('')}</div></div>`
+        : `<div class="empty"><b>${all.length ? 'No blueprint matches the filter' : 'No blueprints yet'}</b>${all.length ? 'Set the filter to “All”.' : 'Every Signal Card you open adds the blueprint of its planet here.'}</div>`}</div>`; },
+    insp: (id) => { const b = (S().bp || []).find((x) => x.id === id); if (!b) return '<div class="empty"><b>Select a blueprint</b>Details appear here.</div>';
+      return `<div class="img">${bpArt(b, true)}</div><h2>${RAR_LABEL[b.rarity]} ${ser(b.serial)}</h2><div class="sub">Blueprint · account-bound</div>
+        <div class="btns"><button class="btn primary wide" data-main data-act="bpView" data-id="${b.id}">${kb('E')}View planet</button></div>
+        <dl><dt>Rarity</dt><dd>${rr(b.rarity)}</dd><dt>Seed</dt><dd class="mono">${b.seed}</dd><dt>Received</dt><dd>${new Date(b.at).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })}</dd><dt>Used for</dt><dd>coming later</dd></dl>
+        <p class="note">You keep the blueprint even if you burn or sell the planet.</p>`; },
+    enter: (id) => bpView(id)
+  };
+  // Blaupause in Originaloptik ansehen: gleiche 3D-Ansicht wie Planeten, blättert durch die (gefilterten) Blaupausen
+  function bpView(id) { const L = bpList().map((b) => Object.assign({ t: 'planet' }, b)); const it = L.find((x) => x.id === id) || L[0]; if (it) viewBig(it, L); }
   SCREENS.graves = {
     html: () => { const G = S().graves;
       return `<div class="hd"><h1>Graveyard</h1><span class="muted small">Burned planets. Replays are rebuilt from saved data, not video.</span></div>

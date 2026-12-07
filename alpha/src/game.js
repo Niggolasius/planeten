@@ -13,7 +13,7 @@ const Game = (() => {
   const emit = (ev) => listeners.forEach((f) => { try { f(ev); } catch (e) { console.error(e); } });
 
   function newSlot(s, t) { return { id: 's' + (s.nextId++), pid: null, chests: 0, prog: 0, at: t, lvl: 1 }; }
-  function emptyBag() { const b = { staub: 0, key: 0, sig: 0, am: 0 }; CHESTS.forEach((c) => { b[c] = 0; }); return b; }
+  function emptyBag() { const b = { staub: 0, key: 0, sig: 0, am: 0 }; CHESTS.forEach((c) => { b[c] = 0; }); CRYS.forEach((c) => { b[c] = 0; }); return b; }
   function fresh() {
     const t = Date.now();
     const s = {
@@ -222,22 +222,34 @@ const Game = (() => {
     for (const sl of S.slots) { if (!sl.pid || !store(sl).n) continue; const r = collect(sl.id, true); if (r.ok) { n++; parts.push(r); for (const k in r.gain) g[k] = (g[k] || 0) + r.gain[k]; } }
     save(true); emit({ t: 'bag' }); emit({ t: 'slots' }); return { n, gain: g, parts };
   }
-  // Truhen öffnen: Staub je Truhe gewürfelt. kind = 'ch_common' … oder 'all' (alle Sorten)
+  // Truhen öffnen: je Truhe 1 Kristall, Seltenheit nach Truhen-Tabelle (Nicolas 07.12.). kind = 'ch_common' … oder 'all'
   function openChests(kind, n) {
     const kinds = kind === 'all' ? CHESTS.filter((c) => S.bag[c] > 0) : [kind];
-    const rows = []; let staub = 0;
+    const rows = []; let staub = 0; const got = {};
     for (const c of kinds) {
       if (!GOODS[c] || !GOODS[c].chest) continue;
       const have = S.bag[c], take = n === 'all' || kind === 'all' ? have : Math.min(have, n || 1);
-      const r = GOODS[c].chest, base = RULES.DUST_H[r];
-      for (let i = 0; i < take; i++) { const d = Math.max(1, Math.round(base * lerp(RULES.CHEST_ROLL, Math.random()))); rows.push({ rarity: r, staub: d }); staub += d; }
+      const r = GOODS[c].chest;
+      for (let i = 0; i < take; i++) { const cr = rollCrystal(r); const v = RULES.CRYSTAL_VALUE[cr]; rows.push({ rarity: r, cr, staub: v }); staub += v; got[cr] = (got[cr] || 0) + 1; S.bag['cr_' + cr]++; }
       S.bag[c] -= take;
     }
     if (!rows.length) return fail('No chests to open');
-    S.bag.staub += staub; S.stats.opened += rows.length; S.stats.dust += staub;
-    log(rows.length + (rows.length > 1 ? ' chests' : ' chest') + ' opened: +' + staub.toLocaleString('en-US') + ' Dust', 'chest');
-    save(true); emit({ t: 'bag' }); return { ok: true, rows, staub, n: rows.length };
+    S.stats.opened += rows.length; S.stats.crystals = S.stats.crystals || {}; for (const k in got) S.stats.crystals[k] = (S.stats.crystals[k] || 0) + got[k];
+    if (got.mythic) log('✦ Mythic Crystal found!', 'chest');
+    log(rows.length + (rows.length > 1 ? ' chests' : ' chest') + ' opened: ' + RAR.filter((k) => got[k]).map((k) => got[k] + '× ' + RAR_LABEL[k]).join(', ') + ' Crystal', 'chest');
+    save(true); emit({ t: 'bag' }); return { ok: true, rows, staub, got, n: rows.length };
   }
+  // Kristalle beim NPC in Staub tauschen. kind = 'cr_common' … oder 'all'
+  function sellCrystals(kind, n) {
+    const kinds = kind === 'all' ? CRYS.filter((c) => S.bag[c] > 0) : [kind]; let staub = 0, cnt = 0;
+    for (const c of kinds) { if (!GOODS[c] || !GOODS[c].crystal) continue; const take = n === 'all' || kind === 'all' ? S.bag[c] : Math.min(S.bag[c], n || 1); staub += take * RULES.CRYSTAL_VALUE[GOODS[c].crystal]; cnt += take; S.bag[c] -= take; }
+    if (!cnt) return fail('No crystals to sell');
+    S.bag.staub += staub; S.stats.dust += staub;
+    log(cnt + (cnt > 1 ? ' crystals' : ' crystal') + ' sold to the trader: +' + staub.toLocaleString('en-US') + ' Dust', 'chest');
+    save(true); emit({ t: 'bag' }); return { ok: true, staub, n: cnt };
+  }
+  const crystalCount = () => CRYS.reduce((a, c) => a + (S.bag[c] || 0), 0);
+  const crystalValue = () => CRYS.reduce((a, c) => a + (S.bag[c] || 0) * RULES.CRYSTAL_VALUE[GOODS[c].crystal], 0);
   const chestCount = () => CHESTS.reduce((a, c) => a + (S.bag[c] || 0), 0);
   function unlockSlot() {
     const n = nextSlotN(); if (n > RULES.SLOT_CAP) return fail('Maximum of ' + RULES.SLOT_CAP + ' slots');
@@ -394,7 +406,7 @@ const Game = (() => {
 
   return {
     get S() { return S; }, load, save, reset, now, on: (f) => listeners.add(f), emit, byId, log, interval, tick, skip, setSpeed, setOnline,
-    openPost, claimSignals, slotById, slotOf, nextSlotN, slotCost, assign, unassign, store, collect, collectAll, openChests, chestCount, unlockSlot, slotUp, lvlCost,
+    openPost, claimSignals, slotById, slotOf, nextSlotN, slotCost, assign, unassign, store, collect, collectAll, openChests, sellCrystals, crystalCount, crystalValue, chestCount, unlockSlot, slotUp, lvlCost,
     pot, keyChance, canBurn, burnGain, burn, suck, looted, lootCd, pvpS, pvpLoot, pvpPick, pvpDrop, pvpBank, pvpHole, cargoUp, steamBuy, steamSell, steamSellKey, steamValue, supply, cheat, tutSkip, euro, canPay, pay, missing, H, MIN
   };
 })();

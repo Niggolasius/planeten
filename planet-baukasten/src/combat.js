@@ -14,7 +14,7 @@ const CB_ENEMY = {
   koloss: { hp: 380, dmg: 30, xp: 80, reach: 3.4, cd: 2.4, wind: 0.8, w: 5, slam: 5 }
 };
 const CB_ABIL = {
-  chain: { name: 'Kettenblitz', cd: 1.0, dmg: [10, 16] },
+  chain: { name: 'Blitzspeer', cd: [4, 3.5, 3], dmg: [12, 18] },
   hole: { name: 'Schwarzes Loch', cd: 9, dmg: [3, 5], blast: [30, 45] },
   planet: { name: 'Here comes a planet', cd: [22, 28, 40], dmg: [80, 120] },
   boss: { name: 'Boss fight', cd: 30, dmg: [15, 25] },
@@ -26,7 +26,7 @@ const CB_KINDS = ['chain', 'hole', 'planet', 'boss', 'bat', 'hammer'];
 const ST_HOLE = { size: [1, 1.35, 1.7], pull: [10, 14, 18], dur: [2.6, 3.0, 3.6], tick: [1, 1.3, 1.6], blast: [8, 11, 14], circle: [4, 5.5, 7] };
 const ST_CHAIN = { jumps: [0, 2, 4], range: [0, 2, 4], width: [1, 1.35, 1.8], shock: [0.2, 0.35, 0.55] };
 const ST_BOSS = { scale: [1.35, 1.75, 2.2], life: [22, 26, 30], hp: [6, 8, 11], slam: [5.5, 7, 9], dmg: [1, 1.3, 1.7] };
-const ST_BAT = { scale: [1, 1.3, 1.65], reach: [5.5, 7, 8.5] };
+const ST_BAT = { scale: [1, 1.3, 1.65], reach: [4.6, 5.4, 6.2], knock: [26, 40, 58] };   // Rückstoß in m/s je Stufe (x Regler)
 const ST_HAM = { scale: [1, 1.5, 2.1], radius: [4.5, 6.5, 9], flat: [1.0, 1.3, 1.7], slow: [2, 2.5, 3], shake: [0.45, 0.7, 1.0] };
 const abSt = (ab) => planetStage(ab.tier);
 const PL_STYLES = ['supernova', 'asche', 'kristall', 'feuerwerk', 'schwarzloch', 'kette', 'zufall'];
@@ -48,8 +48,8 @@ const CBT = {
   // Standardwerte = Nicolas' Einstellungen vom 01.12.2026 23:14
   plStyle: 'kristall', plSpeed: 2, plDist: 900, slowK: 0.12, slowDur: 1.5, slowFov: 10, plWave: 2, slowAfter: 0.15, plBoost: 1,
   // Gegner
-  aggro: 80, flinch: 3.5, flinchStop: 0.8, flinchPush: 2.5, death: 'glieder', deathLie: 0, deathFly: 0.8, deathUp: 1.3, ragdoll: 2, limbOff: 0.35, gear: true,
-  camps: 300, campSize: 12, simDist: 80, flinchMax: 1, poiseT: 2,
+  aggro: 20, flinch: 3.5, flinchStop: 0.8, flinchPush: 2.5, death: 'glieder', deathLie: 0, deathFly: 0.8, deathUp: 1.3, ragdoll: 2, limbOff: 0.35, gear: true,
+  camps: 150, campSize: 8, simDist: 60, lodDist: 35, batKnock: 1, batUp: 0.25, spearSpeed: 62, spearGrav: 8, stunT: 2, rivalAcc: 0.55, rivalSight: 60, fullLoot: true, flinchMax: 1, poiseT: 2,
   propDist: 140, camDist: 4.4, camUp: 0.45, camTilt: 0, holdCast: true,
   boltSpeed: 75, ricoRange: 10, laserTick: 0.07, laserRange: 45, laserW: 1, holeCircle: 1, holeH: 3,
   aimAssist: 1, camSide: 1.2, hitstop: 0, meleeAssist: 2,
@@ -269,6 +269,15 @@ function cbMakePools() {
     P.coins = { m, N, next: 0, p: Array.from({ length: N }, () => V()), v: Array.from({ length: N }, () => V()), t: new Float32Array(N), rot: new Float32Array(N), on: new Uint8Array(N) };
   }
   cbMeleePools(P);
+  // Blitzspeere (Glühen + Kern) und Beutel
+  P.spears = []; for (let i = 0; i < 8; i++) { const a = cbMakeRibbon(14), b = cbMakeRibbon(14); b.m.material.blending = THREE.NormalBlending; P.spears.push({ on: false, glow: a, core: b, pos: V(), vel: V(), life: 0, owner: null, S: null, crT: 0, cols: null, st: 0, dmg: 0 }); }
+  P.bags = []; for (let i = 0; i < 10; i++) {
+    const g = new THREE.Group(), sack = new THREE.Mesh(blob(0.42, 1, 0.08, 1, 0.85, 1, '#8a6a4a', 80 + i, { grad: 0.3 }), toon({ vertexColors: true })); sack.position.y = 0.36; sack.castShadow = true; addOutline(sack, 1); g.add(sack);
+    const neck = new THREE.Mesh(part(new THREE.CylinderGeometry(0.12, 0.2, 0.22, 12), '#6e5238'), toon({ vertexColors: true })); neck.position.y = 0.42; sack.add(neck);
+    const tie = new THREE.Mesh(part(new THREE.TorusGeometry(0.14, 0.035, 6, 16), '#ffb02e'), toon({ vertexColors: true })); tie.rotation.x = Math.PI / 2; tie.position.y = 0.36; sack.add(tie);
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.35, 9, 10, 1, true), new THREE.MeshBasicMaterial({ color: '#ffd35a', transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })); beam.position.y = 4.5; g.add(beam);
+    g.visible = false; cbAdd(g); P.bags.push({ g, sack, beam, on: false, pos: V(), dir: V(), items: [], name: '', t: 0 });
+  }
   // Loot-Kristalle
   P.loot = []; const lg = new THREE.OctahedronGeometry(0.32, 0), beamG = new THREE.CylinderGeometry(0.08, 0.2, 7, 8, 1, true);
   for (let i = 0; i < 24; i++) { const g = new THREE.Group(); const gem = new THREE.Mesh(lg, toon({ color: '#ffffff', emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0.8, flatShading: true, roughness: 0.3 })); gem.position.y = 0.9; const beam = new THREE.Mesh(beamG, addMat('#ffffff', 0.35)); beam.position.y = 3.5; g.add(gem, beam); g.visible = false; cbAdd(g); P.loot.push({ g, gem, beam, on: false, it: null, dir: V(), t: 0 }); }
@@ -370,7 +379,7 @@ function cbEnterBase(quiet) {
   game.inBase = true; CB.mel = null; game.mouseDown = false; game.rmbDown = false;
   const f = V().set(0, 0, 1); f.addScaledVector(S2.dir, -f.dot(S2.dir)).normalize();
   const spot = S2.g.localToWorld(V().set(0, 0, 4)).normalize(); p.pos.copy(spot).multiplyScalar(cbStationH(spot.x, spot.y, spot.z));
-  p.vel.set(0, 0, 0); p.vr = 0; p.onGround = true; p.hp = 100;
+  p.vel.set(0, 0, 0); p.vr = 0; p.onGround = true; p.hp = 100; if (p.kb) p.kb.set(0, 0, 0); CB.pstun = 0;
   p.f.copy(S2.padW).sub(p.pos); p.f.addScaledVector(spot, -p.f.dot(spot)).normalize();
   for (const x of CB.aliens) x.aggro = false;
   if (!quiet) cbWarpFx();
@@ -396,7 +405,7 @@ function cbUpdStation(dt) {
   p.hp = 100;
   if (p.pos.distanceTo(S2.padW) < 1.6) { cbLeaveBase(); return; }
   const nearCon = p.pos.distanceTo(S2.conW) < 3;
-  if (pr) { pr.hidden = !nearCon; }
+  if (pr) { pr.hidden = !nearCon; if (nearCon) pr.innerHTML = '<b style="color:#ffb02e">E</b> · Zurück zum Startbildschirm'; }
 }
 function cbWarpSfx() {
   if (!audio()) return; const t = actx.currentTime;
@@ -426,7 +435,7 @@ function combatStart() {
   cbBuildUi();
   cbEquipVisuals();
   $('#game').classList.add('combat');
-  $('#keys').innerHTML = '<b>WASD</b> laufen · <b>Maus</b> zielen · <b>Linke Taste</b> Zauberstab · <b>Rechte Taste / Q</b> Fähigkeit · <b>F / Mittlere Taste</b> Schraubenschlüssel (3er-Kombo) · <b>R</b> zur Basis · <b>1–6</b> Fähigkeit wechseln · <b>7/8/9</b> Stab / Laser / Abpraller-Stab (Test) · <b>I</b> Inventar · <b>Leertaste</b> springen · <b>Shift</b> rennen · <b>V</b> Ansicht · <b>Esc</b> Pause/Test';
+  $('#keys').innerHTML = '<b>WASD</b> laufen · <b>Maus</b> zielen · <b>Linke Taste</b> Zauberstab · <b>Rechte Taste / Q</b> Fähigkeit · <b>F / Mittlere Taste</b> Schraubenschlüssel (3er-Kombo) · <b>R</b> zur Basis · <b>N</b> Gegenspieler (Test) · <b>E</b> Beutel · <b>1–6</b> Fähigkeit wechseln · <b>7/8/9</b> Stab / Laser / Abpraller-Stab (Test) · <b>I</b> Inventar · <b>Leertaste</b> springen · <b>Shift</b> rennen · <b>V</b> Ansicht · <b>Esc</b> Pause/Test';
   $('#exN').textContent = h.json.name; $('#exR').textContent = 'Kampflevel ' + CB.lvl + ' · Tier ' + CB.tier;
   // erste Gruppe sofort, damit alles beim Laden kompiliert
   cbMakeCamps();
@@ -439,7 +448,7 @@ function cbPrecompile() {
   // Alle Pool-Objekte einmal sichtbar kompilieren, danach verstecken (kein Ruckler beim ersten Einsatz)
   const vis = [];
   const show = (o) => { if (!o.visible) { o.visible = true; vis.push(o); } };
-  CB.P.bolts.forEach((b) => show(b.m)); CB.P.strands.forEach((s) => show(s.m)); CB.P.rings.forEach((r) => show(r.m)); CB.P.flashes.forEach((f) => show(f.m));
+  CB.P.bolts.forEach((b) => show(b.m)); CB.P.strands.forEach((s) => show(s.m)); CB.P.spears.forEach((s) => { show(s.glow.m); show(s.core.m); }); CB.P.bags.forEach((b) => show(b.g)); CB.P.rings.forEach((r) => show(r.m)); CB.P.flashes.forEach((f) => show(f.m));
   CB.P.marks.forEach((m) => show(m.m)); CB.P.cracks.forEach((m) => show(m.m)); CB.P.slashes.forEach((m) => show(m.m)); show(CB.P.shards.m); show(CB.P.coins.m); if (vm.wrench) show(vm.wrench); if (game.astro.wrench) show(game.astro.wrench); show(CB.P.hole.g); CB.P.loot.forEach((l) => show(l.g)); CB.planets.forEach((L) => L.forEach((p) => { show(p.g); if (p.boom) { p.boom.update(p.boom.plan.tDet + 0.3); show(p.boom.object); } }));
   if (CB.boss) show(CB.boss.a.root);
   try { renderer.compile(world.scene, world.cam); renderer.compile(vm.scene, vm.cam); } catch (e) { /* weiter */ }
@@ -619,6 +628,7 @@ function cbAim() {
 function cbDamage(x, dmg, dir, knock, col, big, quiet) {
   if (x.dead) return;
   if (x.shock > 0) dmg *= 1.25;
+  if (x.pvp) dmg *= 100 / (100 + x.eq.armor.def);   // Rüstung des Gegenspielers
   if (quiet) { x.hp -= dmg; x.flash = 0.04; x.barT = 3; if (!x.ally && !x.aggro) cbAlert(x); if (x.hp <= 0) cbKill(x); return; }   // Laser-Ticks: ohne Zahl und ohne Zucken
   dmg = Math.round(dmg);
   x.hp -= dmg; x.flash = 0.06; x.barT = 3;
@@ -655,7 +665,8 @@ function cbKill(x) {
   const vel = V().copy(away).multiplyScalar(vh).addScaledVector(up, vy);
   x.a.root.scale.set(1, 1, 1); x.a.mat.emissiveIntensity = 0;
   placeLike(x.a.root, up, V().copy(away).negate(), pos.length()); const q0 = x.a.root.quaternion.clone();
-  const tFly = Math.max(0.35, 2 * vy / 26);
+  if (x.batKill) vel.copy(x.batKill);   // Schläger: Todesflug in Schlagrichtung, so weit wie der Schlag
+  const tFly = Math.max(0.35, 2 * Math.max(vy, vel.dot(up)) / 26);
   const d = { x, style, t: 0, pos: pos.clone(), vel, up, away, ax: V().crossVectors(up, away).normalize(), q0, th: 0, om: (Math.PI / 2) / tFly, land: 0, phase: 'fly', lt: 0, limbs: null };
   d.limbs = [];
   if (x.a.gear) d.limbs.push(...cbDetachGear(x, away, up, vel));
@@ -664,6 +675,7 @@ function cbKill(x) {
 }
 function cbKillXp(x) { CB.kills++; game.stats.kills++; cbXp(Math.round(x.E.xp * (1 + CB.lvl * 0.1))); }
 function cbDrops(x, pos) {
+  if (x.pvp) { cbRivalDied(x, pos); return; }
   const [a, b] = COINS[x.type] || [2, 3]; cbDropCoins(pos, a + Math.floor(Math.random() * (b - a + 1)));
   if (Math.random() < 0.22 + (x.type === 'koloss' ? 0.5 : x.type === 'waechter' ? 0.2 : 0)) cbDrop(V().copy(pos).normalize());
 }
@@ -835,11 +847,11 @@ function cbXp(v) {
   CB.xp += v; let need = 100 * Math.pow(1.12, CB.plv - 1);
   while (CB.xp >= need && CB.plv < 100) { CB.xp -= need; CB.plv++; need = 100 * Math.pow(1.12, CB.plv - 1); cbToast('Level ' + CB.plv, '#7cf08a'); sfx('horn'); }
 }
-function cbHurtPlayer(dmg) {
+function cbHurtPlayer(dmg, src) {
   if (CBT.god || game.p.dead > 0 || game.inBase || CB.safeT > 0) return;
   const d = dmg * 100 / (100 + CB.eq.armor.def);
   game.p.hp -= d / cbMaxHp() * 100; game.p.lastHurt = game.t; game.stats.dmgTaken += d; game.vign = Math.min(1, (game.vign || 0) + 0.6); sfx('hurt');
-  if (game.p.hp <= 0) { game.p.hp = 0; game.p.dead = 3; $('#dead').hidden = false; $('#dead').firstChild.textContent = 'ZURÜCK ZUR BASIS IN '; }
+  if (game.p.hp <= 0) { game.p.hp = 0; game.p.dead = 3; $('#dead').hidden = false; $('#dead').firstChild.textContent = 'ZURÜCK ZUR BASIS IN '; cbPlayerDied(src); }
 }
 
 // ---------- Eingabe ----------
@@ -854,6 +866,8 @@ function combatKey(code) {
   if (CB.inv) return;
   if (code === 'KeyR' && !game.inBase && game.p.dead <= 0) { cbEnterBase(); return; }   // sofort zur Basis (Sicherheitszone)
   if (code === 'KeyE' && game.inBase && CB.st && game.p.pos.distanceTo(CB.st.conW) < 3) { cbLaserSnd(false); backToHangar(); return; }
+  if (code === 'KeyE' && !game.inBase && CB.nearBag) { CB.lootBag = CB.nearBag; cbToggleInv(); return; }
+  if (code === 'KeyN') { cbSpawnRivalAhead(); return; }
   if (game.inBase && (code === 'KeyQ' || code === 'KeyF')) { cbToast('Sicherheitszone: hier wird nicht gekämpft', '#6fd3ff'); return; }
   if (code === 'KeyQ') cbCast();
   if (code === 'KeyF') cbMeleeInput();
@@ -884,7 +898,7 @@ function cbFire() {
   // weiche Zielhilfe: Gegner in einem kleinen Kegel ums Fadenkreuz werden anvisiert, Geschoss lenkt leicht nach
   const tg = aim.hit || cbAssistTarget(aim, 0.012 + 0.075 * CBT.aimAssist, 70);
   const dir = V().copy(tg ? cbCenter(tg, V()) : aim.point).sub(from).normalize();
-  const b = cbFrom(CB.P.bolts); b.tgt = tg && CBT.aimAssist > 0 ? tg : null; b.on = true; b.life = 2.2 * 75 / Math.max(20, CBT.boltSpeed); b.pos.copy(from); b.vel.copy(dir).multiplyScalar(CBT.boltSpeed); b.rico = CB.eq.wand.rico || 0; b.hits = b.hits || new Set(); b.hits.clear();
+  const b = cbFrom(CB.P.bolts); b.owner = null; b.cols = null; b.tgt = tg && CBT.aimAssist > 0 ? tg : null; b.on = true; b.life = 2.2 * 75 / Math.max(20, CBT.boltSpeed); b.pos.copy(from); b.vel.copy(dir).multiplyScalar(CBT.boltSpeed); b.rico = CB.eq.wand.rico || 0; b.hits = b.hits || new Set(); b.hits.clear();
   b.m.visible = true; b.m.position.copy(from); b.m.material.color.set('#ffffff'); b.h.material.color.set(CB.eq.wand.cols.glow);
   b.dmg = roll(CB.eq.wand.dmg) + roll(CB.eq.ring.dmg);
   sfx('zap', 1.25 + Math.random() * 0.15);
@@ -897,8 +911,14 @@ function cbUpdBolts(dt) {
     if (b.tgt && !b.tgt.dead) { const sp = b.vel.length(), want = cbCenter(b.tgt, V()).sub(b.pos).normalize().multiplyScalar(sp); b.vel.lerp(want, Math.min(1, dt * 7 * CBT.aimAssist)).setLength(sp); }
     b.pos.addScaledVector(b.vel, dt); b.m.position.copy(b.pos);
     b.h.scale.setScalar(0.9 + Math.random() * 0.3);
-    if (Math.random() < 0.6) game.fx.spark(b.pos, cbSC(CB.eq.wand.cols), 1, 1.5, 0.05);
+    if (Math.random() < 0.6) game.fx.spark(b.pos, cbSC(b.cols || CB.eq.wand.cols), 1, 1.5, 0.05);
     let hit = null;
+    if (b.owner) {   // Schuss eines Gegenspielers: trifft nur dich
+      const L0 = b.pos.length(), gh0 = world.ground.H(b.pos.x / L0, b.pos.y / L0, b.pos.z / L0), pc = V().copy(game.p.pos).addScaledVector(V().copy(game.p.pos).normalize(), 1.0);
+      const st0 = b.pos.distanceTo(p0), d0 = V().copy(b.pos).sub(p0).normalize(), t0 = game.p.dead > 0 || game.inBase ? -1 : raySphere(p0, d0, pc, 0.6), hp = t0 >= 0 && t0 <= st0;
+      if (hp || L0 < gh0 || b.life <= 0) { b.on = false; b.m.visible = false; game.fx.spark(b.pos, new THREE.Color(b.cols.glow), hp ? 9 : 5, hp ? 7 : 4, 0.08); if (hp) cbHurtPlayer(b.dmg, b.owner); }
+      continue;
+    }
     const step = b.pos.distanceTo(p0), dn = seg.copy(b.pos).sub(p0).normalize();
     for (const x of CB.aliens) {
       if (x.dead || x.far || b.hits.has(x)) continue; up.copy(x.state === 'air' ? tA.copy(x.air).normalize() : x.dir); if (x.state === 'air') c.copy(x.air); else cbFeet(x, c);
@@ -957,7 +977,7 @@ function cbLaserCols(c) {
 }
 function cbLaserUpd(dt, cam) {
   const Lz = CB.P.laser, p = game.p, it = CB.eq.wand;
-  const want = it.kind === 'laser' && game.mouseDown && p.dead <= 0 && !CB.inv && !CB.mel;
+  const want = it.kind === 'laser' && game.mouseDown && p.dead <= 0 && !CB.inv && !CB.mel && !(CB.pstun > 0);
   if (!want) { if (Lz.on) { Lz.on = false; Lz.rib.forEach((r) => { r.m.visible = false; }); cbLaserSnd(false); } return; }
   if (!Lz.on) { Lz.on = true; Lz.t = 0; Lz.tick = 0; Lz.cols = cbLaserCols(it.cols); cbLaserSnd(true); }
   Lz.t += dt; CB.recoil = Math.max(CB.recoil, 0.35);
@@ -1025,10 +1045,10 @@ function cbPingSfx(k) {
 
 // ---------- Fähigkeiten ----------
 function cbCast() {
-  if (game.p.dead > 0) return;
+  if (game.p.dead > 0 || CB.pstun > 0) return;
   if (CB.cd > 0 && !CBT.freeCd) { sfx('over'); return; }
   const ab = CB.eq.ability; let ok = true;
-  if (ab.kind === 'chain') cbChainCast(ab);
+  if (ab.kind === 'chain') cbSpearCast(ab);
   else if (ab.kind === 'hole') cbHoleCast(ab);
   else if (ab.kind === 'planet') ok = cbPlanetCast(ab);
   else if (ab.kind === 'boss') cbBossCast(ab);
@@ -1355,26 +1375,11 @@ function cbBossSlam(B, ab) {
 
 // 5) Baseball!: Rundumschlag, schleudert weg
 // Baseball: 3 Drehungen pro Einsatz (Nicolas 01.12.2026). Drehung 1 und 2 treffen und halten fest, Drehung 3 schleudert weg.
-const BAT_SPINS = 3, BAT_T = 1.05;
-function cbBatCast(ab) {
-  CB.swingT = BAT_T; CB.batHit = 0; sfx('swing');
-}
-function cbBatHit(i) {
-  const last = i >= BAT_SPINS - 1;
-  const ab = CB.eq.ability, p = game.p, up = V().copy(p.pos).normalize(); const c = V().copy(p.pos).addScaledVector(up, 1);
-  let n = 0;
-  for (const x of CB.aliens) {
-    if (x.dead) continue; const d = cbCenter(x, V()).sub(c); const L = d.length() - x.T.r; if (L > ST_BAT.reach[abSt(ab)]) continue;
-    const dir = d.addScaledVector(up, -d.dot(up)).normalize(); cbDamage(x, abilDmg(ab) * (last ? 1 : 0.6), dir, last ? 8 : 3, '#ffd35a', last);
-    cbReact(x, 'heavy', 0.3); if (!x.dead && last) cbLaunch(x, dir, 22 / Math.sqrt(x.T.r), 11 / Math.sqrt(x.T.r));
-    else if (!x.dead && x.state !== 'air') { x.state = 'stun'; x.st = 0.1; }
-    n++;
-  }
-  cbRing(V().copy(p.pos).addScaledVector(up, 1), up, ST_BAT.reach[abSt(ab)] + i * 0.6, CBT.colors >= 0.5 ? [ab.cols.glow, cbK(ab.cols, 'acc'), cbK(ab.cols, 'c3')][i % 3] : ab.cols.glow, 0.32, 2.5);
-  if (n) { sfx(last ? 'slam' : 'hit'); sfx('hit'); cbShake(last ? 0.35 : 0.15); hitMark(); }
-}
+const BAT_T = 0.66, BAT_WIND = 0.26, BAT_HIT = 0.34;   // einmal ausholen, ein Schlag (Treffer bei BAT_HIT)
+function cbBatCast(ab) { CB.swingT = BAT_T; CB.batHit = 0; CB.batW = false; }
 function cbLaunch(x, dir, out, upV) {
   if (x.ally) return;
+  if (x.pvp) { x.jh = 0; x.jv = 0; x.batT = 0; }
   const feet = cbFeet(x, V()); x.state = 'air'; x.air.copy(feet).addScaledVector(x.dir, 0.2);
   x.airV.copy(dir).multiplyScalar(out).addScaledVector(x.dir, upV); x.spin.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize().multiplyScalar(6 + Math.random() * 6);
 }
@@ -1429,7 +1434,7 @@ function cbMeleePools(P) {
   for (let i = 0; i < 4; i++) { const m = cbAdd(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false, toneMapped: false, fog: false }))); m.visible = false; P.slashes.push({ m, on: false, t: 0 }); }
 }
 function cbMeleeInput() {
-  if (game.p.dead > 0 || CB.inv) return;
+  if (game.p.dead > 0 || CB.inv || CB.pstun > 0) return;
   const M = CB.mel;
   if (!M) { cbMeleeStart(0); return; }
   if (M.t > M.dur * 0.25) M.buf = true;     // Puffer: nächster Schlag folgt direkt
@@ -1573,18 +1578,19 @@ function combatUpdate(dt) {
   if (CB.slowReal > 0) { CB.slowReal -= dt / CB_TS(); if (CB.slowReal <= 0) cbSlowEnd(); }  // nur der Planet ist langsam, das Spiel läuft normal weiter
   CB.t += dt; CB.fireCd -= dt; if (CB.cd > 0) CB.cd -= dt; CB.cast = Math.max(0, CB.cast - dt * 4); CB.recoil = Math.max(0, (CB.recoil || 0) - dt * 8);
   const p = game.p;
-  cbUpdStation(dt); cbUpdMelee(dt); cbUpdSlashes(dt);
+  cbUpdStation(dt); cbUpdBags(dt); cbUpdMelee(dt); cbUpdSlashes(dt);
+  CB.pstun = Math.max(0, (CB.pstun || 0) - dt); { const so = $('#cbStun'); if (so) so.style.opacity = CB.pstun > 0 ? 1 : 0; } if (CB.pstun > 0 && Math.random() < 0.5) game.fx.spark(V().copy(p.pos).addScaledVector(V().copy(p.pos).normalize(), 1 + Math.random()), new THREE.Color(Math.random() < 0.5 ? '#ffffff' : '#ffe066'), 1, 3, 0.05);
   // Fähigkeit gedrückt halten: feuert sofort wieder, sobald die Abklingzeit vorbei ist
-  if (CBT.holdCast && (keys.KeyQ || game.rmbDown) && CB.cd <= 0 && p.dead <= 0 && !CB.inv && !game.inBase) cbCast();
-  if (game.mouseDown && CB.fireCd <= 0 && p.dead <= 0 && !CB.inv && !CB.mel && CB.eq.wand.kind !== 'laser') cbFire();
+  if (CBT.holdCast && (keys.KeyQ || game.rmbDown) && CB.cd <= 0 && p.dead <= 0 && !CB.inv && !game.inBase && !(CB.pstun > 0)) cbCast();
+  if (game.mouseDown && CB.fireCd <= 0 && p.dead <= 0 && !CB.inv && !CB.mel && !(CB.pstun > 0) && CB.eq.wand.kind !== 'laser') cbFire();
   // Kettenblitz-Warteschlange
   while (CB.chainQ.length && CB.t >= CB.chainQ[0].at) { const q = CB.chainQ.shift(); if (q.i === 0) CB.lastChainPos = null; cbChainStep(q); }
   // Baseball
-  if (CB.swingT > 0) { CB.swingT -= dt; const k = 1 - CB.swingT / BAT_T; if (CB.batHit < BAT_SPINS && k >= (CB.batHit + 0.45) / BAT_SPINS) { if (CB.batHit > 0) sfx('swing'); cbBatHit(CB.batHit); CB.batHit++; } }
+  if (CB.swingT > 0) { CB.swingT -= dt; const tt = BAT_T - CB.swingT; if (!CB.batW && tt >= BAT_WIND) { CB.batW = true; sfx('swing'); } if (!CB.batHit && tt >= BAT_HIT) { CB.batHit = 1; cbBatHit(); } }
   // Hammer
   if (CB.hamT > 0) { CB.hamT -= dt; if (!CB.hamHit && HAM_T - CB.hamT >= HAM_HIT) { CB.hamHit = true; cbHammerHit(CB.eq.ability); } }
   cbUpdCamps(dt); cbPropCull();
-  cbUpdAliens(dt); cbUpdDying(dt); cbUpdShards(dt); cbUpdCoins(dt); cbUpdBolts(dt); cbUpdHole(dt); cbUpdPlanets(dt); cbRefillPlanets(dt); cbUpdBoss(dt); cbUpdLoot(dt);
+  cbUpdAliens(dt); cbUpdDying(dt); cbUpdShards(dt); cbUpdCoins(dt); cbUpdBolts(dt); cbUpdSpears(dt); cbUpdHole(dt); cbUpdPlanets(dt); cbRefillPlanets(dt); cbUpdBoss(dt); cbUpdLoot(dt);
   // Pools
   for (const r of CB.P.rings) { if (!r.on) continue; r.t += dt; const k = r.t / r.max; if (k >= 1) { r.on = false; r.m.visible = false; continue; } const s = r.r * (0.15 + 0.85 * (1 - Math.pow(1 - k, 3))); r.m.scale.set(s, s, r.thick * (1 + k * 4)); r.m.material.opacity = 0.9 * (1 - k); }
   for (const c of CB.P.cracks) { if (!c.on) continue; c.t += dt; const k = c.t / 1.6; if (k >= 1) { c.on = false; c.m.visible = false; continue; } c.m.material.opacity = k < 0.1 ? 1 : 1 - (k - 0.1) / 0.9; }
@@ -1606,9 +1612,10 @@ function cbUpdAliens(dt) {
   for (let i = list.length - 1; i >= 0; i--) if (list[i].dead) list.splice(i, 1);
   for (const x of list) {
     // weit weg: nicht zeichnen, nicht rechnen (spart viel bei vielen Lagern)
-    const far = x.dir.angleTo(up0) * R > CBT.simDist && !x.aggro && x.state !== 'air';
+    const far = !x.pvp && x.dir.angleTo(up0) * R > CBT.simDist && !x.aggro && x.state !== 'air';
     if (far !== !!x.far) { x.far = far; x.a.root.visible = !far; }
     if (far) continue;
+    { const dd = x.dir.angleTo(up0) * R; setAlienLod(x.a, CBT.lodDist > 0 && dd > CBT.lodDist + (x.a.lodLo ? -2 : 2)); }   // Fern-Modell ab lodDist (2 m Puffer gegen Flackern)
     // Schatten und Umriss nur in der Nähe (spart bei vielen Gegnern über die Hälfte der Zeichenarbeit)
     const shw = x.dir.angleTo(up0) * R < 38; if (shw !== x.a.shOn) { x.a.shOn = shw; for (const m of x.a.casters) m.castShadow = shw; for (const m of x.a.outs) m.visible = shw && S.outline > 0; }
     x.t += dt; x.cd -= dt; x.st += dt; x.poise = Math.max(0, (x.poise || 0) - dt); x.flinchW = Math.max(0, (x.flinchW || 0) - dt); if (x.flinchW <= 0) x.flinchN = 0; x.shock = Math.max(0, x.shock - dt); x.barT -= dt;
@@ -1623,17 +1630,19 @@ function cbUpdAliens(dt) {
     if (!x.aggro) tgt = null;
     if (CB.boss && CB.boss.on) { const bp = cbFeet(CB.boss, V()); if (bp.distanceTo(my) < 26) { tgt = bp; tgtR = 2.2 * (CB.boss.scaleK || 1.35) / 1.35; isBoss = true; } }
     if (p.dead > 0 && !isBoss) tgt = null;
+    if (x.pvp) tgt = null;
     x.reactT = Math.max(0, x.reactT - dt); x.flatT = Math.max(0, x.flatT - dt); x.slowT = Math.max(0, x.slowT - dt); x.alertT = Math.max(0, x.alertT - dt);
     if (x.state === 'air') {
       // geschleudert: Flugbahn, Drehung, Landung
       const u = V().copy(x.air).normalize(); x.airV.addScaledVector(u, -26 * dt); x.air.addScaledVector(x.airV, dt);
       const L = x.air.length(), gh = world.ground.H(x.air.x / L, x.air.y / L, x.air.z / L);
       x.a.root.position.copy(x.air); x.a.root.rotateOnWorldAxis(tA.copy(x.spin).normalize(), x.spin.length() * dt);
-      if (L <= gh && x.airV.dot(u) < 0) { x.dir.copy(x.air).normalize(); x.state = 'stun'; x.st = 0; x.vel.set(0, 0, 0); game.fx.burst(V().copy(x.dir).multiplyScalar(gh), game.mp.body(0, 0.35), 6, 4, 0.14 + x.T.r * 0.08); sfx('hit'); cbDamage(x, x.max * 0.04, null, 0, '#bbbbbb'); }
+      if (L <= gh && x.airV.dot(u) < 0) { const fall = Math.max(0, -x.airV.dot(u) - 14); x.dir.copy(x.air).normalize(); x.state = 'stun'; x.st = 0; x.vel.set(0, 0, 0); if (fall > 0) cbDamage(x, x.max * Math.min(0.25, fall * 0.006), null, 0, '#bbbbbb'); game.fx.burst(V().copy(x.dir).multiplyScalar(gh), game.mp.body(0, 0.35), 6, 4, 0.14 + x.T.r * 0.08); sfx('hit'); cbDamage(x, x.max * 0.04, null, 0, '#bbbbbb'); }
       cbFlashMat(x, dt); continue;
     }
     const mu = x.dir;
     let want = V(), dist = 1e9;
+    if (x.pvp) want.copy(cbRivalThink(x, dt, ppos, p));
     if (tgt) { const to = V().copy(tgt).sub(my); dist = to.length(); to.addScaledVector(mu, -to.dot(mu)); const tl = to.length(); if (tl > 1e-4) to.divideScalar(tl); x.face = to.clone();
       const reach = x.E.reach + x.T.r * 0.5 + tgtR;
       if (x.state === 'walk' && dist > reach) want.copy(to).multiplyScalar(x.T.speed * (dist > 45 ? 0.5 : 1) * (x.slowT > 0 ? 0.4 : 1));
@@ -1643,7 +1652,7 @@ function cbUpdAliens(dt) {
         else if (dist <= reach + 0.9) { if (isBoss) cbHurtBoss(x.dmg); else cbHurtPlayer(x.dmg); }
       }
     }
-    if (!tgt && x.state === 'walk') {
+    if (!tgt && !x.pvp && x.state === 'walk') {
       // Umherstreifen ohne Ziel
       x.wanderT -= dt; if (x.wanderT <= 0) { x.wanderT = 2 + Math.random() * 4; if (Math.random() < 0.4) x.wander.set(0, 0, 0); else { x.wander.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5); if (x.home && x.home.angleTo(x.dir) * R > 7) x.wander.copy(x.home).sub(x.dir); x.wander.addScaledVector(mu, -x.wander.dot(mu)).normalize().multiplyScalar(x.T.speed * 0.3); } }
       want.copy(x.wander); if (x.wander.lengthSq() > 1e-4) x.face = x.wander.clone().normalize();
@@ -1661,7 +1670,7 @@ function cbUpdAliens(dt) {
     x.leanV.addScaledVector(x.lean, -70 * dt).multiplyScalar(Math.exp(-9 * dt)); x.lean.addScaledVector(x.leanV, dt); x.lean.addScaledVector(x.dir, -x.lean.dot(x.dir));
     const H = world.ground.H(x.dir.x, x.dir.y, x.dir.z);
     const rise = x.state === 'rise' ? Math.min(1, x.st / 0.7) : 1;
-    let yOff = -(1 - rise) * x.T.h; if (x.lunge > 0) { x.lunge -= dt; yOff += Math.sin(x.lunge / 0.25 * Math.PI) * 0.25; }
+    let yOff = -(1 - rise) * x.T.h; if (x.pvp) yOff += x.jh; if (x.lunge > 0) { x.lunge -= dt; yOff += Math.sin(x.lunge / 0.25 * Math.PI) * 0.25; }
     placeLike(x.a.root, x.dir, x.face || V().set(0, 0, 1), H + yOff);
     // Lehnen anwenden (um die Füße)
     const lf = x.lean.length(); if (lf > 1e-4) { const ax = V().crossVectors(x.dir, x.lean).normalize(); x.a.root.rotateOnWorldAxis(ax, Math.min(1.1, lf)); }
@@ -1670,6 +1679,7 @@ function cbUpdAliens(dt) {
     let sy = 1 - x.sq * 0.22, sxz = 1 + x.sq * 0.16;
     if (x.flatT > 0) { const fm = x.flatMax || 1, e = x.flatT / fm; const pop = e < 0.15 ? 1 - e / 0.15 : 0; sy = 0.22 + 0.78 * pop * (1 + Math.sin(pop * Math.PI) * 0.25); sxz = 1.35 - 0.35 * pop; }
     x.a.root.scale.set(sxz, Math.max(0.15, sy), sxz);
+    if (x.pvp) { cbRivalPose(x, dt); cbFlashMat(x, dt); continue; }
     if (x.react === 'shock' && x.reactT > 0) { const e = x.reactT / x.reactMax; x.a.root.rotateOnWorldAxis(tA.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize(), (Math.random() - 0.5) * 0.25 * e); }
     if (x.react === 'pull' && x.reactT > 0) x.a.root.rotateOnWorldAxis(x.dir, Math.sin(x.t * 25) * 0.15);
     if (x.state === 'wind') { const k = Math.min(1, x.st / x.E.wind); const ax = cbSideAxis(x); if (ax) x.a.root.rotateOnWorldAxis(ax, -0.35 * k); x.a.arms[0].rotation.x = x.a.arms[1].rotation.x = -2.2 * k; }
@@ -1726,7 +1736,7 @@ function combatRender(dt, cam) {
   if (CB.slowReal > 0) { const k = 1 - CB.slowReal / CB.slowMax, env = Math.sin(Math.min(1, k * 1.3) * Math.PI / 2); cam.fov += CBT.slowFov * env; cam.updateProjectionMatrix(); CB.shake = Math.max(CB.shake, 0.12 * env); }
   if (CB.shake > 0.001) { const s = CB.shake * CB.shake * 0.35; cam.position.x += (Math.random() - 0.5) * s; cam.position.y += (Math.random() - 0.5) * s; cam.position.z += (Math.random() - 0.5) * s; }
   cam.updateMatrixWorld();
-  cbUpdStrands(dt, cam); cbLaserUpd(dt, cam);
+  cbUpdStrands(dt, cam); cbLaserUpd(dt, cam); cbSpearRender(dt, cam);
   // Zauberstab im Bild
   const sp = p.vel.length() / 7, bx = Math.sin(p.bob * 0.8) * 0.012 * sp, by = Math.abs(Math.cos(p.bob * 0.8)) * 0.012 * sp;
   const W = vm.wand, ego = g.view === 1 && p.dead <= 0;
@@ -1755,10 +1765,10 @@ function combatRender(dt, cam) {
   if (A.bat) A.bat.visible = batOn;
   if (vm.bat) {
     vm.bat.visible = ego && batOn;
-    if (batOn) { const k = 1 - CB.swingT / BAT_T; const a = -0.6 + k * 6.6 * BAT_SPINS; vm.bat.position.set(Math.cos(a) * 0.55, -0.25 - Math.sin(k * Math.PI) * 0.05, -0.45 + Math.sin(a) * 0.35); vm.bat.rotation.set(-Math.PI / 2 + 0.25, 0, 0); vm.bat.rotation.y = -a + Math.PI / 2; vm.bat.rotateZ(-1.2); }
+    if (batOn) { const a = cbBatPose(BAT_T - CB.swingT).a; vm.bat.position.set(Math.cos(a) * 0.55, -0.25, -0.45 + Math.sin(a) * 0.35); vm.bat.rotation.set(-Math.PI / 2 + 0.25, 0, 0); vm.bat.rotation.y = -a + Math.PI / 2; vm.bat.rotateZ(-1.2); }
   }
   // Schulter: Rundumschlag dreht die Figur
-  if (g.view === 3 && batOn) { const k = 1 - CB.swingT / BAT_T; A.g.rotateY(-k * Math.PI * 2 * BAT_SPINS); A.arm.rotation.x = -0.2; A.arm.rotation.y = 0.9; }
+  if (g.view === 3 && batOn) { const P = cbBatPose(BAT_T - CB.swingT); A.g.rotateY(P.twist); A.arm.rotation.x = -p.pitch * 0.6 - 0.25; A.arm.rotation.y = P.armY; }
   else if (g.view === 3 && CB.cast > 0 && !CB.mel) A.arm.rotation.x -= CB.cast * 0.6;
 }
 
@@ -1855,6 +1865,20 @@ function cbBuildTools() {
   const f2 = (v) => (+v).toFixed(2).replace('.', ',');
   const cyc = (r, label, key, opts, names, on) => btn(r, label + ': ' + names[CBT[key]], (b) => { CBT[key] = opts[(opts.indexOf(CBT[key]) + 1) % opts.length]; b.textContent = label + ': ' + names[CBT[key]]; if (on) on(); });
   const head = (t) => box.append(el('div', 'hint', t));
+  head('Spieler gegen Spieler (Test)');
+  r = row();
+  btn(r, 'Gegenspieler spawnen (N)', () => cbSpawnRivalAhead());
+  btn(r, 'Alle Gegenspieler weg', () => { CB.aliens.forEach((x) => { if (x.pvp) { x.dead = true; world.scene.remove(x.a.root); } }); });
+  btn(r, 'Ausrüstung fällt beim Tod: ' + (CBT.fullLoot ? 'an' : 'aus'), (b) => { CBT.fullLoot = !CBT.fullLoot; b.textContent = 'Ausrüstung fällt beim Tod: ' + (CBT.fullLoot ? 'an' : 'aus'); });
+  slider('Treffsicherheit Gegenspieler', 'rivalAcc', 0, 1, 0.05, f2);
+  slider('Gegenspieler greifen an ab m', 'rivalSight', 10, 120, 5, (v) => String(v));
+  head('Baseballschläger');
+  slider('Rückstoß (x)', 'batKnock', 0.2, 3, 0.05, f2);
+  slider('Mindest-Steigung (0 = nur Blickwinkel)', 'batUp', 0, 1, 0.05, f2);
+  head('Blitzspeer');
+  slider('Wurfgeschwindigkeit m/s', 'spearSpeed', 20, 140, 2, (v) => String(v));
+  slider('Schwerkraft (Bogen)', 'spearGrav', 0, 30, 0.5, f2);
+  slider('Betäubung s', 'stunT', 0, 4, 0.1, f2);
   head('Planet-Fähigkeit');
   r = row();
   cyc(r, 'Explosion', 'plStyle', PL_STYLES, PL_STYLE_NAME, () => cbRebuildPlanets());
@@ -1906,6 +1930,7 @@ function cbBuildTools() {
   slider('Gegner pro Lager (±2)', 'campSize', 3, 25, 1, (v) => String(v));
   r = row(); btn(r, 'Lager neu verteilen', () => { CB.aliens.forEach((x) => { x.dead = true; world.scene.remove(x.a.root); }); cbMakeCamps(); });
   slider('Gegner aktiv bis Entfernung m (mehr = schwerer für den PC)', 'simDist', 40, 200, 5, (v) => String(v));
+  slider('Vereinfachtes Monster-Modell ab m (0 = aus)', 'lodDist', 0, 100, 5, (v) => v ? String(v) : 'aus');
   slider('Deko gezeichnet bis m (hinter dem Horizont unsichtbar)', 'propDist', 60, 480, 10, (v) => String(v));
   slider('Test-Tier für Tasten 1–6 (1–3 Stufe 1, 4–7 Stufe 2, 8–10 Stufe 3)', 'testTier', 1, 10, 1, (v) => String(v));
   slider('Kettenblitz Sprünge', 'chainJumps', 0, 8, 1, (v) => String(v));
@@ -2023,7 +2048,7 @@ function cbStatLine(it) {
 function cbScore(it) { return it.slot === 'armor' ? it.hp + it.def * 8 : (it.dmg[0] + it.dmg[1]) / 2; }
 function cbToggleInv() {
   if (!CB) return;
-  CB.inv = !CB.inv; const inv = $('#cbInv');
+  CB.inv = !CB.inv; const inv = $('#cbInv'); if (!CB.inv) CB.lootBag = null;
   if (CB.inv) { game.paused = true; game.mouseDown = false; if (document.pointerLockElement) document.exitPointerLock(); cbRenderInv(); inv.hidden = false; $('#pause').hidden = true; }
   else { inv.hidden = true; game.paused = false; last = performance.now(); requestLock(); }
 }
@@ -2036,6 +2061,13 @@ function cbCard(it, onClick, cmp) {
 function cbRenderInv() {
   const inv = $('#cbInv'); inv.textContent = '';
   const box = el('div', 'box'); box.append(el('h2', '', 'INVENTAR'));
+  if (CB.lootBag) {
+    const B = CB.lootBag; box.append(el('div', 'hint', cbBagTitle(B) + ' (' + B.items.length + ') · Klick nimmt einen Gegenstand in deinen Beutel'));
+    const lb = el('div', 'cb-bag'); if (!B.items.length) lb.append(el('div', 'hint', 'Leer.'));
+    B.items.forEach((it, i) => lb.append(cbCard(it, () => { B.items.splice(i, 1); CB.bag.unshift(it); sfx('coin', 1); if (!B.items.length) cbBagEmpty(B); cbRenderInv(); }, CB.eq[it.slot])));
+    box.append(lb);
+    if (B.items.length) { const rr = el('div', 'row'); const all = el('button', 'btn pri', 'Alles nehmen'); all.type = 'button'; all.onclick = () => { CB.bag.unshift(...B.items); cbBagEmpty(B); sfx('coin', 3); cbRenderInv(); }; rr.append(all); box.append(rr); }
+  }
   box.append(el('div', 'hint', 'Klick auf einen Gegenstand im Beutel rüstet ihn aus, der alte wandert in den Beutel. I oder Esc schließt.'));
   const eq = el('div', 'cb-eq');
   ['wand', 'armor', 'ability', 'ring'].forEach((s) => { const w = el('div'); w.append(el('div', 'hint', CB_SLOT[s])); w.append(cbCard(CB.eq[s])); eq.append(w); });
@@ -2047,4 +2079,274 @@ function cbRenderInv() {
   box.append(bag);
   const r = el('div', 'row'); const c = el('button', 'btn pri', 'Weiter kämpfen'); c.type = 'button'; c.onclick = cbToggleInv; r.append(c); box.append(r);
   inv.append(box);
+}
+
+// ================= Spieler gegen Spieler (Test): Gegenspieler als NPC, Blitzspeer, Beutel =================
+// Später echte Spieler über den Server; hier spielt ein NPC denselben Ablauf durch (bis 8 + du = 9 pro Planet).
+const RIVAL_NAMES = ['Nova', 'Kiro', 'Vex', 'Luma', 'Tarn', 'Iska', 'Brix', 'Oro'];
+const RIVAL_COLS = ['#ff8a7a', '#8fe39a', '#ffd35a', '#b77cff', '#6fd3ff', '#ff7ce0', '#ffb02e', '#9fb4ff'];
+const AT_RIVAL = { h: 1.95, r: 0.5, speed: 7, label: 'Spieler' };
+const E_RIVAL = { hp: 100, dmg: 10, xp: 120, reach: 3, cd: 1, wind: 0.3, w: 0 };
+const cbRivals = () => CB.aliens.filter((x) => x.pvp && !x.dead);
+const cbBagTitle = (B) => B.name === 'dir' ? 'Dein Beutel' : 'Beutel von ' + B.name;
+function cbRivalCols(hex, name) {
+  const a = new THREE.Color(hex), h = {}; a.getHSL(h); const mk = (dh, s, l) => '#' + new THREE.Color().setHSL((h.h + dh + 1) % 1, s, l).getHexString();
+  const c = { a: mk(0, 0.6, 0.5), b: mk(0.06, 0.5, 0.4), glow: mk(0, 0.8, 0.65), c3: mk(0.12, 0.6, 0.55), acc: mk(0.45, 0.65, 0.6), hue: h.h, from: name + 's Planet' };
+  c.all = [c.glow, c.acc, c.c3, c.a, c.b]; return c;
+}
+function cbStarterEq() {
+  const m = (s, k) => Object.assign(cbMakeItem(s, 1, CB.cols, k), { starter: true });
+  return { wand: m('wand'), armor: m('armor'), ability: m('ability', 'chain'), ring: m('ring') };
+}
+function cbNameTag(text, col) {
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const x = cv.getContext('2d');
+  x.font = '800 34px "Hanken Grotesk", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 6; x.strokeStyle = 'rgba(0,0,0,.7)'; x.strokeText(text, 128, 32); x.fillStyle = col; x.fillText(text, 128, 32);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, toneMapped: false })); sp.scale.set(1.6, 0.4, 1); return sp;
+}
+function cbSpawnRival(dir) {
+  if (cbRivals().length >= 8) { cbToast('Höchstens 9 Spieler pro Planet (du + 8)', '#ffb02e'); return null; }
+  const used = new Set(cbRivals().map((x) => x.name)); let ni = RIVAL_NAMES.findIndex((n) => !used.has(n)); if (ni < 0) ni = 0;
+  const name = RIVAL_NAMES[ni], col = RIVAL_COLS[ni];
+  const A = makeAstronaut2(), mat = toon({ vertexColors: true, emissive: new THREE.Color(0, 0, 0) }); mat.color.set(col).lerp(new THREE.Color('#ffffff'), 0.35);
+  A.g.traverse((o) => { if (o.isMesh && o.name !== 'outline' && o.material && o.material.vertexColors && o.material.emissive && o.material.emissive.getHex() === 0) o.material = mat; });
+  const arm2 = A.g.children.find((o) => o.isMesh && o.position.x < -0.4 && o.position.y > 1.2) || A.arm;
+  const body = A.g.children.find((o) => o.isMesh && o.material === mat);
+  const shadow = A.g.children.find((o) => o.isMesh && o.material && o.material.transparent && !o.material.vertexColors) || null;
+  const tier = clamp(CB.tier + Math.floor(Math.random() * 3) - 1, 1, 10), cols = cbRivalCols(col, name);
+  const eq = { wand: cbMakeItem('wand', tier, cols), armor: cbMakeItem('armor', tier, cols), ability: cbMakeItem('ability', tier, cols, Math.random() < 0.5 ? 'chain' : 'bat'), ring: cbMakeItem('ring', tier, cols) };
+  const W = cbGunMesh(eq.wand, 1); W.rotation.x = Math.PI / 2; W.position.set(0, 0.02, 0.5); W.scale.setScalar(1.6); A.arm.add(W); A.gun.visible = false; A.blade.visible = false;
+  let Bt = null; if (eq.ability.kind === 'bat') { Bt = cbBatMesh(eq.ability.cols, 1); Bt.rotation.x = Math.PI / 2; Bt.position.set(0, 0, 0.3); Bt.scale.setScalar(1.15 * ST_BAT.scale[abSt(eq.ability)]); Bt.visible = false; A.arm.add(Bt); }
+  const tag = cbNameTag(name + ' · T' + tier, col); tag.position.y = 2.45; A.g.add(tag);
+  const a = { root: A.g, body, mat, dome: null, arms: [A.arm, arm2], legs: A.legs, type: 'spieler', T: AT_RIVAL, shadow, astro: A };
+  a.casters = []; a.outs = []; A.g.traverse((o) => { if (o.isMesh && o.castShadow) a.casters.push(o); if (o.name === 'outline') a.outs.push(o); }); a.shOn = true;
+  world.scene.add(A.g);
+  const hp = 100 + eq.armor.hp;
+  const x = { a, type: 'spieler', T: AT_RIVAL, E: E_RIVAL, dir: dir.clone().normalize(), vel: V(), hp, max: hp, dmg: 0, cd: 0, flash: 0, t: 0, state: 'rise', st: 0, lean: V(), leanV: V(), air: V(), airV: V(), spin: V(), shock: 0, barT: 0, pull: V(), dead: false, aggro: true, wander: V(), wanderT: 0, sq: 0, sqV: 0, react: null, reactT: 0, flatT: 0, slowT: 0, alertT: 0, hitDir: V(),
+    pvp: true, name, col, tier, eq, loot: [], fireCd: 1.2, abCd: 2 + Math.random() * 2, strafe: 1, strafeT: 0, jh: 0, jv: 0, batT: 0, batHit: false, wandM: W, batM: Bt, aimP: 0, bob: 0, recoil: 0, fighting: false };
+  const pos = V().copy(x.dir).multiplyScalar(world.ground.H(x.dir.x, x.dir.y, x.dir.z));
+  cbRing(pos, x.dir, 3, col, 0.5, 2); cbFlash(V().copy(pos).addScaledVector(x.dir, 1), 2, col, 0.3); sfx('warp');
+  CB.aliens.push(x); cbToast(name + ' ist gelandet · Tier ' + tier + ' · ' + CB_ABIL[eq.ability.kind].name, col);
+  return x;
+}
+function cbSpawnRivalAhead() {
+  const up = V().copy(game.p.pos).normalize(), f = V().copy(game.p.f).addScaledVector(up, -game.p.f.dot(up)).normalize();
+  const a = (22 + Math.random() * 8) / R, side = V().crossVectors(f, up).multiplyScalar((Math.random() - 0.5) * 0.6);
+  return cbSpawnRival(V().copy(up).multiplyScalar(Math.cos(a)).addScaledVector(f.add(side).normalize(), Math.sin(a)).normalize());
+}
+// Gegenspieler: Kampf auf Abstand (Seitwärts, Sprünge), Zauberstab, Blitzspeer oder Schläger-Sturm; ohne Kampf Beutel plündern
+function cbRivalThink(x, dt, ppos, p) {
+  const mu = x.dir, my = x.fp; x.fireCd -= dt; x.abCd -= dt; x.strafeT -= dt; x.recoil = Math.max(0, x.recoil - dt * 6);
+  if (x.jh > 0 || x.jv > 0) { x.jv -= 24 * dt; x.jh += x.jv * dt; if (x.jh <= 0) { x.jh = 0; x.jv = 0; } }
+  const want = V();
+  if (x.state === 'stun' || x.state === 'rise') { x.batT = 0; return want; }
+  const to = V().copy(ppos).sub(my), pd = to.length(); to.addScaledVector(mu, -to.dot(mu)); const tl = to.length(); if (tl > 1e-4) to.divideScalar(tl); else to.copy(x.face || V().set(0, 0, 1));
+  const side = V().crossVectors(mu, to), sp = AT_RIVAL.speed;
+  x.aimP = Math.atan2((ppos.length() + 1) - (my.length() + 1.35 + x.jh), Math.max(1, tl));
+  x.fighting = p.dead <= 0 && !game.inBase && pd < CBT.rivalSight;
+  if (x.batT > 0) {
+    x.batT -= dt; const tt = BAT_T - x.batT; x.face = to.clone(); want.copy(to).multiplyScalar(sp * 0.45);
+    if (tt >= BAT_WIND && !x.batW) { x.batW = true; sfx('swing'); }
+    if (!x.batHit && tt >= BAT_HIT) { x.batHit = true; const ab = x.eq.ability, st = abSt(ab);
+      if (pd < ST_BAT.reach[st] + 1 && p.dead <= 0 && !game.inBase) { const up = V().copy(ppos).normalize(); const dir = V().copy(to).addScaledVector(up, 0.5 + Math.random() * 0.4).normalize();
+        cbHurtPlayer(roll(ab.dmg) * 1.4 + roll(x.eq.ring.dmg), x); cbKnockPlayer(dir.multiplyScalar(ST_BAT.knock[st] * CBT.batKnock * 0.7)); sfx('slam'); sfx('hit'); cbFlash(V().copy(ppos).addScaledVector(up, 1), 1.4, '#ffffff', 0.12); } }
+    return want;
+  }
+  if (x.fighting) {
+    x.face = to.clone();
+    const ab = x.eq.ability, bat = ab.kind === 'bat';
+    if (x.fireCd <= 0 && pd < 50) { x.fireCd = 0.42 + Math.random() * 0.35; cbRivalFire(x, ppos, p); }
+    if (bat && x.abCd <= 0 && pd < 18) {
+      if (pd < ST_BAT.reach[abSt(ab)] - 0.6) { x.batT = BAT_T; x.batHit = false; x.batW = false; x.abCd = CB_ABIL.bat.cd * (0.5 + Math.random() * 0.4); }
+      want.copy(to).multiplyScalar(sp * 1.55); return want;
+    }
+    const ideal = 11 + (x.name.charCodeAt(0) % 4) * 1.5;
+    if (x.strafeT <= 0) { x.strafeT = 0.6 + Math.random() * 1.2; x.strafe = Math.random() < 0.5 ? -1 : 1; if (Math.random() < 0.3 && x.jh <= 0) x.jv = 8.5; }
+    want.copy(to).multiplyScalar(clamp((pd - ideal) / 4, -1, 1) * sp).addScaledVector(side, x.strafe * sp * 0.75);
+    if (!bat && x.abCd <= 0 && pd < 40) { x.abCd = 4 + Math.random() * 3; cbRivalSpear(x, ppos, p); }
+    return want;
+  }
+  // nicht im Kampf: nächsten Beutel plündern
+  let bag = null, bd = 40; for (const B of CB.P.bags) { if (!B.on) continue; const d = B.pos.distanceTo(my); if (d < bd) { bd = d; bag = B; } }
+  if (bag) { const tb = V().copy(bag.pos).sub(my); tb.addScaledVector(mu, -tb.dot(mu)); if (tb.lengthSq() > 1e-6) tb.normalize(); x.face = tb.clone(); want.copy(tb).multiplyScalar(sp); if (bd < 1.6) cbBagTake(bag, x); return want; }
+  // sonst: Kampf suchen
+  if (pd < 160 && p.dead <= 0 && !game.inBase) { x.face = to.clone(); want.copy(to).multiplyScalar(sp * 0.6); return want; }
+  x.wanderT -= dt; if (x.wanderT <= 0) { x.wanderT = 2 + Math.random() * 3; x.wander.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5); x.wander.addScaledVector(mu, -x.wander.dot(mu)).normalize().multiplyScalar(sp * 0.4); }
+  want.copy(x.wander); if (x.wander.lengthSq() > 1e-4) x.face = x.wander.clone().normalize();
+  return want;
+}
+function cbRivalMuzzle(x) {
+  const up = x.dir, f = x.face || V().set(0, 0, 1), r = V().crossVectors(f, up).normalize();
+  return cbFeet(x, V()).addScaledVector(up, 1.35 + x.jh).addScaledVector(f, 0.75).addScaledVector(r, 0.45);
+}
+function cbRivalFire(x, ppos, p) {
+  const from = cbRivalMuzzle(x), tgt = V().copy(ppos).addScaledVector(V().copy(ppos).normalize(), 1.0);
+  tgt.addScaledVector(p.vel, from.distanceTo(tgt) / 55 * Math.random());
+  const k = (1 - CBT.rivalAcc) * 0.22, dir = tgt.sub(from).normalize().add(V().set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(k)).normalize();
+  const b = cbFrom(CB.P.bolts); b.owner = x; b.cols = x.eq.wand.cols; b.tgt = null; b.on = true; b.life = 1.4; b.pos.copy(from); b.vel.copy(dir).multiplyScalar(55); b.rico = 0; b.hits = b.hits || new Set(); b.hits.clear();
+  b.m.visible = true; b.m.position.copy(from); b.m.material.color.set('#ffffff'); b.h.material.color.set(x.eq.wand.cols.glow);
+  b.dmg = roll(x.eq.wand.dmg) + roll(x.eq.ring.dmg); x.recoil = 1;
+  if (from.distanceTo(p.pos) < 40) sfx('zap', 1.05 + Math.random() * 0.1);
+}
+function cbRivalSpear(x, ppos, p) {
+  const ab = x.eq.ability, from = cbRivalMuzzle(x), up = V().copy(ppos).normalize(), tgt = V().copy(ppos).addScaledVector(up, 1.0);
+  const t = from.distanceTo(tgt) / CBT.spearSpeed; tgt.addScaledVector(p.vel, t * 0.85).addScaledVector(up, 0.5 * CBT.spearGrav * t * t);
+  const k = (1 - CBT.rivalAcc) * 0.12, dir = tgt.sub(from).normalize().add(V().set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(k)).normalize();
+  const cols = cbChainCols(ab.cols); cols.w = ST_CHAIN.width[abSt(ab)];
+  cbSpearThrow(from, dir, x, (roll(ab.dmg) + roll(x.eq.ring.dmg)) * 1.6, cols, abSt(ab)); x.recoil = 1.5;
+}
+// Pose: Laufen, Zielen mit dem Stab, Schlag mit dem Schläger, Zucken bei Betäubung
+function cbRivalPose(x, dt) {
+  const A = x.a.astro, sp = x.vel.length(); x.bob += sp * dt;
+  A.legs[0].rotation.x = Math.sin(x.bob * 1.6) * 0.6 * Math.min(1, sp / 6); A.legs[1].rotation.x = -A.legs[0].rotation.x;
+  if (x.jh > 0.05) { A.legs[0].rotation.x = -0.5; A.legs[1].rotation.x = 0.35; }
+  const batOn = x.batT > 0;
+  if (x.wandM) x.wandM.visible = !batOn; if (x.batM) x.batM.visible = batOn;
+  if (batOn) { const P = cbBatPose(BAT_T - x.batT); x.a.root.rotateY(P.twist); A.arm.rotation.set(-0.25, P.armY, 0); }
+  else A.arm.rotation.set(x.fighting ? -x.aimP - x.recoil * 0.25 : 1.1, 0, 0);
+  A.helm.rotation.x = x.fighting ? -x.aimP * 0.4 : 0;
+  if (x.state === 'stun') { const ax = cbSideAxis(x); if (ax) x.a.root.rotateOnWorldAxis(ax, 0.35 * clamp(1 - x.st / 0.7, 0, 1)); }
+  if (x.react === 'shock' && x.reactT > 0) { const e = x.reactT / x.reactMax; x.a.root.rotateOnWorldAxis(tA.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize(), (Math.random() - 0.5) * 0.2 * e); A.arm.rotation.x += (Math.random() - 0.5) * 1.5; if (Math.random() < 0.4) game.fx.spark(cbCenter(x, V()), Math.random() < 0.5 ? new THREE.Color('#ffffff') : new THREE.Color('#ffe066'), 1, 3, 0.05); }
+}
+// Schläger: einmal ausholen, ein Schlag. Winkel für Bildschirm-Modell (a), Arm und Oberkörper der Figur
+function cbBatPose(tt) {
+  const w = clamp(tt / BAT_WIND, 0, 1), s = clamp((tt - BAT_WIND) / 0.14, 0, 1), r = clamp((tt - BAT_WIND - 0.14) / (BAT_T - BAT_WIND - 0.14), 0, 1);
+  const ew = 1 - Math.pow(1 - w, 3), es = s * s * (3 - 2 * s), er = 1 - Math.pow(1 - r, 2);
+  if (tt < BAT_WIND) return { a: -0.6 + 1.5 * ew, armY: -1.5 * ew, twist: -0.5 * ew };
+  if (s < 1) return { a: 0.9 - 4.5 * es, armY: -1.5 + 3.2 * es, twist: -0.5 + 1.3 * es };
+  return { a: -3.6 + 0.6 * er, armY: 1.7 - 0.8 * er, twist: 0.8 - 0.8 * er };
+}
+function cbBatDir(look, up) { const d = V().copy(look); const u = d.dot(up); if (u < CBT.batUp) d.addScaledVector(up, CBT.batUp - u); return d.normalize(); }
+function cbBatHit() {
+  const ab = CB.eq.ability, st = abSt(ab), p = game.p, up = V().copy(p.pos).normalize(), c = V().copy(p.pos).addScaledVector(up, 1);
+  const o = V(), look = V(); aimRay(o, look);
+  const flat = V().copy(look).addScaledVector(up, -look.dot(up)); if (flat.lengthSq() < 1e-4) flat.copy(p.f); flat.normalize();
+  const dir = cbBatDir(look, up), pow = ST_BAT.knock[st] * CBT.batKnock, reach = ST_BAT.reach[st];
+  let n = 0;
+  for (const x of CB.aliens) {
+    if (x.dead || x.far || x.ally) continue; const tc = cbCenter(x, V()), d = V().copy(tc).sub(c); if (d.length() - x.T.r > reach) continue;
+    const df = V().copy(d).addScaledVector(up, -d.dot(up)), dl = df.length(); if (dl > 1.3 && df.dot(flat) / dl < 0.3) continue;   // nur vorne (etwa 145°)
+    const spd = pow / Math.sqrt(Math.max(0.6, x.T.r));
+    x.batKill = V().copy(dir).multiplyScalar(spd * 0.9);
+    cbDamage(x, abilDmg(ab) * 1.4, dir, 6, '#ffd35a', true);
+    if (!x.dead) cbLaunchV(x, V().copy(dir).multiplyScalar(spd));
+    x.batKill = null; game.fx.spark(tc, new THREE.Color('#ffffff'), 10, 9, 0.08); n++;
+  }
+  const hp = V().copy(c).addScaledVector(flat, 2.2);
+  cbRing(hp, flat, reach * 0.55, ab.cols.glow, 0.22, 2);
+  if (n) { sfx('slam'); sfx('hit'); cbFlash(hp, 1.4, '#ffffff', 0.12); cbShake(0.4); hitMark(); }
+}
+function cbLaunchV(x, v) {
+  if (x.ally) return;
+  const feet = x.state === 'air' ? V().copy(x.air) : cbFeet(x, V()); x.state = 'air'; x.air.copy(feet).addScaledVector(V().copy(feet).normalize(), 0.25 + (x.jh || 0));
+  x.airV.copy(v); x.spin.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize().multiplyScalar(4 + v.length() * 0.25);
+  if (x.pvp) { x.jh = 0; x.jv = 0; x.batT = 0; }
+}
+// Spieler: Rückstoß und Betäubung
+function cbKnockPlayer(v) {
+  const p = game.p, up = V().copy(p.pos).normalize(), vu = v.dot(up);
+  p.kb = (p.kb || V()).copy(v).addScaledVector(up, -vu);
+  if (vu > 0) { p.vr = Math.max(p.vr, vu); p.onGround = false; p.pos.addScaledVector(up, 0.05); }
+}
+function cbStunPlayer(t) {
+  if (CBT.god || game.inBase) return;
+  CB.pstun = Math.max(CB.pstun || 0, t); game.mouseDown = false; CB.mel = null;
+  let s = $('#cbStun'); if (!s) { s = el('div', 'cb-ui'); s.id = 'cbStun'; s.style.cssText = 'position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 120px rgba(255,224,102,.55);display:flex;align-items:flex-start;justify-content:center;padding-top:22vh;font:900 28px Orbitron,sans-serif;letter-spacing:.2em;color:#ffe066;text-shadow:0 0 12px #ffb02e;opacity:0;transition:opacity .15s'; s.textContent = 'BETÄUBT'; $('#game').append(s); }
+  sfx('zap', 0.5);
+}
+// Blitzspeer: Skillshot mit leichtem Bogen, Treffer betäubt
+function cbSpearCast(ab) {
+  const aim = cbAim(), from = cbWandTip(V()), dir = V().copy(aim.point).sub(from).normalize();
+  const cols = cbChainCols(ab.cols); cols.w = ST_CHAIN.width[abSt(ab)];
+  cbSpearThrow(from, dir, null, abilDmg(ab) * 1.6, cols, abSt(ab));
+}
+function cbSpearThrow(from, dir, owner, dmg, cols, st) {
+  const s = cbFrom(CB.P.spears); s.on = true; s.pos.copy(from); s.vel.copy(dir).normalize().multiplyScalar(CBT.spearSpeed); s.life = 1.8; s.owner = owner; s.dmg = dmg; s.cols = cols; s.st = st || 0; s.crT = 0.03; s.trav = 0;
+  s.S = cbBoltShape(V().copy(from).addScaledVector(dir, -2.6), from, 0.16); s.glow.m.visible = s.core.m.visible = true;
+  s.glow.m.material.color.copy(cols.mid); s.core.m.material.color.copy(cols.hot);
+  sfx('zap', 0.55); sfx('swing');
+}
+function cbStunX(x, t) {
+  if (x.dead || x.ally) return;
+  if (x.state !== 'air') { x.state = 'stun'; x.st = 0.7 - t; }
+  x.react = 'shock'; x.reactT = t; x.reactMax = t; x.cd = Math.max(x.cd, 0.6); x.batT = 0;
+}
+function cbUpdSpears(dt) {
+  const c = V(), upx = V();
+  for (const s of CB.P.spears) {
+    if (!s.on) continue;
+    s.life -= dt; const p0 = V().copy(s.pos), up = V().copy(s.pos).normalize();
+    s.vel.addScaledVector(up, -CBT.spearGrav * dt); s.pos.addScaledVector(s.vel, dt);
+    const step = s.pos.distanceTo(p0), dn = V().copy(s.pos).sub(p0).normalize(); s.trav += step;
+    // knistern: kurze Funkenbögen rund um den Speer
+    s.crT -= dt; if (s.crT <= 0 && s.trav > 4) { s.crT = 0.08 + Math.random() * 0.05; const q = V().copy(s.pos).addScaledVector(dn, -Math.random() * 2); cbStrandSeg(q, V().copy(q).add(V().set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(1.6)), s.cols); }
+    let hit = null, hitP = false;
+    if (!s.owner) {
+      for (const x of CB.aliens) {
+        if (x.dead || x.far || x.ally) continue; upx.copy(x.state === 'air' ? tA.copy(x.air).normalize() : x.dir); if (x.state === 'air') c.copy(x.air); else cbFeet(x, c);
+        if (x.pvp && x.jh) c.addScaledVector(upx, x.jh);
+        const rr = Math.max(x.T.r, x.T.h * 0.24) + 0.3;
+        for (const k of [0.3, 0.72]) { const t = raySphere(p0, dn, tB.copy(c).addScaledVector(upx, x.T.h * k), rr); if (t >= 0 && t <= step) { hit = x; break; } }
+        if (hit) break;
+      }
+    } else if (game.p.dead <= 0 && !game.inBase) {
+      const pc = V().copy(game.p.pos).addScaledVector(V().copy(game.p.pos).normalize(), 1.0), t = raySphere(p0, dn, pc, 0.75); hitP = t >= 0 && t <= step;
+    }
+    const L = s.pos.length(), gh = world.ground.H(s.pos.x / L, s.pos.y / L, s.pos.z / L);
+    if (hit || hitP || L < gh || s.life <= 0) {
+      s.on = false; s.glow.m.visible = s.core.m.visible = false;
+      game.fx.spark(s.pos, s.cols.hot, hit || hitP ? 14 : 8, 8, 0.08); game.fx.spark(s.pos, s.cols.mid, 8, 6, 0.07);
+      if (hit) {
+        const hc = cbCenter(hit, V()); cbStrandSeg(p0, hc, s.cols); cbFlash(hc, 1.3, '#ffffff', 0.14);
+        cbDamage(hit, s.dmg, dn, 1.5, '#ffe066', true); cbStunX(hit, CBT.stunT); sfx('zap', 0.8); sfx('hit'); hitMark();
+        // Stufe 2/3: Blitz springt auf Gegner in der Nähe über (ohne Betäubung)
+        let from = hc; const used = new Set([hit]);
+        for (let j = 0; j < ST_CHAIN.jumps[s.st]; j++) { let nb = null, nd = 7; for (const o of CB.aliens) { if (o.dead || o.far || o.ally || used.has(o)) continue; const d = cbCenter(o, V()).distanceTo(from); if (d < nd) { nd = d; nb = o; } } if (!nb) break; used.add(nb); const to = cbCenter(nb, V()); cbStrandSeg(from, to, s.cols); cbDamage(nb, s.dmg * 0.4, V().copy(to).sub(from).normalize(), 0.6, null); cbReact(nb, 'shock', 0.4); from = to; }
+      } else if (hitP) { cbHurtPlayer(s.dmg, s.owner); cbStunPlayer(CBT.stunT); cbStrandSeg(p0, V().copy(game.p.pos).addScaledVector(up, 1), s.cols); }
+      else { const g0 = V().copy(s.pos).setLength(gh); cbStrandSeg(p0, g0, s.cols); cbRing(g0, V().copy(g0).normalize(), 1.6, '#' + s.cols.mid.getHexString(), 0.3, 1.5); }
+    }
+  }
+}
+function cbSpearRender(dt, cam) {
+  for (const s of CB.P.spears) {
+    if (!s.on) continue;
+    const head = s.pos, n = V().copy(s.vel).normalize(); s.S.a.copy(head).addScaledVector(n, -2.6); s.S.b.copy(head);
+    cbBoltPts(s.S, s.core.pts, dt, true); for (let i = 0; i < s.core.n; i++) s.glow.pts[i].copy(s.core.pts[i]);
+    const w = (s.cols.w || 1) * clamp(s.trav / 5, 0.35, 1), fl = 0.8 + Math.random() * 0.2, sh = (u) => (0.25 + 0.75 * u) * (u > 0.9 ? (1 - u) / 0.1 * 0.8 + 0.2 : 1);
+    cbRibbonBuild(s.glow, cam, (u) => 0.34 * w * fl * sh(u)); cbRibbonBuild(s.core, cam, (u) => 0.08 * w * sh(u));
+    s.glow.m.material.opacity = 0.55; s.core.m.material.opacity = 1;
+  }
+}
+// Beutel: komplette Ausrüstung eines besiegten Spielers, jeder darf ihn plündern
+function cbDropBag(dir, items, name) {
+  let B = CB.P.bags.find((b) => !b.on); if (!B) B = CB.P.bags.reduce((a, b) => (a.t > b.t ? a : b));
+  B.on = true; B.items = items.slice(); B.name = name; B.t = 0; B.dir.copy(dir).normalize(); B.pos.copy(B.dir).multiplyScalar(world.ground.H(B.dir.x, B.dir.y, B.dir.z));
+  placeOnGround(B.g, B.dir, V().set(0, 0, 1), 0); B.g.visible = true; B.beam.material.color.set(name === 'dir' ? '#6fd3ff' : '#ffd35a');
+  cbRing(B.pos, B.dir, 2.5, '#ffd35a', 0.5, 2); game.fx.burst(V().copy(B.pos).addScaledVector(B.dir, 0.4), new THREE.Color('#8a6a4a'), 6, 3, 0.12);
+}
+function cbBagEmpty(B) { B.on = false; B.g.visible = false; B.items = []; if (CB.nearBag === B) CB.nearBag = null; }
+function cbBagTake(B, x) {
+  const n = B.items.length; x.loot.push(...B.items); const was = cbBagTitle(B); cbBagEmpty(B);
+  if (n) cbToast(x.name + ' hat ' + (was === 'Dein Beutel' ? 'deinen Beutel' : was) + ' geplündert (' + n + ')', x.col);
+}
+function cbUpdBags(dt) {
+  let near = null; const p = game.p;
+  for (const B of CB.P.bags) {
+    if (!B.on) continue; B.t += dt; B.beam.material.opacity = 0.22 + 0.1 * Math.sin(B.t * 3.5); B.sack.rotation.y = Math.sin(B.t * 1.3) * 0.15;
+    if (B.t > 300) { cbBagEmpty(B); continue; }
+    if (!near && !game.inBase && p.dead <= 0 && B.pos.distanceTo(p.pos) < 2.4) near = B;
+  }
+  CB.nearBag = near;
+  const pr = $('#cbPrompt');
+  if (pr && !game.inBase) { if (near) { pr.innerHTML = '<b style="color:#ffb02e">E</b> · ' + cbBagTitle(near) + ' öffnen (' + near.items.length + ')'; pr.hidden = false; } else pr.hidden = true; }
+}
+function cbPlayerDied(src) {
+  const p = game.p, dir = V().copy(p.pos).normalize(); let n = 0;
+  cbLaserSnd(false); CB.pstun = 0;
+  if (CBT.fullLoot) { const items = ['wand', 'armor', 'ability', 'ring'].map((s) => CB.eq[s]).filter((it) => !it.starter); n = items.length; if (n) cbDropBag(dir, items, 'dir'); CB.eq = cbStarterEq(); cbEquipVisuals(); cbHudSlots(); }
+  cbToast((src && src.name ? src.name + ' hat dich besiegt. ' : 'Besiegt. ') + (n ? 'Deine Ausrüstung liegt im Beutel am Boden.' : ''), '#ff5a64');
+}
+function cbRivalDied(x, pos) {
+  const items = [x.eq.wand, x.eq.armor, x.eq.ability, x.eq.ring, ...x.loot];
+  cbDropBag(V().copy(pos).normalize(), items, x.name); cbDropCoins(pos, 12 + Math.floor(Math.random() * 8));
+  cbToast('Du hast ' + x.name + ' besiegt · Beutel mit ' + items.length + ' Gegenständen liegt am Boden', x.col);
 }

@@ -24,6 +24,7 @@
     fxTry: () => { Game.cheat('sig'); ACT.openSignal(); },
     claim: (el) => { if (!S().post) { if (cur !== 'home') go('home'); return; } const n = S().post; const r = Game.claimSignals(); if (!res(r)) return; Sfx.coin(2); flyGain(el, { sig: n }); popTile('i:sig'); toast(n > 1 ? n + ' Signal Cards added to Inventory' : 'Signal Card added to Inventory', 'gold', IC.sigcard, null, { label: 'View', run: () => go('planets', { cur: 'i:sig' }) }); },
     statusSig: () => { if (S().post > 0) runAction('claim'); else go('planets', { cur: 'i:sig' }); },
+    sellCrystals: (el) => { const k = (el && el.dataset.k) || 'all', n = el && el.dataset.n === 'all' ? 'all' : +((el && el.dataset.n) || 1); const r = Game.sellCrystals(k, k === 'all' ? 'all' : n); if (res(r)) { Sfx.coin(2); flyGain(el, { staub: r.staub }); toast(r.n + (r.n > 1 ? ' Crystals' : ' Crystal') + ' sold · +' + de(r.staub) + ' Dust', 'gold', IC.staub); } },
     collectAll: (el) => { const r = Game.collectAll(); if (!r.n) { toast('No Chest is ready yet', 'err'); return; } gotChests(el, r.gain); },
     collect: (el) => { const r = Game.collect(el.dataset.slot); if (res(r)) gotChests(el, r.gain); },
     openChests: (el) => { if (lootOpen) return; const k = (el && el.dataset.k) || 'all', n = el && el.dataset.n === 'all' ? 'all' : +((el && el.dataset.n) || 1); const hold = lootHold(); const r = Game.openChests(k, k === 'all' ? 'all' : n); if (res(r)) lootShow(r, hold); else hold.release(); },
@@ -55,6 +56,8 @@
     tutGo: () => { const st = S().tut ? S().tut.step : 99; if (TUT[st]) { Sfx.tab(); TUT[st].run(); } },
     tutSkip: () => confirmBox('Skip the tutorial?', 'The steps will be done for you: your first planet is revealed and placed on a slot, and Slots 2 and 3 are unlocked with your account-bound Keys. The Practice Planet stays in your Inventory.', 'Yes, skip', 'primary', () => { Game.tutSkip(); renderTut(); toast('Tutorial skipped', 'ok'); }),
     replay: (el) => Flow.replay(S().graves[+el.dataset.i]),
+    bpView: (el) => bpView(el.dataset.id),
+    bpF: (el) => { bpF = el.dataset.v; Sfx.tab && Sfx.tab(); render(); },
     viewBig: () => { const it = Game.byId(sel().cur) || (dViewer && dViewer.item); viewBig(it && it.t === 'planet' ? it : dViewer && dViewer.item); },
     detailSound: async (el) => {
       if (detailSound) { stopDetailSound(); el.classList && el.classList.remove('on'); toast('Sound off', ''); return; }
@@ -152,8 +155,8 @@
     const ttl = N > 1 ? 'Open ' + N + ' Chests' : 'Open Chest';
     const cnt = {}; rows.forEach((x) => { cnt[x.rarity] = (cnt[x.rarity] || 0) + 1; }); const sub = RAR.filter((x) => cnt[x]).map((x) => cnt[x] + '× ' + RAR_LABEL[x]).join(' · ');
     ov.innerHTML = `<div class="lootbox" role="dialog" aria-label="Loot"><div class="lh"><div><b>${ttl}</b><span>${sub}</span></div><span class="lp" id="lootProg">0 / ${N}</span></div>
-      <div class="lsum one"><div class="ls s"><span class="ic">${IC.staub}</span><b id="lsS">0</b><small>Stardust</small></div></div>
-      <div class="llist" id="lootList">${rows.map((x, i) => `<div class="lr ch" data-i="${i}" style="--rc:${RAR_COLOR[x.rarity]}"><span class="lt"><span class="cic">${IC.chest(RAR_COLOR[x.rarity])}</span>${RAR_LABEL[x.rarity]} Chest</span><span class="lv">+${de(x.staub)} Dust</span><span class="lx"></span><span class="cover"></span></div>`).join('')}</div>
+      <div class="lsum one"><div class="ls s"><span class="ic">${IC.crystal('currentColor')}</span><b id="lsS">0</b><small>Dust value · sell at the trader</small></div></div>
+      <div class="llist" id="lootList">${rows.map((x, i) => `<div class="lr ch" data-i="${i}" style="--rc:${RAR_COLOR[x.rarity]}"><span class="lt"><span class="cic">${IC.chest(RAR_COLOR[x.rarity])}</span>${RAR_LABEL[x.rarity]} Chest</span><span class="lv" style="--cc:${RAR_COLOR[x.cr]}"><span class="cic">${IC.crystal(RAR_COLOR[x.cr])}</span>${x.cr === 'mythic' ? '<span class="kdrop">Mythic Crystal</span>' : RAR_LABEL[x.cr] + ' Crystal'}<small class="muted"> · ${de(x.staub)}</small></span><span class="lx"></span><span class="cover"></span></div>`).join('')}</div>
       <div class="lf"><button class="btn ghost" data-l="skip">Reveal all<kbd>Space</kbd></button><span class="sp"></span><button class="btn primary" data-l="done" disabled>Done<kbd>Enter</kbd></button></div></div>`;
     document.body.append(ov); requestAnimationFrame(() => ov.classList.add('on'));
     const list = $('#lootList', ov), prog = $('#lootProg', ov), done = $('[data-l=done]', ov), skipB = $('[data-l=skip]', ov);
@@ -163,19 +166,20 @@
     function reveal(r, el, fast) {
       el.classList.add('open'); n++; prog.textContent = n + ' / ' + N;
       total.staub += r.staub; bump('lsS', total.staub);
-      const hi = RAR.indexOf(r.rarity) >= 2; if (hi) el.classList.add('hitf');
+      const ci = RAR.indexOf(r.cr), hi = ci > RAR.indexOf(r.rarity) || ci >= 2; if (hi) el.classList.add('hitf');
+      if (r.cr === 'mythic' && !fast) { const lb = $('.lootbox', ov); lb.classList.remove('kflash'); void lb.offsetWidth; lb.classList.add('kflash'); Sfx.coin(3); }
       if (!fast) { if (hi) Sfx.coin(1); else if (n % 2) Sfx.tick && Sfx.tick(); }
       if (!fast) { const lt = el.offsetTop - list.clientHeight + el.offsetHeight + 8; if (lt > list.scrollTop) list.scrollTop = lt; }
     }
     function next() {
       if (i >= rows.length) return finish();
       const r = rows[i], el = $(`[data-i="${i}"]`, list); i++; reveal(r, el);
-      timer = setTimeout(next, RAR.indexOf(r.rarity) >= 3 ? 700 : RAR.indexOf(r.rarity) === 2 ? 380 : step);
+      const ci = RAR.indexOf(r.cr); timer = setTimeout(next, ci >= 3 ? 900 : ci === 2 ? 420 : ci > RAR.indexOf(r.rarity) ? 300 : step);
     }
     function finish() { if (fin) return; fin = true; clearTimeout(timer);
       for (; i < rows.length; i++) reveal(rows[i], $(`[data-i="${i}"]`, list), true);
       hold.release(); done.disabled = false; skipB.disabled = true; done.focus({ preventScroll: true }); ov.classList.add('fin');
-      Sfx.coin && Sfx.coin(2); flyGain($('.lsum', ov), total);
+      Sfx.coin && Sfx.coin(2); Object.keys(r.got || {}).forEach((c) => popTile('i:cr_' + c));
     }
     function close() { if (!fin) { finish(); return; } ov.classList.remove('on'); ov.classList.add('out'); setTimeout(() => ov.remove(), 140); document.removeEventListener('keydown', key, true); lootOpen = null; }
     function key(e) { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); close(); } else if (e.key === ' ') { e.preventDefault(); e.stopPropagation(); finish(); } }

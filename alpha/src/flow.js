@@ -35,13 +35,14 @@ const Flow = (() => {
     bonus: null,
     take() {
       const r = Game.openPost(UI.forceOpt()); if (!r.ok) return null;
-      this.bonus = r.bonus || null; this.key = r.key || 0; this.keyB = r.keyB || 0; this.am = r.am || 0;
+      this.bonus = r.bonus || null; this.key = r.key || 0; this.keyB = r.keyB || 0; this.am = r.am || 0; this.bp = r.item && !r.item.lock ? 1 + (r.bonus ? 1 : 0) : 0;
       return r.item;
     },
     bonusTxt() { const b = this.bonus; return (b ? '✦ Bonus drop: ' + UI.rname(b) + ' is in your inventory!' : ''); },
     keys: () => Game.S.bag.key || 0,
     amTot: () => Game.S.bag.am || 0,
     amIcon: () => UI.IC.am,
+    bpIcon: () => UI.IC.bp,
     keyIcon: () => UI.IC.key,
     sigLeft: () => Game.S.bag.sig,
     stats(it) { return pstats(it); },

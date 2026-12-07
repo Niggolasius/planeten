@@ -5,7 +5,7 @@ let ALIEN_V2 = true, ASTRO_V2 = true;
 // Drehkörper aus Profil [[radius, y], ...] -> weiche Knete-Form mit Taille, Brust, Hüfte
 function lathe(prof, color, opt, seg) {
   const pts = prof.map(([r, y]) => new THREE.Vector2(Math.max(0.0001, r), y));
-  const g = new THREE.LatheGeometry(pts, seg || 20);
+  const g = new THREE.LatheGeometry(pts, LOD_LO ? Math.max(6, Math.round((seg || 20) / 2.5)) : (seg || 20));
   return paint(smooth(g), color, opt);
 }
 // Glied entlang -Y (hängt vom Gelenk nach unten): r0 oben, r1 unten
@@ -76,7 +76,7 @@ function eyeSocket(r, x, y, z, tilt, glow, dark) {
 }
 
 function alienGeo2(type, mp) {
-  const key = 'alien2_' + type + '_' + mp.hue.toFixed(3) + '_' + mp.sat; if (geoCache[key]) return geoCache[key];
+  const key = 'alien2_' + type + '_' + mp.hue.toFixed(3) + '_' + mp.sat + (LOD_LO ? '_lo' : ''); if (geoCache[key]) return geoCache[key];
   const skin = hx(mp.body(0, 0.42)), skinD = hx(mp.body(0.03, 0.26)), skinL = hx(mp.body(-0.03, 0.58)), deep = hx(mp.body(0.05, 0.16)), glow = hx(mp.eye), bone = '#efe8da';
   const g = {};
   if (type === 'spaeher') {
