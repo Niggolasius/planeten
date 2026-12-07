@@ -49,3 +49,8 @@
 @keyframes afkHint { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
 .base-afk .base-cv { cursor: none; }
 @media (max-width: 1300px) { .bpanel { width: 272px; } .bbarwrap { left: 296px; } .bcard img { width: 56px; height: 56px; } }
+.bseg { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin-bottom: 8px; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+.bseg button { all: unset; box-sizing: border-box; cursor: pointer; text-align: center; padding: 7px 4px; font-size: 12.5px; font-weight: 600; color: var(--ink2); background: var(--surf2); transition: background .2s, color .2s, transform .3s cubic-bezier(.34,1.56,.64,1); }
+.bseg button + button { border-left: 1px solid var(--line); }
+.bseg button:hover { color: var(--ink); } .bseg button:active { transform: scale(.96); transition-duration: .08s; }
+.bseg button.on { background: var(--tag); color: var(--ink); box-shadow: inset 0 -2px 0 var(--ok); }
