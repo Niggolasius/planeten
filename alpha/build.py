@@ -19,9 +19,11 @@ import re
 WZ = (d/'src/wz.css').read_text()
 WZ = re.sub(r'(?m)(^|, |\} )V(\d+) ', lambda m: m.group(1) + ':root[data-wz="' + m.group(2) + '"] ', WZ)
 WZ = re.sub(r'(?m)(^|, |\} )W ', lambda m: m.group(1) + ':root:not([data-wz="0"]) ', WZ)
+# Legacy-Skin (Variante C, 08.12.): eigene Datei, zuletzt geladen; Hintergrundbild eingebettet
+LEGACY = (d/'src/legacy.css').read_text().replace('/*@@LGBG@@*/', 'data:image/jpeg;base64,' + base64.b64encode((d/'src/legacy-bg.jpg').read_bytes()).decode())
 parts = {
   'SIGTPL': SIG,
-  'CSS': '\n'.join((d/'src'/f).read_text() for f in ['palettes.css', 'tool.css', 'overlays.css', 'testbar.css', 'pvp.css', 'base.css']) + '\n' + WZ,
+  'CSS': '\n'.join((d/'src'/f).read_text() for f in ['palettes.css', 'tool.css', 'overlays.css', 'testbar.css', 'pvp.css', 'base.css']) + '\n' + WZ + '\n' + LEGACY,
   'THREE': (V/'three.min.js').read_text(),
   'BLOOM': bloom,
   'KIT': (P/'planet-baukasten-2/src/planetkit.js').read_text(),      # Baukasten 2 (G2), unverändert
