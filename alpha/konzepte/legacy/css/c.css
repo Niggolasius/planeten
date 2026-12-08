@@ -1,0 +1,28 @@
+/* Variante C: Referenz-Look nach Nicolas' Regeln (kantig, deckend, Akzent nur auf Aktion, Glow nur Auswahl/L/M) */
+html[data-skin=c]{--bgb:.72;--r:3px;--r-sm:2px;--r-btn:6px}
+html[data-skin=c] .side{background:rgba(9,10,24,.9)!important;border-right:1px solid var(--line)!important}
+html[data-skin=c] .nav{height:32px!important;font-size:13.5px;color:var(--ink2)!important}
+html[data-skin=c] .nav.on{background:linear-gradient(90deg,rgba(139,92,246,.22),transparent)!important;box-shadow:inset 3px 0 0 #8b5cf6!important;color:#fff!important}
+html[data-skin=c] .nav.on svg{color:#b9a0ff!important}
+html[data-skin=c] .main{background:linear-gradient(180deg,rgba(8,9,22,.35),rgba(8,9,22,.2))!important}
+html[data-skin=c] .main .screen .hd{border-bottom:1px solid var(--line)!important;background:rgba(10,12,28,.7)!important}
+html[data-skin=c] .home .hero{border-radius:3px!important;background:linear-gradient(100deg,rgba(32,22,10,.94),rgba(22,18,48,.94) 40%,rgba(16,18,38,.94))!important;border:1px solid #3a3150!important;border-left:3px solid #f2b53a!important;box-shadow:0 8px 24px rgba(0,0,0,.35)!important}
+html[data-skin=c] .home .hero .big{font-family:'Exo 2'!important}
+html[data-skin=c] .home .hero .meter{background:#262b45!important;height:4px!important}
+html[data-skin=c] .home .hero .meter i{background:#f2b53a!important}
+html[data-skin=c] .scard{border-radius:3px!important;background:rgba(15,17,36,.94)!important;border:1px solid var(--line)!important;box-shadow:inset 0 2px 0 color-mix(in srgb,var(--rc,#4b5375) 85%,transparent),0 6px 18px rgba(0,0,0,.3)!important}
+html[data-skin=c] .scard:hover{border-color:#39406a!important}
+html[data-skin=c] .scard.cur{border-color:#8b5cf6!important;box-shadow:inset 0 2px 0 color-mix(in srgb,var(--rc,#4b5375) 85%,transparent),0 0 0 1px #8b5cf6,0 0 18px rgba(139,92,246,.35)!important}
+html[data-skin=c] .scard:has(.r-legendary),html[data-skin=c] .scard:has(.r-mythic){box-shadow:inset 0 2px 0 var(--rc),0 0 14px color-mix(in srgb,var(--rc) 22%,transparent)!important}
+html[data-skin=c] .scard .lvl{background:transparent!important;color:#7be3a6!important;border:1px solid rgba(61,220,132,.45)!important;border-radius:2px}
+html[data-skin=c] .tile{border-radius:3px!important;background:rgba(15,17,36,.94)!important;border:1px solid var(--line)!important;box-shadow:inset 0 -2px 0 color-mix(in srgb,var(--rc,#4b5375) 70%,transparent)!important}
+html[data-skin=c] .tile .nm{font-size:12.5px!important}
+html[data-skin=c] .btn{border-radius:6px!important;font-weight:600}
+html[data-skin=c] .btn.gold{--b:#1b1f3a;--bi:#ffd27a;--bb:#3a3f63}
+html[data-skin=c] .btn.gold:hover{--bb:#f2b53a}
+html[data-skin=c] .btn.primary{--b:#7c4dff;--bb:#a585ff;box-shadow:0 1px 0 rgba(255,255,255,.15) inset,0 4px 12px rgba(124,77,255,.35)!important}
+html[data-skin=c] .insp{background:rgba(9,10,24,.92)!important;border-left:1px solid var(--line)!important}
+html[data-skin=c] .dview{border-radius:3px!important;background:radial-gradient(circle at 50% 45%,rgba(139,92,246,.18),transparent 70%),#0b0d1e!important;border:1px solid var(--line)}
+html[data-skin=c] .pill{border-radius:3px!important;background:#121531!important;border:1px solid var(--line)!important;padding:6px 9px!important}
+html[data-skin=c] .claim{border-radius:6px!important}
+html[data-skin=c] .grp{font-size:11.5px!important}

@@ -1,0 +1,196 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#0b0d18;overflow:hidden}canvas{display:block}</style></head><body>
+<script src="../../alpha/vendor/three.min.js"></script>
+<script src="../../planet-baukasten-2/src/planetkit.js"></script>
+<script>
+THREE.ColorManagement.legacyMode = false;
+const V = (location.hash || '#A').slice(1);
+const W = innerWidth, H = innerHeight;
+const R = new THREE.WebGLRenderer({ antialias: true }); R.setPixelRatio(devicePixelRatio); R.setSize(W, H);
+R.outputEncoding = THREE.sRGBEncoding; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(R.domElement);
+const S = new THREE.Scene();
+const kit = createPlanetKit(THREE);
+// Hintergrund: Nebel als Canvas
+function sky(base, blobs) { const c = document.createElement('canvas'); c.width = 1280; c.height = 800; const g = c.getContext('2d');
+  g.fillStyle = base; g.fillRect(0, 0, 1280, 800);
+  for (const [x, y, r, col, a] of blobs) { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.globalAlpha = a; g.fillStyle = gr; g.fillRect(0, 0, 1280, 800); }
+  g.globalAlpha = 1; let s = 3; const rr = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 700; i++) { const b = rr(); g.fillStyle = `rgba(230,235,255,${0.25 + b * 0.75})`; const z = b > 0.97 ? 2.4 : b > 0.85 ? 1.5 : 1; g.fillRect(rr() * 1280, rr() * 800, z, z); }
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; S.background = t; }
+// Licht oben links
+function lights(k, hemi, keyCol) { const key = new THREE.DirectionalLight(keyCol || '#fff1dc', k); key.position.set(-20, 28, 16); key.castShadow = true;
+  key.shadow.mapSize.set(4096, 4096); Object.assign(key.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 90 }); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.03;
+  S.add(key, new THREE.HemisphereLight('#9fb2d9', '#2a2238', hemi)); const rim = new THREE.DirectionalLight('#7fa8ff', 0.7); rim.position.set(10, 3, -12); S.add(rim); }
+let seedJ = 1;
+function jitter(geo, amt) { geo = geo.index ? geo.toNonIndexed() : geo; const a = geo.attributes.position;
+  for (let i = 0; i < a.count; i++) { const x = a.getX(i), y = a.getY(i), z = a.getZ(i);
+    const h = (k) => { const v = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719 + k * 11.1 + seedJ) * 43758.5453; return (v - Math.floor(v)) - 0.5; };
+    a.setXYZ(i, x + h(1) * amt, y + h(2) * amt, z + h(3) * amt); }
+  geo.computeVertexNormals(); return geo; }
+const M = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.9, metalness: 0, flatShading: true }, o || {}));
+function mesh(geo, c, o, j) { const m = new THREE.Mesh(j === 0 ? geo : jitter(geo, j == null ? 0.05 : j), c.isMaterial ? c : M(c, o)); m.castShadow = true; m.receiveShadow = true; return m; }
+const at = (o, x, y, z, ry) => { o.position.set(x, y, z); if (ry) o.rotation.y = ry; S.add(o); return o; };
+const box = (w, h, d, c, j) => mesh(new THREE.BoxGeometry(w, h, d), c, null, j);
+const cyl = (rt, rb, h, seg, c, j) => mesh(new THREE.CylinderGeometry(rt, rb, h, seg), c, null, j);
+const ico = (r, c, j, d) => mesh(new THREE.IcosahedronGeometry(r, d || 0), c, null, j);
+const glow = (c, i) => M(c, { emissive: c, emissiveIntensity: i || 1.6 });
+function halo(c, size, op) { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d'); const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), color: c, transparent: true, opacity: op || 0.5, depthWrite: false, blending: THREE.AdditiveBlending })); s.scale.setScalar(size); return s; }
+const RCOL = { common: '#a9b2c4', rare: '#4f8dff', epic: '#b45cff', legendary: '#ffb02e', mythic: '#ff4f6d' };
+function mini(seed, rar, size, keep) { const j = kit.randomPlanet(seed, rar); if (!keep) { j.debris = null; j.moons = (j.moons || []).slice(0, 1); }
+  const g = kit.buildPlanet(j); g.scale.setScalar(size / 5); g.traverse((o) => { if (o.isMesh) o.castShadow = true; }); return g; }
+function pedestal(x, z, rar, seed, o) { o = Object.assign({ h: 0.8, top: '#efe6d8', size: 0.75, y: 0 }, o); const c = RCOL[rar];
+  at(cyl(0.5, 0.66, o.h, 7, o.top, 0.03), x, o.y + o.h / 2, z);
+  at(cyl(0.58, 0.58, 0.07, 7, glow(c, 1.4), 0), x, o.y + o.h + 0.03, z);
+  const L = new THREE.PointLight(c, 0.8, 3.2, 2); L.position.set(x, o.y + o.h + 0.4, z); S.add(L);
+  at(halo(c, 1.6, 0.35), x, o.y + o.h + 0.9, z);
+  at(mini(seed, rar, o.size), x, o.y + o.h + 0.95, z); }
+function plant(x, y, z, s) { s = s || 1; at(cyl(0.26 * s, 0.2 * s, 0.38 * s, 6, '#c9714c', 0.02), x, y + 0.19 * s, z); at(ico(0.42 * s, '#4fae6a', 0.08), x, y + 0.7 * s, z); at(ico(0.28 * s, '#6cc97f', 0.06), x + 0.2 * s, y + 0.95 * s, z + 0.1 * s); }
+function lamp(x, y, z, c, h) { h = h || 1.3; c = c || '#ffd98a'; at(cyl(0.05, 0.08, h, 5, '#4a4f68', 0), x, y + h / 2, z); at(ico(0.17, glow(c, 2.4), 0), x, y + h + 0.05, z); at(halo(c, 1.4, 0.6), x, y + h + 0.05, z); const L = new THREE.PointLight(c, 1.2, 6, 2); L.position.set(x, y + h + 0.1, z); S.add(L); }
+function crystal(x, y, z, c, s) { const m = at(mesh(new THREE.OctahedronGeometry(0.4 * s, 0), glow(c, 0.7), null, 0.03), x, y + 0.5 * s, z); m.scale.y = 1.7; m.rotation.z = (x % 1) * 0.5; at(halo(c, 2 * s, 0.25), x, y + 0.6 * s, z); }
+function tiles(w, d, y, a, b, t) { t = t || 1; for (let i = 0; i < w / t; i++) for (let k = 0; k < d / t; k++) at(box(t * 0.96, 0.06, t * 0.96, (i + k) % 2 ? a : b, 0), -w / 2 + t / 2 + i * t, y, -d / 2 + t / 2 + k * t); }
+let cam; function persp(fov, p, t) { cam = new THREE.PerspectiveCamera(fov, W / H, 0.1, 600); cam.position.set(...p); cam.lookAt(...t); }
+
+
+// Spielfigur (Platzhalter für Freunde)
+function buddy(x, z, c, ry, y) { y = y || 0; const g = new THREE.Group();
+  const b = mesh(new THREE.CapsuleGeometry(0.32, 0.6, 3, 7), c, null, 0.02); b.position.y = 0.62; g.add(b);
+  const h = mesh(new THREE.IcosahedronGeometry(0.3, 1), '#f1d9c0', null, 0.02); h.position.y = 1.4; g.add(h);
+  const v = mesh(new THREE.BoxGeometry(0.34, 0.12, 0.1), M('#20243a', { roughness: 0.3 }), null, 0); v.position.set(0, 1.43, 0.26); g.add(v);
+  g.position.set(x, y, z); g.rotation.y = ry || 0; S.add(g); }
+const PL = [['rare', 11], ['legendary', 27], ['epic', 41], ['common', 5], ['mythic', 77], ['rare', 19], ['epic', 63], ['common', 88], ['legendary', 120], ['rare', 150], ['epic', 201], ['common', 230], ['mythic', 260], ['rare', 290]];
+function ringPeds(n, r, cx, cz, a0, a1, o) { for (let i = 0; i < n; i++) { const a = a0 + (a1 - a0) * (n === 1 ? 0.5 : i / (n - 1)); const [rr, sd] = PL[i % PL.length]; pedestal(cx + Math.cos(a) * r, cz + Math.sin(a) * r, rr, sd, o); } }
+
+if (V === 'A') { // Asteroiden-Insel: große offene Plaza unter freiem All
+  seedJ = 3; lights(2.1, 0.55, '#ffe6c8');
+  sky('#0a0b1a', [[1000, 180, 520, '#7a3cff', 0.55], [250, 120, 380, '#ff4f9a', 0.3], [700, 650, 500, '#1fa3c9', 0.35]]);
+  at(mini(901, 'legendary', 16, true), 55, -34, -150);
+  const rock = mesh(new THREE.IcosahedronGeometry(15, 1), '#6b4f6e', null, 2.2); rock.scale.set(1.35, 0.6, 1.1); at(rock, 0, -8, 0);
+  at(cyl(18, 19, 1, 14, '#a7836a', 0.5), 0, -0.5, 0);
+  at(cyl(5.5, 5.8, 0.25, 12, '#d9c7a8', 0.05), 0, 0.12, 2);
+  for (const [x, z, r] of [[-10, -5, 4.5], [10, -4, 4], [-12, 6, 3.2], [12, 7, 3], [0, -12, 4.5]]) at(cyl(r, r + 0.3, 0.2, 9, '#4fa57a', 0.2), x, 0.05, z);
+  ringPeds(9, 9.5, 0, 2, Math.PI * 1.08, Math.PI * 1.92, { h: 0.9 });
+  pedestal(0, 2, 'legendary', 120, { h: 1.6, size: 1.6, top: '#f5ecdc' });
+  at(mesh(new THREE.SphereGeometry(4, 10, 6, 0, 6.283, 0, 1.57), M('#a8d8ff', { transparent: true, opacity: 0.25, roughness: 0.15 }), null, 0), -11, 0, -11).castShadow = false; plant(-11, 0, -11, 1.8); lamp(-9.5, 0, -10, '#9ad8ff');
+  at(cyl(2.2, 2.6, 2.6, 6, '#e7dccb', 0.08), 12, 1.3, -10); at(mesh(new THREE.SphereGeometry(2.2, 7, 4, 0, 6.283, 0, 1.57), '#e88a3c', null, 0.08), 12, 2.6, -10); at(box(0.9, 1.3, 0.05, glow('#ffd98a', 1.6), 0), 12, 1, -7.45);
+  at(cyl(0.1, 0.1, 3.5, 4, '#4a4f68', 0), 13.4, 4.4, -10); at(mesh(new THREE.ConeGeometry(1.1, 0.5, 7, 1, true), M('#d8dce8', { side: 2 }), null, 0), 13.4, 6.2, -10).rotation.z = 0.6;
+  for (const [x, z, c, s] of [[16, 1, '#b45cff', 1.8], [16.5, 2.5, '#b45cff', 1.1], [-16, 1, '#4fd1c5', 1.6], [-15.5, 2.6, '#4fd1c5', 1]]) crystal(x, 0, z, c, s);
+  for (const [x, z] of [[-6, 9], [6, 9], [-14, -2], [14, -2], [0, 13]]) lamp(x, 0, z);
+  buddy(-2.5, 7, '#4f8dff', 0.4); buddy(-1.2, 7.6, '#ff8a3c', -0.6); buddy(3.6, 6.2, '#5fbf6a', -0.3); buddy(-7, 3.5, '#d34f8a', 0.9);
+  for (let i = 0; i < 14; i++) { const a = i * 0.9 + 0.3, d = 26 + (i % 3) * 5; at(ico(0.8 + (i % 3) * 0.8, '#5d4a63', 0.3), Math.cos(a) * d, -6 + (i % 5) * 3, Math.sin(a) * d - 8); }
+  persp(38, [0, 17, 34], [0, -0.5, 0]);
+}
+
+if (V === 'B') { // Station: riesige Beobachtungs-Kuppel
+  seedJ = 5; lights(1.9, 0.6);
+  sky('#070a1c', [[300, 200, 520, '#1f5bd6', 0.5], [1100, 500, 420, '#2fd1c5', 0.25], [640, 60, 300, '#8a5cff', 0.3]]);
+  at(mini(512, 'rare', 18, true), -60, -42, -160);
+  const RD = 16;
+  at(cyl(RD + 0.6, RD, 1.2, 16, '#c9cedd', 0.06), 0, -0.6, 0);
+  for (let r = 0; r < 4; r++) at(cyl(RD - 0.4 - r * 3.6, RD - 0.4 - r * 3.6, 0.06 + r * 0.01, 16, r % 2 ? '#3b4470' : '#2e365e', 0), 0, 0.03 + r * 0.01, 0);
+  at(cyl(8, 10, 3, 16, '#a5abc2', 0.08), 0, -2.6, 0); at(cyl(1.4, 3, 4, 8, '#8a90a8', 0.06), 0, -5.6, 0);
+  for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283; at(box(0.5, 0.14, 0.9, glow(i % 2 ? '#7fd8ff' : '#ffb26b', 1.4), 0), Math.cos(a) * (RD + 0.2), 0.02, Math.sin(a) * (RD + 0.2), -a); }
+  const dm = mesh(new THREE.SphereGeometry(RD, 20, 10, 0, 6.283, 0, 1.5), M('#bfe3ff', { transparent: true, opacity: 0.07, roughness: 0.05, side: 2, depthWrite: false }), null, 0); dm.castShadow = false; dm.scale.y = 0.6; at(dm, 0, 0, 0);
+  for (let i = 0; i < 4; i++) { const t = mesh(new THREE.TorusGeometry(RD, 0.14, 5, 32, Math.PI), '#e6e9f4', null, 0); t.castShadow = false; t.scale.y = 0.6; at(t, 0, 0, 0).rotation.y = i * Math.PI / 4 + Math.PI / 8; }
+  const ring = mesh(new THREE.TorusGeometry(28, 1.2, 6, 48), '#c9cedd', null, 0.1); ring.rotation.x = Math.PI / 2; at(ring, 0, -2.5, 0);
+  for (let i = 0; i < 4; i++) { const a = i / 4 * 6.283 + 0.785; at(box(12, 0.6, 0.9, '#9aa0b8', 0.04), Math.cos(a) * 22, -2.5, Math.sin(a) * 22, -a); }
+  for (let i = 0; i < 48; i += 2) { const a = i / 48 * 6.283; at(box(0.4, 0.4, 0.4, glow('#ffd98a', 2), 0), Math.cos(a) * 28, -1.3, Math.sin(a) * 28); }
+  ringPeds(7, 11, 0, 0, Math.PI * 1.1, Math.PI * 1.9, { h: 1 });
+  pedestal(0, -1, 'mythic', 77, { h: 1.8, size: 1.8 });
+  for (const s of [-1, 1]) { at(box(3.4, 0.5, 1.1, '#e0794f', 0.06), s * 5.5, 0.32, 7); at(box(3.4, 0.8, 0.3, '#c9653f', 0.05), s * 5.5, 0.6, 7.5); plant(s * 8, 0.06, 7.6, 1.3); lamp(s * 13, 0.06, 2, '#9ad8ff', 1.6); }
+  at(cyl(2.2, 2.2, 0.5, 8, '#e7ddcc', 0.04), 0, 0.3, 6.5);
+  buddy(-4.5, 5.5, '#4f8dff', 0.3); buddy(4.8, 5.2, '#ff8a3c', -0.5); buddy(1.5, 3.5, '#5fbf6a', 3.4); buddy(-8, -2, '#d34f8a', 0.9);
+  persp(40, [0, 18, 33], [0, -0.5, 0]);
+}
+
+if (V === 'C') { // Mutterschiff: großes Brücken-Deck mit Panoramafenster
+  seedJ = 9; lights(1.6, 0.55, '#ffe9d2');
+  sky('#090718', [[900, 260, 560, '#ff5f6d', 0.35], [500, 150, 450, '#6a3cff', 0.45], [1150, 650, 360, '#ffb02e', 0.25]]);
+  at(mini(777, 'mythic', 16, true), 22, 6, -110); at(mini(31, 'epic', 5, true), -34, 18, -90);
+  const WD = 34, DP = 20;
+  at(box(WD, 0.4, DP, '#2b2f45', 0.03), 0, -0.2, 0); tiles(WD - 2, DP - 2, 0.03, '#353a55', '#3d4363', 2);
+  at(box(WD - 4, 0.3, 0.2, glow('#7fd8ff', 1.3), 0), 0, 0.1, 6);
+  for (let i = 0; i <= 8; i++) { const x = -WD / 2 + i * (WD / 8); at(box(0.6, 12, 0.8, '#c8cbd8', 0.06), x, 5.8, -DP / 2 + 0.2); }
+  at(box(WD + 1, 1, 1.6, '#b6bacb', 0.04), 0, 11.8, -DP / 2 + 0.4); at(box(WD + 1, 1.6, 1.8, '#a5aabe', 0.04), 0, 0.6, -DP / 2 + 0.2);
+  at(box(WD + 1, 0.5, DP, '#9ea3b8', 0.03), 0, 12.3, 0);
+  for (const s of [-1, 1]) at(box(0.8, 12.6, DP, '#b6bacb', 0.05), s * (WD / 2 + 0.4), 6, 0);
+  for (let i = 0; i < 8; i++) for (const z of [-4, 3]) at(box(1.4, 0.1, 0.5, glow('#ffd98a', 2), 0), -WD / 2 + 2.5 + i * 4.2, 12.02, z);
+  // Mittel-Ebene: Stufe mit großem Ausstellungs-Podest
+  at(cyl(5, 5.4, 0.5, 12, '#4a5070', 0.03), 0, 0.25, -3); at(cyl(4.8, 4.8, 0.05, 12, glow('#43c6ff', 0.5), 0), 0, 0.52, -3);
+  pedestal(0, -3, 'legendary', 27, { h: 1.4, size: 1.8, y: 0.5 });
+  for (let i = 0; i < 10; i++) { const x = -WD / 2 + 2.5 + i * ((WD - 5) / 9); const [r, sd] = PL[i]; if (Math.abs(x) > 4) pedestal(x, -DP / 2 + 2.6, r, sd, { h: 0.9 }); }
+  for (const s of [-1, 1]) { at(box(4.6, 0.9, 1.2, '#5b6386', 0.05), s * 10, 0.45, 3); at(box(4.2, 0.1, 0.9, glow('#43c6ff', 0.9), 0), s * 10, 0.96, 2.95).rotation.x = -0.25; plant(s * 15.5, 0, 7, 1.5); at(box(3.2, 0.5, 1.1, '#e0794f', 0.06), s * 5, 0.32, 7.5); }
+  buddy(-3, 4.5, '#4f8dff', 0.3); buddy(-1.6, 5.4, '#ff8a3c', -0.4); buddy(5.5, 3, '#5fbf6a', -0.6); buddy(-10, 4.4, '#d34f8a', 3.1);
+  persp(50, [0, 7, 22], [0, 4.0, -6]);
+}
+
+if (V === 'D') { // Galerie-Halle: Museum mit hängenden Planeten
+  seedJ = 13; lights(1.7, 0.5, '#ffe6c8');
+  sky('#0b0a1a', [[200, 150, 400, '#3c2a7a', 0.6], [1100, 700, 420, '#1f6a8a', 0.4]]);
+  const WD = 30, DP = 30;
+  at(box(WD, 0.5, DP, '#8a5f43', 0.04), 0, -0.25, 0); for (let i = 0; i < WD / 1.5; i++) at(box(1.45, 0.04, DP - 0.2, i % 2 ? '#b07a52' : '#a46f49', 0), -WD / 2 + 0.75 + i * 1.5, 0.02, 0);
+  at(box(WD, 13, 0.6, '#3f6f78', 0.05), 0, 6.5, -DP / 2); at(box(0.6, 13, DP, '#38626b', 0.05), -WD / 2, 6.5, 0);
+  for (let i = 0; i < 5; i++) at(box(0.9, 13, 0.9, '#e7ddcc', 0.04), -WD / 2 + 3 + i * 6.5, 6.5, -DP / 2 + 0.5);
+  for (let i = 0; i < 4; i++) { const x = -WD / 2 + 6.25 + i * 6.5; const w = mesh(new THREE.CircleGeometry(2.4, 10), new THREE.MeshBasicMaterial({ color: '#121433' }), null, 0); at(w, x, 7.5, -DP / 2 + 0.32); at(mesh(new THREE.TorusGeometry(2.45, 0.3, 5, 10), '#c9cedd', null, 0.03), x, 7.5, -DP / 2 + 0.36);
+    for (let k = 0; k < 25; k++) { const a = k * 2.4 + i, r = 0.3 + (k * 0.37) % 2; at(mesh(new THREE.SphereGeometry(0.04, 3, 2), new THREE.MeshBasicMaterial({ color: '#ffffff' }), null, 0), x + Math.cos(a) * r, 7.5 + Math.sin(a) * r, -DP / 2 + 0.34); } }
+  // Galerie-Ebene (Balkon) links
+  at(box(5, 0.4, DP - 2, '#d9b37c', 0.03), -WD / 2 + 3, 5, 0); for (let i = 0; i < 9; i++) at(cyl(0.06, 0.06, 1, 4, '#4a4f68', 0), -WD / 2 + 5.4, 5.7, -DP / 2 + 2 + i * 3.2); at(box(0.1, 0.1, DP - 2, '#4a4f68', 0), -WD / 2 + 5.4, 6.2, 0);
+  for (let i = 0; i < 5; i++) { const [r, sd] = PL[i + 5]; pedestal(-WD / 2 + 2.6, -DP / 2 + 4 + i * 5, r, sd, { h: 0.7, y: 5.2 }); }
+  // hängende Planeten unter der Decke
+  for (let i = 0; i < 6; i++) { const [r, sd] = PL[i]; const x = -6 + (i % 3) * 7, z = -8 + Math.floor(i / 3) * 7, y = 8 + (i % 2) * 1.2, s = 0.9 + (i % 3) * 0.25;
+    at(cyl(0.03, 0.03, 13 - y, 3, '#c9cedd', 0), x, y + (13 - y) / 2, z); at(mini(sd, r, s), x, y, z); at(halo(RCOL[r], s * 3, 0.25), x, y, z); }
+  pedestal(3, 4, 'mythic', 77, { h: 1.4, size: 1.6 }); pedestal(9, 7, 'epic', 63); pedestal(-3, 8, 'rare', 150);
+  at(box(3.4, 0.6, 1.3, '#e0794f', 0.08), 8, 0.4, -10); at(box(3.4, 1.0, 0.35, '#c9653f', 0.06), 8, 0.9, -10.6);
+  at(cyl(4, 4, 0.04, 12, '#d9c27a', 0.03), 3, 0.05, 4); plant(13, 0, -13, 1.6); plant(-8, 0, 13, 1.4); lamp(12, 0, 2, '#ffcf7a', 2); lamp(-6, 0, 3, '#ffcf7a', 2);
+  buddy(0.5, 6.5, '#4f8dff', 0.5); buddy(5.4, 6, '#ff8a3c', -0.7); buddy(-1, 2, '#5fbf6a', 2.4); buddy(-12.5, -3, '#d34f8a', 1.2, 5.2);
+  persp(42, [22, 15, 26], [-1, 3.5, -2]);
+}
+
+if (V[0] === 'X') { // Insel aus Boden-Platten (Hex), Stufe 1-3
+  const ST = +V[1] || 1; seedJ = 3; lights(2.1, 0.55, '#ffe6c8');
+  sky('#0a0b1a', [[1000, 180, 520, '#7a3cff', 0.55], [250, 120, 380, '#ff4f9a', 0.3], [700, 650, 500, '#1fa3c9', 0.35]]);
+  const HR = 6.2, D = HR * Math.sqrt(3) + 0.04;
+  const hp = (q, r) => [q * D + r * D / 2, r * D * 0.866];
+  const ring1 = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]];
+  const S2 = [[2, -1], [-2, 1], [1, 1], [-1, -1]];
+  const S3 = [[2, 0], [-2, 0], [0, 2], [0, -2], [2, -2], [-2, 2], [1, -2], [-1, 2], [-2, 1].map((v, i) => i ? v : -2), [2, -1].map(x => x)];
+  const S3b = [[2, 0], [-2, 2], [0, 2], [1, -2], [-1, 2], [2, -2], [0, -2], [-2, 0]];
+  const tilesL = [[0, 0], ...ring1, ...(ST >= 2 ? S2 : []), ...(ST >= 3 ? S3b : [])];
+  const has = new Set(tilesL.map(([q, r]) => q + ',' + r));
+  const cols = ['#a7836a', '#ad8a6f', '#a07c64', '#b08d72'];
+  tilesL.forEach(([q, r], i) => { const [x, z] = hp(q, r); const y = ((q * 7 + r * 13) % 3) * 0.08;
+    at(cyl(HR + 0.12, HR - 0.2, 0.9, 6, cols[i % 4], 0.3), x, -0.45 + y, z);
+    const rk = ico(HR * 0.9, '#6b4f6e', 0.9, 1); rk.scale.set(1, 0.55 + ((i * 3) % 4) * 0.08, 1); at(rk, x, -3.2 - ((i * 5) % 3) * 0.4, z); });
+  // Bauplätze (Geister-Platten) für die nächste Erweiterung
+  const ghosts = new Set(); tilesL.forEach(([q, r]) => [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]].forEach(([a, b]) => { const k = (q + a) + ',' + (r + b); if (!has.has(k)) ghosts.add(k); }));
+  if (V.includes('b')) ghosts.forEach((k) => { const [q, r] = k.split(',').map(Number); const [x, z] = hp(q, r);
+    const g = mesh(new THREE.CylinderGeometry(HR - 0.3, HR - 0.3, 0.1, 6), M('#7fd8ff', { transparent: true, opacity: 0.1, emissive: '#7fd8ff', emissiveIntensity: 0.3, depthWrite: false }), null, 0); g.castShadow = false; at(g, x, -0.05, z);
+    const e = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.CylinderGeometry(HR - 0.3, HR - 0.3, 0.1, 6)), new THREE.LineBasicMaterial({ color: '#7fd8ff', transparent: true, opacity: 0.55 })); at(e, x, 0, z);
+    const p = box(0.5, 0.12, 1.6, glow('#7fd8ff', 1.2), 0); at(p, x, 0.12, z); at(box(1.6, 0.12, 0.5, glow('#7fd8ff', 1.2), 0), x, 0.12, z); });
+  // Inhalt Mitte
+  at(cyl(4.2, 4.5, 0.25, 12, '#d9c7a8', 0.05), 0, 0.12, 0); pedestal(0, 0, 'legendary', 120, { h: 1.6, size: 1.6, top: '#f5ecdc' });
+  for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283 + 0.5; const [rr, sd] = PL[i]; pedestal(Math.cos(a) * 7, Math.sin(a) * 7, rr, sd, { h: 0.9 }); }
+  const [dx, dz] = hp(-1, 0); at(mesh(new THREE.SphereGeometry(3.6, 10, 6, 0, 6.283, 0, 1.57), M('#a8d8ff', { transparent: true, opacity: 0.25, roughness: 0.15 }), null, 0), dx - 1, 0, dz - 1).castShadow = false; plant(dx - 1, 0, dz - 1, 1.8);
+  const [hx, hz] = hp(1, -1); at(cyl(2.2, 2.6, 2.6, 6, '#e7dccb', 0.08), hx, 1.3, hz); at(mesh(new THREE.SphereGeometry(2.2, 7, 4, 0, 6.283, 0, 1.57), '#e88a3c', null, 0.08), hx, 2.6, hz); at(box(0.9, 1.3, 0.05, glow('#ffd98a', 1.6), 0), hx, 1, hz + 2.45);
+  at(cyl(0.1, 0.1, 3.5, 4, '#4a4f68', 0), hx + 1.4, 4.4, hz); at(mesh(new THREE.ConeGeometry(1.1, 0.5, 7, 1, true), M('#d8dce8', { side: 2 }), null, 0), hx + 1.4, 6.2, hz).rotation.z = 0.6;
+  for (const [q, r] of ring1) { const [x, z] = hp(q, r); lamp(x * 0.82, 0, z * 0.82 + 1.5); }
+  const [gx, gz] = hp(0, 1); at(cyl(3.2, 3.4, 0.2, 9, '#4fa57a', 0.15), gx + 1, 0.05, gz);
+  const [g2x, g2z] = hp(-1, 1); for (const [a, b, c, s] of [[0, 0, '#4fd1c5', 1.6], [1.2, 1, '#4fd1c5', 1]]) crystal(g2x + a, 0, g2z + b, c, s);
+  buddy(-2.5, 5, '#4f8dff', 0.4); buddy(-1.2, 5.6, '#ff8a3c', -0.6); buddy(3.4, 4.6, '#5fbf6a', -0.3);
+  if (ST >= 2) { const [ax, az] = hp(1, 1); at(cyl(3.6, 3.8, 0.2, 9, '#4fa57a', 0.15), ax, 0.05, az); plant(ax - 1, 0.2, az, 1.6); plant(ax + 1.5, 0.2, az - 1, 1.2); for (let i = 0; i < 3; i++) pedestal(ax - 2.5 + i * 2.5, az + 2.5, PL[6 + i][0], PL[6 + i][1]);
+    const [bx, bz] = hp(2, -1); crystal(bx, 0, bz, '#b45cff', 2); crystal(bx + 1.5, 0, bz + 1, '#b45cff', 1.2); crystal(bx - 1.2, 0, bz + 1.4, '#b45cff', 0.9);
+    const [cx, cz] = hp(-2, 1); at(box(3, 0.5, 1.1, '#e0794f', 0.06), cx, 0.3, cz); at(box(3, 0.8, 0.3, '#c9653f', 0.05), cx, 0.6, cz - 0.45); lamp(cx + 2.2, 0, cz, '#ffcf7a'); buddy(cx - 0.5, cz + 1.4, '#d34f8a', 2.8);
+    const [ex, ez] = hp(-1, -1); pedestal(ex, ez, 'mythic', 260, { h: 1.3, size: 1.3 }); }
+  if (ST >= 3) { const [ax, az] = hp(0, 2); at(mesh(new THREE.SphereGeometry(4.2, 10, 6, 0, 6.283, 0, 1.57), M('#ffd0a8', { transparent: true, opacity: 0.22, roughness: 0.15 }), null, 0), ax, 0, az).castShadow = false; plant(ax, 0, az, 2.2);
+    const [bx, bz] = hp(2, 0); for (let i = 0; i < 4; i++) pedestal(bx - 2.5 + (i % 2) * 5, bz - 2 + Math.floor(i / 2) * 4, PL[9 + i][0], PL[9 + i][1]);
+    const [cx, cz] = hp(-2, 2); at(cyl(3, 3.1, 0.15, 10, '#3a7ac9', 0.05), cx, 0.06, cz); crystal(cx + 3, 0, cz, '#4fd1c5', 1.2);
+    const [dx2, dz2] = hp(-2, 0); at(cyl(1.6, 2, 3.4, 6, '#e7dccb', 0.08), dx2, 1.7, dz2); at(mesh(new THREE.ConeGeometry(2.2, 1.8, 6), '#5f7fd6', null, 0.06), dx2, 4.3, dz2);
+    const [fx, fz] = hp(1, -2); for (let i = 0; i < 3; i++) lamp(fx - 2 + i * 2, 0, fz, '#9ad8ff');
+    const [hx2, hz2] = hp(-1, 2); buddy(hx2, hz2, '#f2c94c', 0.5); buddy(hx2 + 1.2, hz2 + 0.5, '#4fd1c5', -1);
+    const [ix, iz] = hp(0, -2); pedestal(ix, iz, 'legendary', 27, { h: 1.2, size: 1.2 }); }
+  for (let i = 0; i < 14; i++) { const a = i * 0.9 + 0.3, d = 44 + (i % 3) * 7; at(ico(1 + (i % 3), '#5d4a63', 0.35), Math.cos(a) * d, -10 + (i % 5) * 4, Math.sin(a) * d - 10); }
+  at(mini(901, 'legendary', 11, true), -95, -55, -230);
+  const cd = [0, 44, 52, 62][ST]; persp(38, [0, cd * 0.52, cd], [0, -1.5, 1]);
+}
+R.render(S, cam); document.title = 'ready';
+</script></body></html>

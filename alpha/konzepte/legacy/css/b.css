@@ -1,0 +1,24 @@
+/* Variante B: Referenzbild möglichst nah (Glas, Glow, runde Karten) */
+html[data-skin=b]{--bgb:.62}
+html[data-skin=b] .side{background:rgba(10,10,28,.45)!important;backdrop-filter:blur(14px);border-right:1px solid rgba(139,92,246,.18)!important}
+html[data-skin=b] .nav{height:34px!important;border-radius:10px;margin:1px 8px;width:calc(100% - 16px)!important;font-size:13.5px}
+html[data-skin=b] .nav.on{background:linear-gradient(90deg,rgba(139,92,246,.55),rgba(139,92,246,.12))!important;box-shadow:0 0 18px rgba(139,92,246,.45),inset 0 0 0 1px rgba(185,160,255,.35)!important;color:#fff!important}
+html[data-skin=b] .main .screen{margin:12px;border-radius:18px;background:rgba(14,12,36,.42);backdrop-filter:blur(12px);border:1px solid rgba(139,92,246,.28);box-shadow:0 0 40px rgba(110,60,255,.18) inset;height:calc(100% - 24px)!important}
+html[data-skin=b] .home .hero{border-radius:16px!important;background:linear-gradient(100deg,rgba(255,170,60,.22),rgba(110,60,255,.28) 45%,rgba(20,14,50,.5))!important;border:1px solid rgba(255,190,90,.45)!important;box-shadow:0 0 30px rgba(255,170,60,.25),0 0 60px rgba(139,92,246,.25)!important;backdrop-filter:blur(10px)}
+html[data-skin=b] .home .hero .big{font-family:'Exo 2'!important}
+html[data-skin=b] .home .hero .meter i{background:linear-gradient(90deg,#ffbe3d,#ff8a3d)!important;box-shadow:0 0 12px #ffbe3d}
+html[data-skin=b] .scard{border-radius:14px!important;background:rgba(22,18,52,.55)!important;backdrop-filter:blur(8px);border:1px solid color-mix(in srgb,var(--rc,#8b5cf6) 55%,transparent)!important;box-shadow:0 0 22px color-mix(in srgb,var(--rc,#8b5cf6) 30%,transparent),inset 0 0 22px color-mix(in srgb,var(--rc,#8b5cf6) 12%,transparent)!important}
+html[data-skin=b] .scard.cur{border:2px solid #ffbe3d!important;box-shadow:0 0 28px rgba(255,190,61,.7),inset 0 0 24px rgba(255,190,61,.25)!important}
+html[data-skin=b] .scard .lvl{background:rgba(61,220,132,.18)!important;color:#7dffb0!important;border:1px solid rgba(61,220,132,.6)!important;border-radius:6px}
+html[data-skin=b] .scard .art img{filter:drop-shadow(0 0 16px color-mix(in srgb,var(--rc) 80%,transparent))}
+html[data-skin=b] .tile{border-radius:12px!important;background:rgba(22,18,52,.55)!important;border:1px solid color-mix(in srgb,var(--rc,#8b5cf6) 50%,transparent)!important;box-shadow:0 0 18px color-mix(in srgb,var(--rc,#8b5cf6) 28%,transparent)!important}
+html[data-skin=b] .btn{border-radius:10px!important}
+html[data-skin=b] .btn.gold{--b:rgba(20,16,44,.7);--bi:#fff;--bb:rgba(255,255,255,.18)}
+html[data-skin=b] .scard.cur .btn.gold{--bb:#ffbe3d;box-shadow:0 0 14px rgba(255,190,61,.6)}
+html[data-skin=b] .btn.primary{box-shadow:0 0 22px rgba(139,92,246,.7)!important}
+html[data-skin=b] .insp .in, html[data-skin=b] .insp{}
+html[data-skin=b] .insp{padding:12px!important}
+html[data-skin=b] .insp > .in{border-radius:18px;background:rgba(14,12,36,.5);backdrop-filter:blur(12px);border:1px solid rgba(255,190,61,.4);box-shadow:0 0 30px rgba(255,190,61,.2);padding:14px!important}
+html[data-skin=b] .dview{border-radius:14px!important;background:radial-gradient(circle,rgba(255,190,61,.25),transparent 70%)!important}
+html[data-skin=b] .pill{border-radius:999px!important;background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.1)!important;padding:6px 10px!important}
+html[data-skin=b] .claim{border-radius:999px!important;box-shadow:0 0 16px rgba(139,92,246,.6)}

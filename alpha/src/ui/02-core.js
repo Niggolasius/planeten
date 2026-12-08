@@ -73,6 +73,9 @@
   const B = {
     bag: (k) => de(k === 'chests' ? Game.chestCount() : S().bag[k] || 0),
     amTotal: () => de(S().stats.am || 0),
+    canCard: () => (S().bag.am || 0) >= RULES.AM_CARD,
+    hasSigT: () => (S().sigT || 0) > 0,
+    sigTTxt: () => de(S().sigT || 0) + ' from the Trader (opened last, no Antimatter)',
     wallet: () => Game.euro(S().wallet),
     post: () => S().post,
     hasPost: () => S().post > 0,
@@ -272,7 +275,7 @@
     return dHost;
   }
   const NAV = [
-    ['Station', [['home', 'Overview', IC.home, ''], ['slots', 'Slots', IC.slots, '<span class="c" data-cls="y|hasReady" data-b="slotsUsed"></span>'], ['galaxy', 'Galaxy', IC.galaxy, '']]],
+    ['Station', [['home', 'Overview', IC.home, ''], ['slots', 'Slots', IC.slots, '<span class="c" data-cls="y|hasReady" data-b="slotsUsed"></span>'], ['galaxy', 'Galaxy', IC.galaxy, ''], ['base', 'Base', IC.base || IC.home, '']]],
     ['Inventory', [['planets', 'Inventory', IC.planet, '<span class="c" data-cls="y|hasSig" data-b="invBadge"></span>'], ['history', 'History', IC.history, ''], ['blueprints', 'Blueprints', IC.bp, '<span class="c" data-b="nBp"></span>']]],
     ['Trade', [['smarket', 'Steam Market', IC.steam, '<span class="c" data-b="nSteam"></span>']]],
     ['Archive', [['graves', 'Graveyard', IC.grave, '<span class="c" data-b="nGraves"></span>'], ['log', 'Log', IC.log, '']]],
@@ -351,6 +354,7 @@
     A('Collect Signal Card', IC.sigcard, '', () => runAction('claim'), S().post > 0);
     A('Open Signal Card', IC.sigcard, 'O', () => runAction('openSignal'), S().bag.sig > 0);
     A('Collect all (mining)', IC.pick, 'A', () => runAction('collectAll'), B.anyCollect());
+    A('Trade Antimatter for a Signal Card', IC.sigcard, RULES.AM_CARD + ' Antimatter', () => runAction('buyCard'), B.canCard());
     A('Sell all crystals', IC.crystal, B.crysVal() + ' Dust', () => runAction('sellCrystals', { k: 'all' }), B.hasCrys());
     A('Open all chests', IC.chest, B.chestN() + ' chests', () => runAction('openChests', { k: 'all' }), B.hasChest());
     A('Unlock slot', IC.lock, B.unlockTxt(), () => runAction('unlock'), B.canUnlock());

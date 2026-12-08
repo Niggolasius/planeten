@@ -23,9 +23,9 @@ const RULES = {
   SLOT_CAP: 100,                 // ENTSCHIEDEN: max 100 Plätze pro Account
   slotKeys: () => 1,             // ENTSCHIEDEN: jeder weitere Platz = 1 Schlüssel
   SLOT_LVL_MAX: 10,              // ENTSCHIEDEN: Platz-Level bis 10
-  SLOT_LVL_COST: [40, 100, 200, 400, 700, 1100, 1700, 2500, 3500], // OFFEN: Staub für Lvl 2..10 (Lvl 2 = 40 fürs Tutorial)
+  SLOT_LVL_COST: [40, 65, 105, 170, 270, 430, 690, 1100, 1760], // 07.12. (Nicolas: „mach wie du denkst, muss sich gut anfühlen“): ~×1,6 je Stufe, Summe 4630. Alt: 40…3500
   SLOT_LVL_STEP: 0.1,            // alt, nur noch Anzeige-Rest
-  SLOT_LVL_MIN: [60, 55, 50, 46, 43, 40, 37, 35, 32, 30], // Nicolas 06.12.: ganze Minuten je Truhe, Lvl 10 = genau 2 Truhen/h (Zwischenwerte von mir, OFFEN)
+  SLOT_LVL_MIN: [60, 50, 43, 37, 33, 30, 27, 25, 22, 20], // 07.12.: Lvl 10 = 3 Truhen/h (vorher 2), ganze Minuten. Alt: [60,55,50,46,43,40,37,35,32,30] // Nicolas 06.12.: ganze Minuten je Truhe, Lvl 10 = genau 2 Truhen/h (Zwischenwerte von mir, OFFEN)
 
   // ---------- Schlüssel ----------
   KEY_SIG: 10,                   // ENTSCHIEDEN Startwert: 10 % je eingelöster Signal-Karte (vor Topf-Faktor)
@@ -34,7 +34,8 @@ const RULES = {
   POT: { perPlayer: 2, min: 0.1, max: 1.5 },
 
   // ---------- Verbrennen ----------
-  BURN_STAUB: { common: 5, rare: 15, epic: 50, legendary: 200, mythic: 1000 }, // OFFEN
+  BURN_STAUB: { common: 20, rare: 50, epic: 120, legendary: 400, mythic: 1500 }, // 07.12. großzügiger (Nicolas: „hauptsache fühlt sich gut an“). Alt C5 R15 E50 L200 M1000
+  AM_CARD: 5,                    // 07.12. Nicolas: Händler tauscht Antimatter gegen 1 Signal-Karte; so gekaufte Karten geben KEIN Antimatter
   START_BURN_STAUB: 2,           // 06.12. Nicolas: erster Planet verbrennbar, wenig Staub, keine Schlüssel-Chance (Wert 2 von mir, OFFEN)
   TUT_BURN_STAUB: 40,            // Übungs-Planet gibt genau ein Platz-Level 2
 
