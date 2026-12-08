@@ -773,8 +773,6 @@ vec3 cgPerturb(vec3 surf_pos, vec3 surf_norm, vec2 dHdxy, float faceDir){
         const want = Math.round(clamp(num(sp.count, 0), 0, 2000));
         // Baukasten 2: Kristall-Form (needle = alt, shard = Edelstein-Splitter, clay = Knete-Zapfen), Dicke, Verlauf, Neigung
         const cStyle = ['needle', 'shard', 'clay'].includes(sp.style) ? sp.style : 'shard', cThick = clamp(num(sp.thick, 1.8), 0.5, 4), cGrad = clamp(num(sp.gradient, 0.7), 0, 1), cTilt = clamp(num(sp.tilt, 0.5), 0, 2);
-        // Test Nicolas 08.12.: jeder Kristall eigene Zufallsfarbe (eigener Zufall, Platzierung bleibt gleich)
-        const rainbow = sp.rainbow != null ? !!sp.rainbow : !!RANDOM_RULES.spikesRainbow, rbR = rng((layerSeed(p, 'spikes', 818) ^ 0x2c1b3c6d) | 0);
         while (placed < want && tries < want * 30) {
           tries++;
           let x, y, zz, cl = null, cd = 0;
@@ -819,12 +817,11 @@ vec3 cgPerturb(vec3 surf_pos, vec3 surf_norm, vec2 dHdxy, float faceDir){
           const n = g.attributes.position.count, cc = new Float32Array(n * 3);
           const k = 0.8 + r() * 0.4;
           const pa = g.attributes.position;
-          const cb = rainbow ? hexToColor(hsl(rbR(), 0.75 + 0.25 * rbR(), 0.5 + 0.14 * rbR())) : base;
           for (let i = 0; i < n; i++) {
             // Verlauf: Fuß dunkler, Spitze heller (cGrad), damit der Kristall Form zeigt statt einfarbig flach zu wirken
             let kk = k, wl = 0;
             if (cGrad > 0) { const px = pa.getX(i) - x * s.r, py = pa.getY(i) - y * s.r * flat, pz = pa.getZ(i) - zz * s.r; const tt = clamp((px * dv.x + py * dv.y + pz * dv.z) / L + 0.1, 0, 1); kk *= 1 - cGrad * 0.45 * (1 - tt); wl = cGrad * 0.35 * tt * tt; }
-            cc[i * 3] = clamp(cb.r * kk + (1 - cb.r * kk) * wl, 0, 1); cc[i * 3 + 1] = clamp(cb.g * kk + (1 - cb.g * kk) * wl, 0, 1); cc[i * 3 + 2] = clamp(cb.b * kk + (1 - cb.b * kk) * wl, 0, 1);
+            cc[i * 3] = clamp(base.r * kk + (1 - base.r * kk) * wl, 0, 1); cc[i * 3 + 1] = clamp(base.g * kk + (1 - base.g * kk) * wl, 0, 1); cc[i * 3 + 2] = clamp(base.b * kk + (1 - base.b * kk) * wl, 0, 1);
           }
           g.setAttribute('color', new THREE.BufferAttribute(cc, 3));
           if (g.attributes.uv) g.deleteAttribute('uv'); if (g.attributes.normal) g.deleteAttribute('normal');
@@ -839,8 +836,7 @@ vec3 cgPerturb(vec3 surf_pos, vec3 surf_norm, vec2 dHdxy, float faceDir){
             for (let i = 0; i < P.length; i += 3) { const v = acc.get(kq(i)), l = Math.hypot(v[0], v[1], v[2]) || 1; N[i] = v[0] / l; N[i + 1] = v[1] / l; N[i + 2] = v[2] / l; }
           }
           const glowK = num(sp.glow, 0);
-          const mesh = new THREE.Mesh(mg, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: cStyle !== 'clay', roughness: cStyle === 'needle' ? 0.4 : 0.75, metalness: cStyle === 'needle' ? 0.1 : 0, emissive: rainbow ? new THREE.Color(1, 1, 1) : base, emissiveIntensity: glowK }));
-          if (rainbow) mesh.material.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('vec3 totalEmissiveRadiance = emissive;', 'vec3 totalEmissiveRadiance = emissive * vColor;'); }; // Leuchten in der eigenen Kristallfarbe
+          const mesh = new THREE.Mesh(mg, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: cStyle !== 'clay', roughness: cStyle === 'needle' ? 0.4 : 0.75, metalness: cStyle === 'needle' ? 0.1 : 0, emissive: base, emissiveIntensity: glowK }));
           mesh.name = 'spikes'; group.add(mesh); triangles += mg.attributes.position.count / 3;
         }
       }
@@ -922,6 +918,7 @@ vec3 cgPerturb(vec3 surf_pos, vec3 surf_norm, vec2 dHdxy, float faceDir){
       corona: 1,           // Größe des Strahlenkranzes
       coronaColor: '#ffb347', coronaStrength: 1,
       flares: 5, flareSize: 1, flareColor: '#ff8a3d',  // Protuberanzen (Bögen)
+      flareArcs: false, // Nicolas 08.12.: Bögen sehen komisch aus → standardmäßig aus (true = alte Bögen)
       rays: 0, rayLength: 0.5, rayColor: '#ffd27a',    // Strahlen-Zacken
       pulse: 0.5, seed: null,
       look: 'soft', plates: 1.2 // Baukasten 2: 'clean' = saubere Farbplatten mit Stufen + weich schattiert, 'facet' = alter Facetten-Look
@@ -1046,16 +1043,20 @@ vec3 cgPerturb(vec3 surf_pos, vec3 surf_norm, vec2 dHdxy, float faceDir){
           const a = d.clone().applyAxisAngle(t1.clone().cross(d).normalize(), span).multiplyScalar(R * 0.97);
           const b = d.clone().applyAxisAngle(t1.clone().cross(d).normalize(), -span).multiplyScalar(R * 0.97);
           const c = d.clone().multiplyScalar(R + hgt * 1.6);
-          const tube = new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(a, c, b), round ? 28 : 14, R * 0.028 * S.flareSize * (0.7 + r() * 0.6) * (clean ? 1.4 : 1), round ? 10 : 5, false);
+          const tRad = R * 0.028 * S.flareSize * (0.7 + r() * 0.6) * (clean ? 1.4 : 1), k = 0.8 + r() * 0.4; // Züge immer, damit Strahlen gleich bleiben
+          if (!S.flareArcs) continue;
+          const tube = new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(a, c, b), round ? 28 : 14, tRad, round ? 10 : 5, false);
           const tn = tube.toNonIndexed(); tube.dispose();
-          const cc = new Float32Array(tn.attributes.position.count * 3), k = 0.8 + r() * 0.4;
+          const cc = new Float32Array(tn.attributes.position.count * 3);
           for (let j = 0; j < cc.length; j += 3) cc.set([fc.r * k, fc.g * k, fc.b * k], j);
           tn.setAttribute('color', new THREE.BufferAttribute(cc, 3)); tn.deleteAttribute('uv'); tn.deleteAttribute('normal');
           parts.push(tn);
         }
+        if (parts.length) {
         const mg = mergeGeos(parts); mg.computeVertexNormals(); if (round) smoothNormals(mg);
         const flares = new THREE.Mesh(mg, glowClay(1, 0.2, !round)); flares.name = 'flares'; group.add(flares); triangles += mg.attributes.position.count / 3;
         anim.push((t) => { const k = 1 + S.pulse * 0.035 * Math.sin(t * 1.3); flares.scale.setScalar(k); });
+        }
       }
       // Strahlen: leuchtende Zacken
       const nr = Math.round(clamp(S.rays, 0, 60));

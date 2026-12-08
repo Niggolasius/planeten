@@ -48,7 +48,7 @@ const Flow = (() => {
     sigLeft: () => Game.sigAll(),
     stats(it) { return pstats(it); },
     acts(it) {
-      const free = Game.S.slots.find((s) => !s.pid), can = free && RAR.includes(it.rarity) && !it.lock || (free && it.lock === 'start');
+      const free = Game.S.slots.find((s) => !s.pid), can = free && mineChest(it.rarity) && !it.lock || (free && it.lock === 'start');
       if (it.lock === 'start') return { mine: false, mineMain: false, back: true }; // Tutorial: Einsetzen lernt der Spieler selbst im Inventar (Nicolas 06.12.)
       return { mine: !!can, mineMain: !!can, back: true };
     },

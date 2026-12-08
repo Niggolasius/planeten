@@ -186,11 +186,11 @@ const Game = (() => {
   // Fortschreiben: jede volle (Platz-)Stunde 1 Truhe. Bei 10 Truhen Pause, der Fortschritt bleibt stehen.
   function advance(sl, t) {
     t = t || now(); const it = sl.pid && byId(sl.pid); const dtH = Math.max(0, (t - sl.at) / H); sl.at = t;
-    if (!it || !dtH || !RAR.includes(it.rarity)) return;
+    if (!it || !dtH || !mineChest(it.rarity)) return;
     if (sl.chests >= RULES.CHEST_CAP) { sl.prog = 0; return; }
     sl.prog += dtH * slotRate(sl.lvl);
-    const add = Math.min(Math.floor(sl.prog + 1e-9), RULES.CHEST_CAP - sl.chests);
-    sl.chests += add; sl.prog -= add;
+    const ticks = Math.floor(sl.prog + 1e-9), add = Math.min(ticks * chestsPerTick(it.rarity), RULES.CHEST_CAP - sl.chests); // Sonne/Loch: mehrere Truhen je Takt, bei 10 gekappt
+    sl.chests += add; sl.prog -= ticks;
     if (sl.chests >= RULES.CHEST_CAP) sl.prog = 0;
   }
   function store(sl) {
@@ -198,12 +198,12 @@ const Game = (() => {
     advance(sl); const st = pstats(it, sl.lvl);
     const full = sl.chests >= RULES.CHEST_CAP;
     return { it, st, chests: sl.chests, cap: RULES.CHEST_CAP, full, n: sl.chests, prog: full ? 1 : sl.prog,
-      toNextMin: full ? 0 : (1 - sl.prog) * st.chestMin, toFullMin: full ? 0 : ((RULES.CHEST_CAP - sl.chests) - sl.prog) * st.chestMin };
+      toNextMin: full ? 0 : (1 - sl.prog) * st.chestMin, toFullMin: full ? 0 : (Math.ceil((RULES.CHEST_CAP - sl.chests) / st.per) - sl.prog) * st.chestMin };
   }
   function assign(slotId, itemId) {
     const sl = slotById(slotId); if (!sl) return fail('Slot not found');
     const it = byId(itemId); if (!it) return fail('Planet not found');
-    if (it.t !== 'planet' || !RAR.includes(it.rarity)) return fail('Suns and Black Holes are collectibles and do not mine');
+    if (it.t !== 'planet' || !mineChest(it.rarity)) return fail('This item cannot mine');
     if (it.lock === 'burn') return fail('The Practice Planet can only be burned');
     if (slotOf(itemId)) return fail('Already on a slot');
     if (sl.pid) return fail('Slot is occupied');
@@ -221,10 +221,10 @@ const Game = (() => {
     const sl = slotById(slotId); if (!sl || !sl.pid) return fail('Slot is empty');
     const s = store(sl), it = s.it;
     if (!s.n) return fail('No chest yet · next in ' + Math.ceil(s.toNextMin) + ' min');
-    const k = 'ch_' + it.rarity, n = sl.chests;
+    const k = 'ch_' + mineChest(it.rarity), n = sl.chests;
     S.bag[k] += n; S.stats.chests += n;
     const wasFull = s.full; sl.chests = 0; if (wasFull) { sl.prog = 0; sl.at = now(); }
-    const rows = Array.from({ length: n }, (_, i) => ({ h: i + 1, chest: it.rarity }));
+    const rows = Array.from({ length: n }, (_, i) => ({ h: i + 1, chest: mineChest(it.rarity) }));
     const who = { id: it.id, name: RAR_LABEL[it.rarity] + ' #' + String(it.serial).padStart(5, '0'), rarity: it.rarity, slot: S.slots.indexOf(sl) + 1 };
     if (!quiet) { save(true); emit({ t: 'bag' }); emit({ t: 'slots' }); }
     return { ok: true, n, gain: { [k]: n }, rows, who };

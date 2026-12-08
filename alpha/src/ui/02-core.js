@@ -178,7 +178,7 @@
     if (so) { const st = Game.store(so.slot); return st.full ? '<span class="job ok">10 chests · full</span>' : `<span class="job m">${IC.pick.replace('<svg', '<svg style="width:12px;height:12px"')}mining · Slot ${S().slots.indexOf(so.slot) + 1}</span>`; }
     if (it.t === 'ufo') return S().ship === it.id ? '<span class="job ok">active ship</span>' : '<span class="job">in hangar</span>';
     if (it.lock === 'burn') return '<span class="job h">Practice · burn</span>';
-    if (!RAR.includes(it.rarity)) return '<span class="job">Collectible</span>';
+    if (!RAR.includes(it.rarity)) return '<span class="job">Collectible · idle</span>';
     return '<span class="job">idle</span>';
   }
   const lockTag = (it) => it.lock === 'start' ? '<span class="job">First Planet · bound</span>' : it.lock === 'burn' ? '<span class="job h">Practice Planet</span>' : '';
