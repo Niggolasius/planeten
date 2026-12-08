@@ -373,9 +373,10 @@ const UI = (() => {
     if (!dHost) { dHost = document.createElement('div'); dHost.className = 'dview'; dHost.innerHTML = `<div class="hint">Drag to rotate</div><button class="btn sm dvbig" data-act="viewBig" data-key="e" title="View large (E)">${kb('E')}${IC.expand || ''}View</button>`; dViewer = new Gfx.Viewer(dHost); }
     return dHost;
   }
+  // Early Access (Nicolas 08.12.): Base und Blueprints raus aus der Navigation; Blueprints werden weiter unsichtbar mitgeschrieben (Game.S.bp)
   const NAV = [
-    ['Station', [['home', 'Overview', IC.home, ''], ['slots', 'Slots', IC.slots, '<span class="c" data-cls="y|hasReady" data-b="slotsUsed"></span>'], ['galaxy', 'Galaxy', IC.galaxy, ''], ['base', 'Base', IC.base || IC.home, '']]],
-    ['Inventory', [['planets', 'Inventory', IC.planet, '<span class="c" data-cls="y|hasSig" data-b="invBadge"></span>'], ['history', 'History', IC.history, ''], ['blueprints', 'Blueprints', IC.bp, '<span class="c" data-b="nBp"></span>']]],
+    ['Station', [['home', 'Overview', IC.home, ''], ['slots', 'Slots', IC.slots, '<span class="c" data-cls="y|hasReady" data-b="slotsUsed"></span>'], ['galaxy', 'Galaxy', IC.galaxy, '']]],
+    ['Inventory', [['planets', 'Inventory', IC.planet, '<span class="c" data-cls="y|hasSig" data-b="invBadge"></span>'], ['history', 'History', IC.history, '']]],
     ['Trade', [['smarket', 'Steam Market', IC.steam, '<span class="c" data-b="nSteam"></span>']]],
     ['Archive', [['graves', 'Graveyard', IC.grave, '<span class="c" data-b="nGraves"></span>'], ['log', 'Log', IC.log, '']]],
     ['Settings', [['fonts', 'Fonts', IC.font, '<span class="c" data-b="nFonts"></span>']]]
@@ -496,7 +497,7 @@ const UI = (() => {
     const K = (l, ...k) => `<div>${l}<span>${k.map(kb).join('')}</span></div>`;
     modal('Keyboard Shortcuts', `<div class="keys"><h4>Everywhere</h4>${K('Commands and search', 'Ctrl', 'K')}${K('Keyboard shortcuts', '?')}${K('Section 1–9, 0', '1', '…', '0')}${K('Open Signal Card', 'O')}${K('Collect all', 'A')}${K('Light / Dark', 'D')}${K('Color theme and font', 'P')}${K('Test tools', 'T')}${K('Fullscreen on/off', 'Shift', 'F')}${K('Undo', 'Ctrl', 'Z')}
       <h4>In tables and grids</h4>${K('Row down / up', 'J', 'K')}${K('Tiles with arrow keys', '←', '↑', '↓', '→')}${K('Select', 'X')}${K('Select range', 'Shift', 'Click')}${K('Select all', 'Ctrl', 'A')}${K('Clear selection', 'Esc')}${K('Main action of the row', 'Enter')}
-      <h4>Planets and slots</h4>${K('Place on a slot', 'M')}${K('Sell on Steam', 'V')}${K('Burn', 'B')}${K('Remove from slot', 'U')}${K('Collect', 'C')}${K('Buy slot level', 'G')}${K('Fly there in the Galaxy', 'F')}${K('Planet sound', 'L')}${K('View large', 'E')}</div>`, `<span class="hint">Keys act on the selected rows, otherwise on the current row.</span><button class="btn primary" data-act="closeModal">Got it</button>`, { wide: true });
+      <h4>Planets and slots</h4>${K('Place on a slot', 'M')}${K('Sell on Steam', 'V')}${K('Burn', 'B')}${K('Remove from slot', 'U')}${K('Collect', 'C')}${K('Buy slot level', 'G')}${K('Show in the Galaxy', 'F')}${K('Planet sound', 'L')}${K('View large', 'E')}</div>`, `<span class="hint">Keys act on the selected rows, otherwise on the current row.</span><button class="btn primary" data-act="closeModal">Got it</button>`, { wide: true });
   }
 
   // ======================================================================
@@ -607,7 +608,7 @@ const UI = (() => {
       flyGain($('#main'), sum);
     });
   }
-  function flyTo(it) { if (!it || it.gi == null) { toast('This item has no location in the Galaxy.', 'err'); return; } go('galaxy'); setTimeout(() => { try { Space.setCourse(it.gi); } catch (e) {} }, 400); }
+  function flyTo(it) { if (!it || it.gi == null) { toast('This item has no location in the Galaxy.', 'err'); return; } go('galaxy'); setTimeout(() => { try { GMap.focus(it.gi, 60); } catch (e) {} }, 400); }
   const fmtH = (h) => h >= 1 ? de(h, 1) + ' h' : Math.round(h * 60) + ' min';
   const statCols = (it, lvl) => { const st = pstats(it, lvl); if (!st) return '<td class="n">–</td><td></td>'; return `<td class="n">${de(st.dustH, 1)}</td><td class="nw"><span class="muted small">${RAR_LABEL[it.rarity]} Chest</span></td>`; };
   const chestAvg = (r) => RULES.CRYSTAL_ODDS[r].reduce((a, p, i) => a + p / 100 * RULES.CRYSTAL_VALUE[RAR[i]], 0);
@@ -689,7 +690,7 @@ const UI = (() => {
     let btns;
     if (so) btns = `<button class="btn primary" data-act="toSlotView" data-id="${it.id}">${kb('Enter')}Go to slot</button><button class="btn" data-key="u" data-act="unassign" data-slot="${so.slot.id}">${kb('U')}Remove</button>`;
     else if (star) btns = `<button class="btn steam full" data-key="v" data-act="sellOne" data-id="${it.id}">${kb('V')}Sell · ${euroNet(Game.steamValue(it))}</button>`;
-    else btns = `${it.lock === 'burn' ? '' : `<button class="btn primary" data-key="m" data-act="toSlot" data-id="${it.id}">${kb('M')}Place on a slot</button>`}${it.lock ? '' : `<button class="btn" data-key="v" data-act="sellOne" data-id="${it.id}">${kb('V')}Sell</button>`}<button class="btn" data-key="f" data-act="flyTo" data-id="${it.id}">${kb('F')}Fly there</button>
+    else btns = `${it.lock === 'burn' ? '' : `<button class="btn primary" data-key="m" data-act="toSlot" data-id="${it.id}">${kb('M')}Place on a slot</button>`}${it.lock ? '' : `<button class="btn" data-key="v" data-act="sellOne" data-id="${it.id}">${kb('V')}Sell</button>`}<button class="btn" data-key="f" data-act="flyTo" data-id="${it.id}">${kb('F')}Show in Galaxy</button>
           ${bw ? '' : `<button class="btn x ${it.lock === 'burn' ? 'primary' : ''} full" data-key="b" data-act="burn" data-id="${it.id}">${kb('B')}Burn …</button>`}`;
     return `<div id="dvslot"></div><h2>${rnameH(it)}</h2><div class="sub">seed ${it.seed} · ${it.lock === 'start' ? 'your first planet, bound to your account' : it.lock === 'burn' ? 'Practice Planet, for burning only' : it.bought ? 'from the Steam Market' : 'Steam item'}</div>
       <dl><dt>Rarity</dt><dd>${rr(it.rarity)}</dd>${statDl(it, so ? so.slot.lvl : 1)}<dt>Status</dt><dd>${jobTag(it)}</dd><dt>Traits</dt><dd><span class="traits">${tr.length ? tr.map((t) => `<span class="chip ${t[0] === '✦' ? 'hot' : ''}">${t}</span>`).join('') : '<span class="chip">plain</span>'}</span></dd>
@@ -1387,6 +1388,7 @@ const UI = (() => {
   (function padLoop() {
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     for (const p of pads) { if (!p) continue; const prev = padPrev[p.index] || (padPrev[p.index] = {});
+      if (cur === 'galaxy' && typeof GMap !== 'undefined' && GMap.active) GMap.padInput(p); // Live-Karte: Sticks bewegen/zoomen, Tasten wie überall
       if (cur === 'galaxy' && typeof Space !== 'undefined' && Space.mode === 'fly' && !$('#modal')) { p.buttons.forEach((b, i) => { const on = b.pressed, was = prev[i]; prev[i] = on; if (i === 1 && on && !was) padKey('Escape'); }); continue; } // Galaxie-Flug: Controller gehört pvp.js (B = zurück)
       p.buttons.forEach((b, i) => { const on = b.pressed, was = prev[i]; prev[i] = on; if (!on || was) return;
         if (PADMAP[i]) padKey(PADMAP[i]); else if (i === 4) padStep(-1); else if (i === 5) padStep(1); else if (i === 9) padKey('k', true); });
