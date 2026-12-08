@@ -773,6 +773,8 @@ vec3 cgPerturb(vec3 surf_pos, vec3 surf_norm, vec2 dHdxy, float faceDir){
         const want = Math.round(clamp(num(sp.count, 0), 0, 2000));
         // Baukasten 2: Kristall-Form (needle = alt, shard = Edelstein-Splitter, clay = Knete-Zapfen), Dicke, Verlauf, Neigung
         const cStyle = ['needle', 'shard', 'clay'].includes(sp.style) ? sp.style : 'shard', cThick = clamp(num(sp.thick, 1.8), 0.5, 4), cGrad = clamp(num(sp.gradient, 0.7), 0, 1), cTilt = clamp(num(sp.tilt, 0.5), 0, 2);
+        // Test Nicolas 08.12.: jeder Kristall eigene Zufallsfarbe (eigener Zufall, Platzierung bleibt gleich)
+        const rainbow = sp.rainbow != null ? !!sp.rainbow : !!RANDOM_RULES.spikesRainbow, rbR = rng((layerSeed(p, 'spikes', 818) ^ 0x2c1b3c6d) | 0);
         while (placed < want && tries < want * 30) {
           tries++;
           let x, y, zz, cl = null, cd = 0;
@@ -817,11 +819,12 @@ vec3 cgPerturb(vec3 surf_pos, vec3 surf_norm, vec2 dHdxy, float faceDir){
           const n = g.attributes.position.count, cc = new Float32Array(n * 3);
           const k = 0.8 + r() * 0.4;
           const pa = g.attributes.position;
+          const cb = rainbow ? hexToColor(hsl(rbR(), 0.75 + 0.25 * rbR(), 0.5 + 0.14 * rbR())) : base;
           for (let i = 0; i < n; i++) {
             // Verlauf: Fuß dunkler, Spitze heller (cGrad), damit der Kristall Form zeigt statt einfarbig flach zu wirken
             let kk = k, wl = 0;
             if (cGrad > 0) { const px = pa.getX(i) - x * s.r, py = pa.getY(i) - y * s.r * flat, pz = pa.getZ(i) - zz * s.r; const tt = clamp((px * dv.x + py * dv.y + pz * dv.z) / L + 0.1, 0, 1); kk *= 1 - cGrad * 0.45 * (1 - tt); wl = cGrad * 0.35 * tt * tt; }
-            cc[i * 3] = clamp(base.r * kk + (1 - base.r * kk) * wl, 0, 1); cc[i * 3 + 1] = clamp(base.g * kk + (1 - base.g * kk) * wl, 0, 1); cc[i * 3 + 2] = clamp(base.b * kk + (1 - base.b * kk) * wl, 0, 1);
+            cc[i * 3] = clamp(cb.r * kk + (1 - cb.r * kk) * wl, 0, 1); cc[i * 3 + 1] = clamp(cb.g * kk + (1 - cb.g * kk) * wl, 0, 1); cc[i * 3 + 2] = clamp(cb.b * kk + (1 - cb.b * kk) * wl, 0, 1);
           }
           g.setAttribute('color', new THREE.BufferAttribute(cc, 3));
           if (g.attributes.uv) g.deleteAttribute('uv'); if (g.attributes.normal) g.deleteAttribute('normal');
@@ -836,7 +839,8 @@ vec3 cgPerturb(vec3 surf_pos, vec3 surf_norm, vec2 dHdxy, float faceDir){
             for (let i = 0; i < P.length; i += 3) { const v = acc.get(kq(i)), l = Math.hypot(v[0], v[1], v[2]) || 1; N[i] = v[0] / l; N[i + 1] = v[1] / l; N[i + 2] = v[2] / l; }
           }
           const glowK = num(sp.glow, 0);
-          const mesh = new THREE.Mesh(mg, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: cStyle !== 'clay', roughness: cStyle === 'needle' ? 0.4 : 0.75, metalness: cStyle === 'needle' ? 0.1 : 0, emissive: base, emissiveIntensity: glowK }));
+          const mesh = new THREE.Mesh(mg, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: cStyle !== 'clay', roughness: cStyle === 'needle' ? 0.4 : 0.75, metalness: cStyle === 'needle' ? 0.1 : 0, emissive: rainbow ? new THREE.Color(1, 1, 1) : base, emissiveIntensity: glowK }));
+          if (rainbow) mesh.material.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('vec3 totalEmissiveRadiance = emissive;', 'vec3 totalEmissiveRadiance = emissive * vColor;'); }; // Leuchten in der eigenen Kristallfarbe
           mesh.name = 'spikes'; group.add(mesh); triangles += mg.attributes.position.count / 3;
         }
       }
@@ -1484,6 +1488,8 @@ vec3 cgPerturb(vec3 surf_pos, vec3 surf_norm, vec2 dHdxy, float faceDir){
       // Nicolas 08.12.: Terrassen und Zacken-Grate im Zufall aus. Beide machen auf dem Dreiecksnetz verwaschene, treppige Schatten-Flecken ("verpixelt").
       // Die Zufallszüge oben bleiben, damit Farben und Merkmale aller Seeds gleich bleiben. Regler im Baukasten funktionieren weiter.
       p.relief.terraces = 0; p.relief.ridged = 0;
+      // Nicolas 08.12. (2): feine Dellen (Hügeldichte bis 3,7) werden bei normaler Größe zu fleckigem Schatten-Brei. Spanne 1,2–3,7 → 1,0–2,2 (gleiche Züge, nur größere Dellen).
+      p.relief.scale = 1.0 + (p.relief.scale - 1.2) / 2.5 * 1.2;
       return normalizePlanet(applyRules(p));
     }
 
