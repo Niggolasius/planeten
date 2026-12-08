@@ -1481,6 +1481,9 @@ vec3 cgPerturb(vec3 surf_pos, vec3 surf_norm, vec2 dHdxy, float faceDir){
       if (!p.patches.raise && r2() < 0.85) p.patches.raise = 0.3 + r2() * 0.4;
       if (!p.pattern.raise && r2() < 0.9) p.pattern.raise = 0.5 + r2() * 0.6;
       if (p.relief.strength < 0.06) p.relief.strength = 0.06;
+      // Nicolas 08.12.: Terrassen und Zacken-Grate im Zufall aus. Beide machen auf dem Dreiecksnetz verwaschene, treppige Schatten-Flecken ("verpixelt").
+      // Die Zufallszüge oben bleiben, damit Farben und Merkmale aller Seeds gleich bleiben. Regler im Baukasten funktionieren weiter.
+      p.relief.terraces = 0; p.relief.ridged = 0;
       return normalizePlanet(applyRules(p));
     }
 
