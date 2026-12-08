@@ -16,6 +16,7 @@ const Flow = (() => {
     const raw = document.getElementById('sigtpl').textContent.trim();
     let html = new TextDecoder().decode(Uint8Array.from(atob(raw), (c) => c.charCodeAt(0)));
     html = html.replace('/*@@THREE@@*/', () => document.getElementById('lib-three').textContent).replace('/*@@KIT@@*/', () => document.getElementById('lib-kit').textContent);
+    if (document.documentElement.dataset.skin === 'legacy') html = html.replace('</style>', ':root{--bg:#0c0e1f;--surf:#11142a;--surf2:#161a33;--line:#262c4a;--line2:#1d2240;--ink:#eef0f7;--ink2:#b3b8cc;--mute:#8189a3}body,.mono,.app .post b{font-family:Inter,system-ui,sans-serif}h1,h2,h3{font-family:"Exo 2",Inter,sans-serif}</style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">'); // Legacy-Skin (08.12.): nur Schrift + Flächenfarben, Aufbau bleibt Nicolas' Standard
     frame = document.createElement('iframe'); frame.id = 'sigFrame'; frame.title = 'Signal'; frame.setAttribute('allowtransparency', 'true');
     frame.className = 'sigframe off'; document.body.append(frame);
     frame.srcdoc = html;

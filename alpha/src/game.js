@@ -124,14 +124,16 @@ const Game = (() => {
     if (!S.tut || S.tut.step !== step) return;
     S.tut.step = step + 1;
     if (step === 2) tutLateBurnItem();
-    if (S.tut.step >= 6) log('Tutorial complete. A new Signal Card arrives every hour while you are online.', 'info');
+    if (S.tut.step >= 6) tutGift();
     emit({ t: 'tut' });
   }
   function tutSkip() {
     if (!S.tut || S.tut.step >= 6) return;
     while (S.tut.step < 6) { const st = S.tut.step; if (st === 0 && (S.post > 0 || S.bag.sig > 0)) { claimSignals(); openPost(); continue; } if (st === 1) { const p = S.items.find((x) => x.lock === 'start'); const f = S.slots.find((x) => !x.pid); if (p && f && !slotOf(p.id)) { assign(f.id, p.id); continue; } } if ((st === 2 || st === 4) && S.keyB > 0 && unlockSlot().ok) continue; if (st === 3) { S.bag.key++; S.keyB = (S.keyB || 0) + 1; } S.tut.step++; if (st === 2) tutLateBurnItem(); }
-    save(true); emit({ t: 'tut' }); emit({ t: 'inv' });
+    tutGift(); save(true); emit({ t: 'tut' }); emit({ t: 'inv' });
   }
+  // Nicolas 07.12.: direkt nach dem Tutorial eine echte Signal-Karte (nicht gebunden). Der Stunden-Takt startet danach neu.
+  function tutGift() { if (S.tutGift) return; S.tutGift = 1; S.post++; S.dropMs = 0; log('Tutorial complete! A bonus Signal Card is ready to collect. After that, a new one arrives every hour while you are online.', 'drop'); emit({ t: 'post', n: 1 }); }
   function tutLateBurnItem() { if (!S.items.some((x) => x.lock === 'burn')) { S.items.push(newPlanetItem(S, 'common', { lock: 'burn' })); log('Practice Planet arrived (for burning only)', 'drop'); emit({ t: 'inv' }); } }
 
   // ---------- Drop ----------
@@ -142,7 +144,8 @@ const Game = (() => {
   // Signal-Karte einlösen: 100 % Planet, dazu Schlüssel-Chance (Topf-Faktor)
   function openPost(opt) {
     if (S.bag.sig <= 0) return fail('No Signal Card in your inventory');
-    S.bag.sig--; emit({ t: 'bag' });
+    const trader = (S.sigT || 0) >= S.bag.sig; // nur noch Händler-Karten übrig
+    S.bag.sig--; if (trader) S.sigT = Math.max(0, (S.sigT || 0) - 1); S.sigT = Math.min(S.sigT || 0, S.bag.sig); emit({ t: 'bag' });
     let it, bonus = null, key = 0;
     if (S.tut && S.tut.step === 0) {
       it = newPlanetItem(S, 'common', { lock: 'start' });
@@ -160,10 +163,17 @@ const Game = (() => {
       log(RAR_LABEL[rarity] + ' Planet #' + it.serial + ' found', 'drop');
     }
     addBp(it); if (bonus) addBp(bonus);
-    const am = it.lock ? 0 : 1; // 1 Antimatter je echtem Drop, Tutorial-Planeten geben keine (Nicolas 06.12.)
+    const am = it.lock || trader ? 0 : 1; // 1 Antimatter je echtem Drop; Tutorial-Planeten (06.12.) und beim Händler gekaufte Karten (07.12.) geben keine
     if (am) { S.bag.am = (S.bag.am || 0) + am; S.stats.am = (S.stats.am || 0) + am; }
     save(true); emit({ t: 'inv' }); emit({ t: 'bag' });
     return { ok: true, item: it, bonus, key, keyB: it.lock === 'start' ? 1 : 0, am };
+  }
+
+  // Händler: Antimatter → 1 Signal-Karte (ohne Antimatter beim Öffnen)
+  function buyCard() {
+    const c = RULES.AM_CARD; if ((S.bag.am || 0) < c) return fail('You need ' + c + ' Antimatter (you have ' + (S.bag.am || 0) + ')');
+    S.bag.am -= c; S.bag.sig++; S.sigT = (S.sigT || 0) + 1; S.stats.amSpent = (S.stats.amSpent || 0) + c;
+    log('Traded ' + c + ' Antimatter for a Signal Card', 'drop'); save(true); emit({ t: 'bag' }); return { ok: true };
   }
 
   // ---------- Plätze und Truhen ----------
@@ -406,7 +416,7 @@ const Game = (() => {
 
   return {
     get S() { return S; }, load, save, reset, now, on: (f) => listeners.add(f), emit, byId, log, interval, tick, skip, setSpeed, setOnline,
-    openPost, claimSignals, slotById, slotOf, nextSlotN, slotCost, assign, unassign, store, collect, collectAll, openChests, sellCrystals, crystalCount, crystalValue, chestCount, unlockSlot, slotUp, lvlCost,
+    openPost, claimSignals, slotById, slotOf, nextSlotN, slotCost, assign, unassign, store, collect, collectAll, openChests, sellCrystals, buyCard, crystalCount, crystalValue, chestCount, unlockSlot, slotUp, lvlCost,
     pot, keyChance, canBurn, burnGain, burn, suck, looted, lootCd, pvpS, pvpLoot, pvpPick, pvpDrop, pvpBank, pvpHole, cargoUp, steamBuy, steamSell, steamSellKey, steamValue, supply, cheat, tutSkip, euro, canPay, pay, missing, H, MIN
   };
 })();

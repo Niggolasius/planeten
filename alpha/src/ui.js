@@ -49,6 +49,7 @@ const UI = (() => {
     slots: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-20 12 12)"/><path d="M12 2v2M12 20v2"/></svg>',
     market: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l2-5h14l2 5"/><path d="M4 9v11h16V9"/><path d="M3 9h18c0 2-2 3-3 3s-3-1-3-3c0 2-2 3-3 3s-3-1-3-3c0 2-2 3-3 3S3 11 3 9z"/><path d="M10 20v-5h4v5"/></svg>',
     workshop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8 6.2 21l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg>',
+    base: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l4.5-3 4.5 2 4.5-3L21 9.5 18 13H6z"/><path d="M8 13l1.5 5M16 13l-1.5 4"/><circle cx="12" cy="6" r="1.4"/></svg>',
     bp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 9h18M8 4v16" opacity=".45"/><circle cx="14.5" cy="14.5" r="3.2"/></svg>',
     grave: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V10a6 6 0 0 1 12 0v11"/><path d="M4 21h16M12 8v6M9.5 10.5h5"/></svg>',
     pick: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4c3 0 6 2 7 5-3-1-6-1-9 1"/><path d="M14 4c-1 3-1 6 1 9"/><path d="M12 10L3 19l2 2 9-9"/></svg>',
@@ -171,6 +172,9 @@ const UI = (() => {
   const B = {
     bag: (k) => de(k === 'chests' ? Game.chestCount() : S().bag[k] || 0),
     amTotal: () => de(S().stats.am || 0),
+    canCard: () => (S().bag.am || 0) >= RULES.AM_CARD,
+    hasSigT: () => (S().sigT || 0) > 0,
+    sigTTxt: () => de(S().sigT || 0) + ' from the Trader (opened last, no Antimatter)',
     wallet: () => Game.euro(S().wallet),
     post: () => S().post,
     hasPost: () => S().post > 0,
@@ -370,7 +374,7 @@ const UI = (() => {
     return dHost;
   }
   const NAV = [
-    ['Station', [['home', 'Overview', IC.home, ''], ['slots', 'Slots', IC.slots, '<span class="c" data-cls="y|hasReady" data-b="slotsUsed"></span>'], ['galaxy', 'Galaxy', IC.galaxy, '']]],
+    ['Station', [['home', 'Overview', IC.home, ''], ['slots', 'Slots', IC.slots, '<span class="c" data-cls="y|hasReady" data-b="slotsUsed"></span>'], ['galaxy', 'Galaxy', IC.galaxy, ''], ['base', 'Base', IC.base || IC.home, '']]],
     ['Inventory', [['planets', 'Inventory', IC.planet, '<span class="c" data-cls="y|hasSig" data-b="invBadge"></span>'], ['history', 'History', IC.history, ''], ['blueprints', 'Blueprints', IC.bp, '<span class="c" data-b="nBp"></span>']]],
     ['Trade', [['smarket', 'Steam Market', IC.steam, '<span class="c" data-b="nSteam"></span>']]],
     ['Archive', [['graves', 'Graveyard', IC.grave, '<span class="c" data-b="nGraves"></span>'], ['log', 'Log', IC.log, '']]],
@@ -449,6 +453,7 @@ const UI = (() => {
     A('Collect Signal Card', IC.sigcard, '', () => runAction('claim'), S().post > 0);
     A('Open Signal Card', IC.sigcard, 'O', () => runAction('openSignal'), S().bag.sig > 0);
     A('Collect all (mining)', IC.pick, 'A', () => runAction('collectAll'), B.anyCollect());
+    A('Trade Antimatter for a Signal Card', IC.sigcard, RULES.AM_CARD + ' Antimatter', () => runAction('buyCard'), B.canCard());
     A('Sell all crystals', IC.crystal, B.crysVal() + ' Dust', () => runAction('sellCrystals', { k: 'all' }), B.hasCrys());
     A('Open all chests', IC.chest, B.chestN() + ' chests', () => runAction('openChests', { k: 'all' }), B.hasChest());
     A('Unlock slot', IC.lock, B.unlockTxt(), () => runAction('unlock'), B.canUnlock());
@@ -801,7 +806,7 @@ const UI = (() => {
   // ======================================================================
   function itemInsp(k) {
     const g = GOODS[k]; if (!g) return '';
-    if (k === 'sig') return `<div class="img"><div class="sigcard-big"><span class="sc-in">${IC.signal}</span><span class="sc-t">SIGNAL CARD</span><span class="sc-n">×<b data-b="bag:sig"></b></span></div></div><h2>Signal Card</h2><div class="sub">In-game item · stack <b data-b="bag:sig"></b></div>
+    if (k === 'sig') return `<div class="img"><div class="sigcard-big"><span class="sc-in">${IC.signal}</span><span class="sc-t">SIGNAL CARD</span><span class="sc-n">×<b data-b="bag:sig"></b></span></div></div><h2>Signal Card</h2><div class="sub">In-game item · stack <b data-b="bag:sig"></b><span data-show="hasSigT"> · <span data-b="sigTTxt"></span></span></div>
       <div class="btns"><button class="btn primary full lg" data-main data-act="openSignal" data-en="hasSig">${kb('Enter')}Open Signal Card</button></div>
       <div class="lab" style="margin-top:16px">What's inside</div><div class="odds">${RAR.slice().reverse().map((r) => `<div>${rr(r)}<span class="meter" style="--c:${RAR_COLOR[r]};--p:${Math.max(0.02, Math.sqrt(RULES.ODDS[r] / 0.65))}"><i></i></span><span>${de(RULES.ODDS[r] * 100, r === 'mythic' || r === 'legendary' ? 1 : 0)} %</span></div>`).join('')}
         <div><span class="kname">Key</span><span class="meter" style="--c:#ff5a5a;--p:${Math.max(0.02, Math.sqrt(Game.pot().sig / 100 / 0.65))}"><i></i></span><span data-b="keyChance"></span></div></div>
@@ -812,13 +817,14 @@ const UI = (() => {
       <div class="lab" style="margin-top:16px">Contains 1 Crystal</div><div class="odds">${RAR.slice().reverse().map((x) => { const p = o[RAR.indexOf(x)]; return `<div>${rr(x)}<span class="meter" style="--c:${RAR_COLOR[x]};--p:${p ? Math.max(0.02, Math.sqrt(p / mx)) : 0}"><i></i></span><span>${p ? oddsFmt(p) + ' %' : '–'}</span></div>`; }).join('')}</div>
       <dl><dt>Average</dt><dd>≈ ${de(chestAvg(r), 1)} Dust</dd><dt>Comes from</dt><dd>${RAR_LABEL[r]} planets on a slot</dd></dl>`; }
     if (g.crystal) { const r = g.crystal, v = RULES.CRYSTAL_VALUE[r];
-      return `<div class="img"><div class="chestbig crb" style="--rc:${g.color}">${IC.crystal(g.color)}<span class="sc-n">×<b data-b="bag:${k}"></b></span></div></div><h2>${r === 'mythic' ? '<span class="kdrop">Mythic Crystal</span>' : g.label}</h2><div class="sub">In-game item · not tradable · Stack <b data-b="bag:${k}"></b></div>
+      return `<div class="img"><div class="chestbig crb" style="--rc:${g.color}">${IC.crystal(g.color)}<span class="sc-n">×<b data-b="bag:${k}"></b></span></div></div><h2><span class="rw r-${r}" style="--rwc:${g.color}">${g.label}</span></h2><div class="sub">In-game item · not tradable · Stack <b data-b="bag:${k}"></b></div>
       <div class="btns"><button class="btn gold" data-main data-act="sellCrystals" data-k="${k}" data-n="1" data-en="has:${k}">${kb('Enter')}Sell 1 · ${de(v)} Dust</button><button class="btn" data-act="sellCrystals" data-k="${k}" data-n="all" data-en="has:${k}">Sell all</button><button class="btn ghost full" data-act="sellCrystals" data-k="all" data-en="hasCrys">Sell all crystals · <span data-b="crysVal"></span> Dust</button></div>
       <dl><dt>Trader pays</dt><dd>${de(v)} Dust each</dd><dt>Comes from</dt><dd>Chests · the rarer the chest, the better the odds</dd></dl>
       <p class="note">Crystals stay in your inventory until you sell them. Nothing is converted automatically.</p>`; }
     if (k === 'am') return `<div class="img"><div class="chestbig amb" style="--rc:${g.color}">${IC.am}<span class="sc-n">×<b data-b="bag:am"></b></span></div></div><h2>Antimatter</h2><div class="sub">In-game currency · Stack <b data-b="bag:am"></b></div>
-      <dl><dt>How to get it</dt><dd>exactly 1 with every planet drop, whatever the rarity</dd><dt>Collected</dt><dd><b data-b="amTotal"></b> in total</dd><dt>Used for</dt><dd>coming later</dd></dl>
-      <p class="note">Antimatter only comes from drops, never from Chests, burning or the market. That keeps it rare and keeps its value.</p>`;
+      <dl><dt>How to get it</dt><dd>exactly 1 with every planet drop, whatever the rarity</dd><dt>Collected</dt><dd><b data-b="amTotal"></b> in total</dd><dt>Trader</dt><dd>${RULES.AM_CARD} Antimatter = 1 Signal Card</dd></dl>
+      <div class="btns"><button class="btn gold full" data-main data-act="buyCard" data-en="canCard">${kb('Enter')}Trade ${RULES.AM_CARD} Antimatter for 1 Signal Card</button></div>
+      <p class="note">Antimatter only comes from drops, never from Chests, burning or the market. Signal Cards from the Trader give no Antimatter when you open them.</p>`;
     return `<div class="img"><div class="sigcard-big dm"><span class="sc-in">${gIcon(k)}</span><span class="sc-t">Key</span><span class="sc-n">×<b data-b="bag:${k}"></b></span></div></div><h2>Key</h2><div class="sub">Steam item · tradable · Stack <b data-b="bag:${k}"></b></div>
       <dl><dt>Used for</dt><dd>1 Key = 1 new slot</dd><dt>Account-bound</dt><dd data-b="keyBTxt"></dd><dt>Slots</dt><dd><span data-b="slotsUsed"></span> in use · max ${RULES.SLOT_CAP}</dd><dt>Chance per Signal</dt><dd data-b="keyChance"></dd><dt>In circulation</dt><dd data-b="potTxt"></dd><dt>Steam (estimate)</dt><dd>${euroNet(RULES.STEAM_PRICE.key)} after fee</dd></dl>
       <div class="btns"><button class="btn gold" data-main data-act="unlock" data-en="canUnlock">${kb('Enter')}Unlock slot</button><button class="btn steam" data-act="steamSellKey" data-en="keyFree">Sell 1 on Steam</button></div>
@@ -970,7 +976,7 @@ const UI = (() => {
   // ======================================================================
   const TUT = [
     { t: 'Your first Signal Card', d: 'A Signal Card is waiting up top. Collect it, select it in your Inventory and open it. It becomes your first planet.', b: 'Collect and show', run: () => { if (S().post > 0) Game.claimSignals(); go('planets', { cur: 'i:sig' }); } },
-    { t: 'Put your planet on a slot', d: 'Your planet is now in your Inventory. Select it and press “Place on a slot”. On a slot, it produces a Chest of Stardust every hour.', b: 'Show planet', run: () => { const p = S().items.find((x) => x.lock === 'start'); go('planets', p ? { cur: p.id } : null); } },
+    { t: 'Put your planet on a slot', d: 'Your planet is now in your Inventory. Select it and press “Place on a slot”. On a slot, it produces a Chest every hour.', b: 'Show planet', run: () => { const p = S().items.find((x) => x.lock === 'start'); go('planets', p ? { cur: p.id } : null); } },
     { t: 'Unlock Slot 2', d: 'Your first planet came with a Key. Every new slot costs 1 Key. This one is bound to your account (not tradable).', b: 'Go to Slots', run: () => go('slots', { cur: 'lock' }) },
     { t: 'Burn the Practice Planet', d: 'You can burn any planet, but you never have to. It is gone for good, and in return you get Stardust and a chance at a Key. The Practice Planet is guaranteed to give you one.', b: 'Show Practice Planet', run: () => { const p = S().items.find((x) => x.lock === 'burn'); go('planets', p ? { cur: p.id } : null); } },
     { t: 'Unlock Slot 3', d: 'So Keys come from Signal Cards and from burning. Use your second Key to unlock Slot 3.', b: 'Go to Slots', run: () => go('slots', { cur: 'lock' }) },
@@ -1167,6 +1173,7 @@ const UI = (() => {
     fxTry: () => { Game.cheat('sig'); ACT.openSignal(); },
     claim: (el) => { if (!S().post) { if (cur !== 'home') go('home'); return; } const n = S().post; const r = Game.claimSignals(); if (!res(r)) return; Sfx.coin(2); flyGain(el, { sig: n }); popTile('i:sig'); toast(n > 1 ? n + ' Signal Cards added to Inventory' : 'Signal Card added to Inventory', 'gold', IC.sigcard, null, { label: 'View', run: () => go('planets', { cur: 'i:sig' }) }); },
     statusSig: () => { if (S().post > 0) runAction('claim'); else go('planets', { cur: 'i:sig' }); },
+    buyCard: (el) => { const r = Game.buyCard(); if (res(r)) { Sfx.coin(2); popTile('i:sig'); toast('Traded ' + RULES.AM_CARD + ' Antimatter for 1 Signal Card', 'gold', IC.sigcard, null, { label: 'Open', run: () => runAction('openSignal') }); } },
     sellCrystals: (el) => { const k = (el && el.dataset.k) || 'all', n = el && el.dataset.n === 'all' ? 'all' : +((el && el.dataset.n) || 1); const r = Game.sellCrystals(k, k === 'all' ? 'all' : n); if (res(r)) { Sfx.coin(2); flyGain(el, { staub: r.staub }); toast(r.n + (r.n > 1 ? ' Crystals' : ' Crystal') + ' sold · +' + de(r.staub) + ' Dust', 'gold', IC.staub); } },
     collectAll: (el) => { const r = Game.collectAll(); if (!r.n) { toast('No Chest is ready yet', 'err'); return; } gotChests(el, r.gain); },
     collect: (el) => { const r = Game.collect(el.dataset.slot); if (res(r)) gotChests(el, r.gain); },
@@ -1236,7 +1243,7 @@ const UI = (() => {
     }, ms);
   }
   // Auch ein gesperrter Button antwortet: wackeln + kurzer Grund.
-  const WHY = { hasPost: 'No new Signal Card right now.', hasSig: 'No Signal Card in your Inventory.', anyCollect: 'No Chest is ready yet.', canCollect: 'No Chest is ready yet.', hasChest: 'No Chests in your Inventory.', canPassive: '', canUnlock: 'You need a Key for the next slot.', canTempo: 'Not enough Stardust, or already at max level.', canSteam: 'Not enough Steam Wallet funds.', has: 'You have none of these right now.' };
+  const WHY = { canCard: 'You need ' + RULES.AM_CARD + ' Antimatter.', hasPost: 'No new Signal Card right now.', hasSig: 'No Signal Card in your Inventory.', anyCollect: 'No Chest is ready yet.', canCollect: 'No Chest is ready yet.', hasChest: 'No Chests in your Inventory.', canPassive: '', canUnlock: 'You need a Key for the next slot.', canTempo: 'Not enough Stardust, or already at max level.', canSteam: 'Not enough Steam Wallet funds.', has: 'You have none of these right now.' };
   function nope(d) {
     d.classList.remove('nope'); void d.offsetWidth; d.classList.add('nope'); setTimeout(() => d.classList.remove('nope'), 400);
     const k = (d.dataset.en || '').split(':')[0]; Sfx.error();
@@ -1273,7 +1280,7 @@ const UI = (() => {
     if (ev.t === 'post') { bind(); if (!Flow.busy()) { Sfx.unlock(); toast(ev.n > 1 ? ev.n + ' new Signal Cards · collect them up top' : 'New Signal Card · collect it up top', 'gold', IC.sigcard, null, { label: 'Collect', run: () => runAction('claim') }); } const c = $('.claim'); if (c) { c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); } }
     if (ev.t === 'claim' && ['home', 'planets'].includes(cur)) soon();
     if (['inv', 'slots', 'reset', 'skip'].includes(ev.t)) soon();
-    if (ev.t === 'tut' || ev.t === 'reset') { renderTut(); if (ev.t === 'tut' && S().tut.step >= TUT.length) { Sfx.unlock(); toast('Tutorial complete! From now on a Signal Card arrives every hour while you are online.', 'gold', IC.check); } }
+    if (ev.t === 'tut' || ev.t === 'reset') { renderTut(); if (ev.t === 'tut' && S().tut.step >= TUT.length) { Sfx.unlock(); toast('Tutorial complete! A bonus Signal Card is waiting for you. After that, a new one arrives every hour while you are online.', 'gold', IC.check); } }
     
     if (ev.t === 'mkt') { bind($('.side')); if (cur === 'smarket' && sTab === 'buy') mktLive(ev); return; }
     if (ev.t === 'bag') { bind(); if (['smarket', 'planets'].includes(cur)) soon(); }
