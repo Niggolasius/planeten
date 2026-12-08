@@ -36,7 +36,7 @@ const Flow = (() => {
     bonus: null,
     take() {
       const r = Game.openPost(UI.forceOpt()); if (!r.ok) return null;
-      this.bonus = r.bonus || null; this.key = r.key || 0; this.keyB = r.keyB || 0; this.am = r.am || 0; this.bp = r.item && !r.item.lock ? 1 + (r.bonus ? 1 : 0) : 0;
+      this.bonus = r.bonus || null; this.key = r.key || 0; this.keyB = r.keyB || 0; this.am = r.am || 0; this.bp = 0; // Early Access: Blueprints unsichtbar (werden trotzdem gespeichert)
       return r.item;
     },
     bonusTxt() { const b = this.bonus; return (b ? '✦ Bonus drop: ' + UI.rname(b) + ' is in your inventory!' : ''); },

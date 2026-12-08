@@ -238,6 +238,7 @@
   (function padLoop() {
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     for (const p of pads) { if (!p) continue; const prev = padPrev[p.index] || (padPrev[p.index] = {});
+      if (cur === 'galaxy' && typeof GMap !== 'undefined' && GMap.active) GMap.padInput(p); // Live-Karte: Sticks bewegen/zoomen, Tasten wie überall
       if (cur === 'galaxy' && typeof Space !== 'undefined' && Space.mode === 'fly' && !$('#modal')) { p.buttons.forEach((b, i) => { const on = b.pressed, was = prev[i]; prev[i] = on; if (i === 1 && on && !was) padKey('Escape'); }); continue; } // Galaxie-Flug: Controller gehört pvp.js (B = zurück)
       p.buttons.forEach((b, i) => { const on = b.pressed, was = prev[i]; prev[i] = on; if (!on || was) return;
         if (PADMAP[i]) padKey(PADMAP[i]); else if (i === 4) padStep(-1); else if (i === 5) padStep(1); else if (i === 9) padKey('k', true); });
