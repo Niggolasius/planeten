@@ -13,7 +13,7 @@ const Game = (() => {
   const emit = (ev) => listeners.forEach((f) => { try { f(ev); } catch (e) { console.error(e); } });
 
   function newSlot(s, t) { return { id: 's' + (s.nextId++), pid: null, chests: 0, prog: 0, at: t, lvl: 1 }; }
-  function emptyBag() { const b = { staub: 0, key: 0, sig: 0, am: 0 }; CHESTS.forEach((c) => { b[c] = 0; }); CRYS.forEach((c) => { b[c] = 0; }); return b; }
+  function emptyBag() { const b = { staub: 0, key: 0, sig: 0, sigT: 0, am: 0 }; CHESTS.forEach((c) => { b[c] = 0; }); CRYS.forEach((c) => { b[c] = 0; }); return b; }
   function fresh() {
     const t = Date.now();
     const s = {
@@ -36,6 +36,7 @@ const Game = (() => {
     const b = emptyBag(); for (const k in b) if (S.bag[k] == null) S.bag[k] = 0;
     if (!S.tutV) { if (S.tut && S.tut.step >= 2) S.tut.step++; else if (S.tut && S.tut.step === 1) { S.bag.key++; S.keyB = (S.keyB || 0) + 1; } S.tutV = 2; } if (S.tutV === 2) { if (S.tut && S.tut.step >= 4) S.tut.step++; S.tutV = 3; } // Tutorial-Schritte „Platz 3“ eingefügt
     S.keyB = S.keyB || 0;
+    if (S.sigT != null) { const t = Math.min(S.sigT, S.bag.sig); S.bag.sig -= t; S.bag.sigT = (S.bag.sigT || 0) + t; delete S.sigT; } // 08.12.: Händler-Karten eigener Stapel
     if (!S.bpV) { S.bp = S.bp || []; for (const it of S.items) if (it.t === 'planet' && !it.lock) addBp(it); for (const g of S.graves || []) if (!g.lock) addBp(g); S.bpV = 1; } // Blaupausen für schon vorhandene Planeten
     pvpS();
     S.lastTick = now();
@@ -129,7 +130,7 @@ const Game = (() => {
   }
   function tutSkip() {
     if (!S.tut || S.tut.step >= 6) return;
-    while (S.tut.step < 6) { const st = S.tut.step; if (st === 0 && (S.post > 0 || S.bag.sig > 0)) { claimSignals(); openPost(); continue; } if (st === 1) { const p = S.items.find((x) => x.lock === 'start'); const f = S.slots.find((x) => !x.pid); if (p && f && !slotOf(p.id)) { assign(f.id, p.id); continue; } } if ((st === 2 || st === 4) && S.keyB > 0 && unlockSlot().ok) continue; if (st === 3) { S.bag.key++; S.keyB = (S.keyB || 0) + 1; } S.tut.step++; if (st === 2) tutLateBurnItem(); }
+    while (S.tut.step < 6) { const st = S.tut.step; if (st === 0 && (S.post > 0 || S.bag.sig > 0)) { claimSignals(); openPost({ kind: 'sig' }); continue; } if (st === 1) { const p = S.items.find((x) => x.lock === 'start'); const f = S.slots.find((x) => !x.pid); if (p && f && !slotOf(p.id)) { assign(f.id, p.id); continue; } } if ((st === 2 || st === 4) && S.keyB > 0 && unlockSlot().ok) continue; if (st === 3) { S.bag.key++; S.keyB = (S.keyB || 0) + 1; } S.tut.step++; if (st === 2) tutLateBurnItem(); }
     tutGift(); save(true); emit({ t: 'tut' }); emit({ t: 'inv' });
   }
   // Nicolas 07.12.: direkt nach dem Tutorial eine echte Signal-Karte (nicht gebunden). Der Stunden-Takt startet danach neu.
@@ -142,10 +143,11 @@ const Game = (() => {
     S.post = 0; S.bag.sig += n; log('Collected ' + (n > 1 ? n + ' Signal Cards' : 'Signal Card'), 'drop'); save(true); emit({ t: 'bag' }); emit({ t: 'claim', n }); return { ok: true, n };
   }
   // Signal-Karte einlösen: 100 % Planet, dazu Schlüssel-Chance (Topf-Faktor)
+  // opt.kind: 'sig' = normale Karte (gibt 1 Antimatter), 'sigT' = Händler-Karte (kein Antimatter); ohne Angabe erst normale
   function openPost(opt) {
-    if (S.bag.sig <= 0) return fail('No Signal Card in your inventory');
-    const trader = (S.sigT || 0) >= S.bag.sig; // nur noch Händler-Karten übrig
-    S.bag.sig--; if (trader) S.sigT = Math.max(0, (S.sigT || 0) - 1); S.sigT = Math.min(S.sigT || 0, S.bag.sig); emit({ t: 'bag' });
+    if (S.bag.sig + (S.bag.sigT || 0) <= 0) return fail('No Signal Card in your inventory');
+    const want = opt && opt.kind; const trader = want === 'sigT' ? S.bag.sigT > 0 : want === 'sig' ? S.bag.sig <= 0 : S.bag.sig <= 0;
+    if (trader) S.bag.sigT--; else S.bag.sig--; emit({ t: 'bag' });
     let it, bonus = null, key = 0;
     if (S.tut && S.tut.step === 0) {
       it = newPlanetItem(S, 'common', { lock: 'start' });
@@ -172,7 +174,7 @@ const Game = (() => {
   // Händler: Antimatter → 1 Signal-Karte (ohne Antimatter beim Öffnen)
   function buyCard() {
     const c = RULES.AM_CARD; if ((S.bag.am || 0) < c) return fail('You need ' + c + ' Antimatter (you have ' + (S.bag.am || 0) + ')');
-    S.bag.am -= c; S.bag.sig++; S.sigT = (S.sigT || 0) + 1; S.stats.amSpent = (S.stats.amSpent || 0) + c;
+    S.bag.am -= c; S.bag.sigT = (S.bag.sigT || 0) + 1; S.stats.amSpent = (S.stats.amSpent || 0) + c;
     log('Traded ' + c + ' Antimatter for a Signal Card', 'drop'); save(true); emit({ t: 'bag' }); return { ok: true };
   }
 
@@ -401,6 +403,7 @@ const Game = (() => {
   function cheat(what) {
     if (what === 'post') { S.post++; emit({ t: 'post', n: 1 }); }
     if (what === 'sig') S.bag.sig += 1;
+    if (what === 'sigT') S.bag.sigT = (S.bag.sigT || 0) + 1;
     if (what === 'staub') S.bag.staub += 2000;
     if (what === 'key') gotKey(1);
     if (what === 'chests') CHESTS.forEach((c, i) => { S.bag[c] += [20, 8, 4, 2, 1][i]; });
@@ -416,7 +419,7 @@ const Game = (() => {
 
   return {
     get S() { return S; }, load, save, reset, now, on: (f) => listeners.add(f), emit, byId, log, interval, tick, skip, setSpeed, setOnline,
-    openPost, claimSignals, slotById, slotOf, nextSlotN, slotCost, assign, unassign, store, collect, collectAll, openChests, sellCrystals, buyCard, crystalCount, crystalValue, chestCount, unlockSlot, slotUp, lvlCost,
+    openPost, claimSignals, sigAll: () => S.bag.sig + (S.bag.sigT || 0), slotById, slotOf, nextSlotN, slotCost, assign, unassign, store, collect, collectAll, openChests, sellCrystals, buyCard, crystalCount, crystalValue, chestCount, unlockSlot, slotUp, lvlCost,
     pot, keyChance, canBurn, burnGain, burn, suck, looted, lootCd, pvpS, pvpLoot, pvpPick, pvpDrop, pvpBank, pvpHole, cargoUp, steamBuy, steamSell, steamSellKey, steamValue, supply, cheat, tutSkip, euro, canPay, pay, missing, H, MIN
   };
 })();

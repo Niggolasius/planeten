@@ -73,6 +73,7 @@ const GOODS = {
   staub: { label: 'Stardust', short: 'Dust', color: '#c9b8ff', icon: 'staub' },
   key: { label: 'Key', short: 'Keys', color: '#ff5a5a', icon: 'key', steam: true },
   sig: { label: 'Signal Card', short: 'Signals', color: '#f0a020', icon: 'sigcard' },
+  sigT: { label: 'Trader Signal Card', short: 'Trader Signals', color: '#a9b8d4', icon: 'sigcardT' }, // 08.12.: beim Händler gekauft, gibt kein Antimatter
   am: { label: 'Antimatter', short: 'Antimatter', color: '#ff6ad5', icon: 'am' } // Nicolas 06.12.: genau 1 pro Planeten-Drop, egal welche Seltenheit; Verwendung kommt später
 };
 RAR.forEach((r) => { GOODS['cr_' + r] = { label: RAR_LABEL[r] + ' Crystal', short: RAR_LABEL[r], color: RAR_COLOR[r], icon: 'crystal', crystal: r }; });
