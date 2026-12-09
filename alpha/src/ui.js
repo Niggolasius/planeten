@@ -604,7 +604,7 @@ const UI = (() => {
     if (!L.length) { toast(all.length === 1 ? Game.canBurn(all[0]) : 'None of these can be burned (on a slot, account-bound, Sun or Black Hole).', 'err'); return; }
     if (L.length === 1) { Flow.openBurn(L[0]); return; }
     const sum = { staub: 0 }; L.forEach((it) => { sum.staub += Game.burnGain(it.rarity, it).staub; });
-    confirmBox('Are you sure?', `<b>${L.length} planets</b> will be burned forever. You get <b>${de(sum.staub)} Stardust</b> and a Key chance for each planet. You can replay every explosion in the Graveyard.${L.length < all.length ? '<br><span class="muted">' + (all.length - L.length) + ' selected stay (on a slot or not burnable).</span>' : ''}`, 'Yes, burn them', 'danger', () => {
+    confirmBox('Are you sure?', `<b>${L.length} planets</b> will be burned forever. You get <b>${de(sum.staub)} Stardust</b> and a Key chance for each planet. You can still look at them in the Graveyard.${L.length < all.length ? '<br><span class="muted">' + (all.length - L.length) + ' selected stay (on a slot or not burnable).</span>' : ''}`, 'Yes, burn them', 'danger', () => {
       const style = lsGet('planet-alpha-burnstyle', 'supernova');
       let keys = 0; for (const it of L) { const r = Game.burn(it.id, style); if (r.ok) { keys += r.res.key; sum.staub = sum.staub; } }
       sel().marks.clear(); Sfx.burnPop(Math.max(...L.map((x) => RAR.indexOf(x.rarity)))); toast(L.length + ' burned: +' + de(sum.staub) + ' Dust' + (keys ? ', +' + keys + (keys > 1 ? ' Keys!' : ' Key!') : ''), 'gold', IC.fire); if (keys) sum.key = keys;
@@ -728,7 +728,7 @@ const UI = (() => {
     document.body.append(o);
     const stage = $('.pv-stage', o), v = new Gfx.Viewer(stage, { dist: 0.8, spin: true, y: 0.12 });
     const show = () => { const x = L[i]; const so = Game.slotOf(x.id), tr = Gfx.traits(x);
-      $('.pv-info', o).innerHTML = `<div class="lab">${rr(x.rarity)}</div><h2>${rnameH(x)}</h2><div class="sub">seed ${x.seed}${so ? ' · on Slot ' + (S().slots.indexOf(so.slot) + 1) : ''}</div><dl>${statDl(x, so ? so.slot.lvl : 1)}<dt>Traits</dt><dd><span class="traits">${tr.length ? tr.map((t) => `<span class="chip ${t[0] === '✦' ? 'hot' : ''}">${t}</span>`).join('') : '<span class="chip">plain</span>'}</span></dd></dl>`;
+      $('.pv-info', o).innerHTML = `<div class="lab">${rr(x.rarity)}</div><h2>${rnameH(x)}</h2><div class="sub">${x.dead ? 'Burned · ' + grvDate(x) : 'seed ' + x.seed + (so ? ' · on Slot ' + (S().slots.indexOf(so.slot) + 1) : '')}</div><dl>${x.dead ? `<dt>Yield</dt><dd>+${de(x.staub)} Dust${x.key ? ' · +1 Key' : ''}</dd><dt>Seed</dt><dd>${x.seed}</dd>` : statDl(x, so ? so.slot.lvl : 1)}<dt>Traits</dt><dd><span class="traits">${tr.length ? tr.map((t) => `<span class="chip ${t[0] === '✦' ? 'hot' : ''}">${t}</span>`).join('') : '<span class="chip">plain</span>'}</span></dd></dl>`;
       $('.pv-n', o).textContent = (i + 1) + ' / ' + L.length; o.style.setProperty('--rc', RAR_COLOR[x.rarity] || '#888');
       v.o.dist = 0.8; v.d = null; v.set(x); if (snd) { stopSnd(); playSnd(); } };
     let snd = null; const stopSnd = () => { if (snd) { try { snd.stop(0.4); } catch (e) {} snd = null; } };
@@ -760,7 +760,7 @@ const UI = (() => {
         ${L.map((x) => x.it ? `<tr data-row data-id="${x.id}"><td>${plCell(x.it)}</td><td>${rr(x.it.rarity)}</td><td class="muted small">${new Date(x.at).toLocaleString('en-US', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</td><td>${jobTag(x.it)}</td></tr>`
           : `<tr data-row data-id="${x.id}" class="dim"><td><div class="pl"><span class="pic">${Gfx.thumbImg(x.g)}</span>${RAR_LABEL[x.g.rarity]} ${ser(x.g.serial)}</div></td><td>${rr(x.g.rarity)}</td><td class="muted small">${new Date(x.at).toLocaleString('en-US', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</td><td><span class="job x">burned</span></td></tr>`).join('')}</tbody></table>`
         : '<div class="empty"><b>Nothing found yet</b>Open a Signal Card in your inventory.</div>'}</div>`; },
-    insp: (id) => { if (String(id).slice(0, 2) === 'g:') { const g = S().graves[+id.slice(2)]; return g ? `<h2>${RAR_LABEL[g.rarity]} ${ser(g.serial)}</h2><div class="sub">burned on ${new Date(g.at).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' })}</div><button class="btn wide" data-act="replay" data-i="${id.slice(2)}">${IC.replay}Watch explosion</button>` : ''; } return planetInsp(Game.byId(id)); },
+    insp: (id) => { if (String(id).slice(0, 2) === 'g:') { const g = S().graves[+id.slice(2)]; return g ? `<h2>${RAR_LABEL[g.rarity]} ${ser(g.serial)}</h2><div class="sub">burned on ${new Date(g.at).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' })}</div><div class="btns"><button class="btn primary wide" data-act="grvView" data-id="${g.id}">${kb('E')}View planet</button></div>` : ''; } return planetInsp(Game.byId(id)); },
     viewItem: (id) => Game.byId(id),
     enter: (id) => { const it = Game.byId(id); if (it) go('planets', { cur: id }); }
   };
@@ -979,12 +979,24 @@ const UI = (() => {
   };
   // Blaupause in Originaloptik ansehen: gleiche 3D-Ansicht wie Planeten, blättert durch die (gefilterten) Blaupausen
   function bpView(id) { const L = bpList().map((b) => Object.assign({ t: 'planet' }, b)); const it = L.find((x) => x.id === id) || L[0]; if (it) viewBig(it, L); }
+  // Friedhof (Nicolas 09.12.): wichtig ist, verbrannte Planeten wieder ansehen zu können. Replay/Explosion und „left in circulation“ raus.
+  const grvAll = () => S().graves.map((g) => Object.assign({ t: 'planet', dead: true }, g));
+  const grvGet = (id) => grvAll().find((g) => g.id === id);
+  function grvView(id) { const L = grvAll(); const it = L.find((x) => x.id === id) || L[0]; if (it) viewBig(it, L); }
+  const grvDate = (g) => new Date(g.at).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
   SCREENS.graves = {
-    html: () => { const G = S().graves;
-      return `<div class="hd"><h1>Graveyard</h1><span class="muted small">Burned planets. Replays are rebuilt from saved data, not video.</span></div>
-      <div class="body">${G.length ? `<table class="tbl grv"><thead><tr><th>Planet</th><th>Rarity</th><th>Burned</th><th>Explosion</th><th>Yield</th><th class="r">Left in circulation</th><th></th></tr></thead><tbody>
-        ${G.map((g, i) => `<tr><td><div class="pl"><span class="pic">${Gfx.thumbImg(g)}</span>${RAR_LABEL[g.rarity]} ${ser(g.serial)}</div></td><td>${rr(g.rarity)}</td><td class="muted small">${new Date(g.at).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' })}</td><td>${(Gfx.explodeStyles[g.style] || {}).label || g.style}</td><td><span class="loot"><span class="chip">${IC.staub}+${de(g.staub)}</span>${g.key ? '<span class="kname">Key</span>' : ''}</span></td><td class="n">${de(g.aliveAfter)}</td><td class="r"><button class="btn sm" data-act="replay" data-i="${i}">${IC.replay}Replay</button></td></tr>`).join('')}</tbody></table>`
-        : '<div class="empty"><b>Nothing here yet</b>Burn a planet (press B in the Inventory).</div>'}</div>`; }
+    insp: true, rows: () => S().graves.map((g) => g.id),
+    html: () => { const G = grvAll();
+      return `<div class="hd"><h1>Graveyard</h1><span class="muted small">${G.length ? G.length + ' burned ' + (G.length > 1 ? 'planets' : 'planet') + ' · select one to look at it again' : 'Burned planets stay here to look at'}</span></div>
+      <div class="body">${G.length ? `<div class="sec"><div class="tiles grvt">${G.map((g) => `<div class="tile pt grv" data-row data-id="${g.id}" style="--rc:${RAR_COLOR[g.rarity]}" title="${esc(rname(g))}"><span class="art">${thumb(g)}</span><span class="nm">${rnameH(g)}</span><span class="meta"><span class="muted">${new Date(g.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span></span></div>`).join('')}</div></div>`
+        : '<div class="empty"><b>Nothing here yet</b>Burned planets appear here, and you can look at them again any time.</div>'}</div>`; },
+    insp: (id) => { const g = grvGet(id); if (!g) return '<div class="empty"><b>Select a planet</b>You can look at every burned planet again.</div>';
+      return `<div id="dvslot"></div><h2>${rnameH(g)}</h2><div class="sub">Burned · ${grvDate(g)}</div>
+        <div class="btns"><button class="btn primary full lg" data-main data-act="grvView" data-id="${g.id}">${kb('E')}View planet</button></div>
+        <dl><dt>Rarity</dt><dd>${rr(g.rarity)}</dd><dt>Serial</dt><dd>${ser(g.serial)}</dd><dt>Yield</dt><dd>+${de(g.staub)} Dust${g.key ? ' · +1 Key' + (g.keyB ? ' (account-bound)' : '') : ''}</dd><dt>Seed</dt><dd class="mono">${g.seed}</dd></dl>`; },
+    viewItem: (id) => grvGet(id) || null,
+    enter: (id) => grvView(id),
+    keys: { e: (id) => grvView(id) }
   };
   let logF = '';
   const LOGK = { drop: 'Find', chest: 'Chest', burn: 'Burn', key: 'Key', steam: 'Steam', info: 'Info' };
@@ -1231,7 +1243,8 @@ const UI = (() => {
     replay: (el) => Flow.replay(S().graves[+el.dataset.i]),
     bpView: (el) => bpView(el.dataset.id),
     bpF: (el) => { bpF = el.dataset.v; Sfx.tab && Sfx.tab(); render(); },
-    viewBig: () => { const it = Game.byId(sel().cur) || (dViewer && dViewer.item); viewBig(it && it.t === 'planet' ? it : dViewer && dViewer.item); },
+    grvView: (el) => grvView(el.dataset.id),
+    viewBig: () => { if (cur === 'graves') { grvView(sel().cur); return; } const it = Game.byId(sel().cur) || (dViewer && dViewer.item); viewBig(it && it.t === 'planet' ? it : dViewer && dViewer.item); },
     detailSound: async (el) => {
       if (detailSound) { stopDetailSound(); el.classList && el.classList.remove('on'); toast('Sound off', ''); return; }
       const it = Game.byId(sel().cur); if (!it || it.t !== 'planet') return; try { detailSound = Gfx.snd.createPlayer(); const P = Gfx.snd.soundParams(Gfx.planetJson(it)); P.volume = Sfx.muted ? 0 : 0.45; await detailSound.start(P); toast('Sound of ' + rname(it) + ' · L to stop', 'ok', IC.sound); } catch (e) {}
@@ -1322,7 +1335,90 @@ const UI = (() => {
     const n = Object.values(gain).reduce((x, y) => x + y, 0); Sfx.coin(2); flyGain(el, gain); Object.keys(gain).forEach((k) => popTile('i:' + k));
     toast(n + (n > 1 ? ' Chests' : ' Chest') + ' added to Inventory', 'gold', IC.chest('currentColor'), null, { label: 'Open', run: () => runAction('openChests', { k: 'all' }) });
   }
-  function lootShow(r, hold) {
+  // 09.12. Truhen-Öffnen: Varianten A Raster · B Bühne · C Ergebnis-Karte · D ohne Fenster · list = bisher (Test-Leiste „Chests“)
+  const CHFX = () => { try { return localStorage.getItem('planet-alpha-chestfx') || 'A'; } catch (e) { return 'A'; } };
+  function lootShow(r, hold) { const v = CHFX(); if (v === 'list') return lootList(r, hold); if (v === 'D') return lootFly(r, hold); return lootNew(r, hold, v); }
+  const RI = (x) => RAR.indexOf(x);
+  function lootNew(r, hold, v) {
+    const rows = r.rows, N = rows.length, got = {}; RAR.forEach((x) => { got[x] = 0; }); let val = 0, n = 0, i = 0, timer = 0, fin = false;
+    const cnt = {}; rows.forEach((x) => { cnt[x.rarity] = (cnt[x.rarity] || 0) + 1; }); const sub = RAR.filter((x) => cnt[x]).map((x) => cnt[x] + '× ' + RAR_LABEL[x]).join(' · ');
+    const ov = document.createElement('div'); ov.className = 'chov v' + v;
+    const tal = `<div class="ctal">${RAR.map((x) => `<div class="z" data-r="${x}" style="--c:${RAR_COLOR[x]}">${IC.crystal(RAR_COLOR[x])}<b>0</b><small>${RAR_LABEL[x]}</small></div>`).join('')}</div>`;
+    const hd = (t) => `<div class="chd"><div><b>${t}</b><small>${sub}</small></div><span class="cpr">0 / ${N}</span></div>`;
+    const ft = `<div class="cft"><button class="btn ghost" data-l="skip">Reveal all<kbd>Space</kbd></button><span class="sp"></span><button class="btn" data-l="sell" hidden>${IC.crystal('currentColor')}Sell crystals · <span class="csv">0</span> Dust</button><button class="btn primary" data-l="done" disabled>Done<kbd>Enter</kbd></button></div>`;
+    const ttl = N > 1 ? 'Open ' + N + ' Chests' : 'Open Chest';
+    let body = '';
+    if (v === 'A') body = `${hd(ttl)}<div class="cgrid">${rows.map((x, k) => `<div class="cc" data-i="${k}" style="--c:${RAR_COLOR[x.rarity]};--k:${RAR_COLOR[x.cr]}"><span class="f">${IC.chest(RAR_COLOR[x.rarity])}</span><span class="b">${IC.crystal(RAR_COLOR[x.cr])}</span></div>`).join('')}</div>${tal}<div class="cval"><b class="cvn">0</b><small>Dust value · sell at the trader</small></div>`;
+    if (v === 'B') body = `${hd(ttl)}<div class="cstage"><div class="cst"></div></div><div class="cq">${rows.map((x, k) => `<span data-i="${k}">${IC.chest(RAR_COLOR[x.rarity])}</span>`).join('')}</div>${tal}`;
+    if (v === 'C') body = `<div class="chd"><div><b>${N > 1 ? 'Opening ' + N + ' Chests' : 'Opening Chest'}</b><small>${sub}</small></div></div><div class="cburst">${rows.slice(0, 9).map((x, k) => `<span style="--d:${k * 40}ms">${IC.chest(RAR_COLOR[x.rarity])}</span>`).join('')}</div><div class="cres" hidden></div>`;
+    ov.innerHTML = `<div class="chbox" role="dialog" aria-label="Chests">${body}${ft}</div>`;
+    document.body.append(ov); requestAnimationFrame(() => ov.classList.add('on'));
+    const box = $('.chbox', ov), done = $('[data-l=done]', ov), skipB = $('[data-l=skip]', ov), sellB = $('[data-l=sell]', ov), prog = $('.cpr', ov);
+    const bumpT = (x) => { const e = $(`.ctal [data-r="${x}"]`, ov); if (!e) return; e.classList.remove('z'); $('b', e).textContent = de(got[x]); e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); };
+    function count(x, fast) {
+      n++; got[x.cr]++; val += x.staub; if (prog) prog.textContent = n + ' / ' + N; bumpT(x.cr); const cv = $('.cvn', ov); if (cv) cv.textContent = de(val);
+      const up = RI(x.cr) > RI(x.rarity);
+      if (!fast) { if (x.cr === 'mythic') { box.classList.remove('kflash'); void box.offsetWidth; box.classList.add('kflash'); Sfx.coin(3); } else if (up || RI(x.cr) >= 3) Sfx.coin(1); else if (n % 2) Sfx.tick && Sfx.tick(); }
+      return up;
+    }
+    const wait = (x) => { const ci = RI(x.cr); return v === 'B' ? (ci >= 3 ? 1100 : ci > RI(x.rarity) ? 650 : Math.max(170, Math.min(650, 3200 / N))) : (ci >= 3 ? 700 : ci > RI(x.rarity) ? 260 : Math.max(45, Math.min(200, 2400 / N))); };
+    function revealA(k, fast) { const x = rows[k], el = $(`.cc[data-i="${k}"]`, ov); el.classList.add('o'); if (count(x, fast)) el.classList.add('up'); if (RI(x.cr) >= 3) el.classList.add('hi'); if (!fast) { const g = $('.cgrid', ov); const t = el.offsetTop - g.clientHeight + el.offsetHeight + 8; if (t > g.scrollTop) g.scrollTop = t; } }
+    function revealB(k, fast) {
+      const x = rows[k]; const up = count(x, fast); const q = $(`.cq [data-i="${k}"]`, ov); if (q) { q.classList.add('d'); if (!fast) q.scrollIntoView({ block: 'nearest', inline: 'center' }); }
+      if (fast) return; const st = $('.cst', ov); const c = RAR_COLOR[x.cr];
+      const qk = wait(x) < 500 ? ' q' : ''; st.outerHTML = `<div class="cst run${qk}" style="--k:${c};--c:${RAR_COLOR[x.rarity]}"><div class="rays"></div><div class="big"><span class="bd">${IC.chest(RAR_COLOR[x.rarity])}</span><span class="ld">${IC.chest(RAR_COLOR[x.rarity])}</span><span class="cr">${IC.crystal(c)}</span></div><div class="cap"><b>${RAR_LABEL[x.cr]} Crystal</b><small>from a ${RAR_LABEL[x.rarity]} Chest${up ? ' · upgrade!' : ''}</small></div></div>`;
+    }
+    function revealC() {
+      const best = rows.reduce((a, x) => (RI(x.cr) > RI(a.cr) ? x : a), rows[0]);
+      const res = $('.cres', ov); res.hidden = false; $('.cburst', ov).remove();
+      $('.chd b', ov).textContent = N > 1 ? N + ' Chests opened' : 'Chest opened';
+      res.innerHTML = RAR.slice().reverse().map((x) => `<div class="cr ${got[x] ? '' : 'z'}" style="--c:${RAR_COLOR[x]}">${IC.crystal(RAR_COLOR[x])}<span class="n">${RAR_LABEL[x]} Crystal</span><span class="x">×${de(got[x])}</span><span class="v">${de(got[x] * RULES.CRYSTAL_VALUE[x])} Dust</span></div>`).join('')
+        + `<div class="cbest" style="--c:${RAR_COLOR[best.cr]}">${IC.crystal(RAR_COLOR[best.cr])}<span>Best find: <b>${RAR_LABEL[best.cr]} Crystal</b> from a ${RAR_LABEL[best.rarity]} Chest</span></div><div class="cval"><b>${de(val)}</b><small>Dust value in total</small></div>`;
+      if (best.cr === 'mythic') { box.classList.add('kflash'); Sfx.coin(3); } else Sfx.coin(RI(best.cr) >= 3 ? 3 : 2);
+    }
+    function next() {
+      if (i >= N) return finish();
+      if (v === 'C') { rows.forEach((x) => count(x, true)); i = N; revealC(); return finish(true); }
+      const k = i++; v === 'A' ? revealA(k) : revealB(k); timer = setTimeout(next, wait(rows[k]));
+    }
+    function finish(quiet) { if (fin) return; fin = true; clearTimeout(timer);
+      if (v === 'C' && i < N) { rows.forEach((x) => count(x, true)); i = N; revealC(); }
+      for (; i < N; i++) v === 'A' ? revealA(i, true) : revealB(i, true);
+      if (v === 'B') { const st = $('.cst', ov); const best = rows.reduce((a, x) => (RI(x.cr) > RI(a.cr) ? x : a), rows[0]); st.outerHTML = `<div class="cst run sum" style="--k:${RAR_COLOR[best.cr]}"><div class="rays"></div><div class="big"><span class="cr">${IC.crystal(RAR_COLOR[best.cr])}</span></div><div class="cap"><b>${de(val)} Dust value</b><small>best: ${RAR_LABEL[best.cr]} Crystal</small></div></div>`; }
+      hold.release(); done.disabled = false; skipB.hidden = true; sellB.hidden = false; $('.csv', ov).textContent = de(val); done.focus({ preventScroll: true }); ov.classList.add('fin');
+      if (!quiet) Sfx.coin && Sfx.coin(2); Object.keys(r.got || {}).forEach((c) => popTile('i:cr_' + c));
+    }
+    function close() { if (!fin) { finish(); return; } ov.classList.remove('on'); ov.classList.add('out'); setTimeout(() => ov.remove(), 140); document.removeEventListener('keydown', key, true); lootOpen = null; }
+    function key(e) { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); close(); } else if (e.key === ' ') { e.preventDefault(); e.stopPropagation(); finish(); } }
+    document.addEventListener('keydown', key, true);
+    ov.addEventListener('click', (e) => { const b = e.target.closest('[data-l]'); if (b) { if (b.dataset.l === 'skip') finish(); else if (b.dataset.l === 'sell') { close(); runAction('sellCrystals', { k: 'all' }); } else close(); } else if (e.target === ov && fin) close(); });
+    lootOpen = { close };
+    timer = setTimeout(next, v === 'C' ? 800 : 300);
+  }
+  // D: kein Fenster. Kristalle fliegen von den Truhen-Zeilen (oder der Leiste) in die Kristall-Liste, danach kleine Zusammenfassung
+  function lootFly(r, hold) {
+    const rows = r.rows, N = rows.length, got = {}; let val = 0;
+    const src = (x) => $(`#main .irow[data-id="i:ch_${x.rarity}"]`) || $('#insp .chestbig') || $('#wallet [data-g=chests]');
+    const dst = (x) => $(`#main .irow[data-id="i:cr_${x.cr}"]`) || $('#wallet [data-g=chests]');
+    const show = rows.slice().sort((a, b) => RI(b.cr) - RI(a.cr)).slice(0, 24).reverse();
+    let k = 0; lootOpen = { close: () => {} };
+    const tick = () => {
+      if (k >= show.length) return end();
+      const x = show[k++], a = src(x), b = dst(x); if (a && b) {
+        const A = a.getBoundingClientRect(), B = b.getBoundingClientRect(); const f = document.createElement('div'); f.className = 'chfly'; f.style.setProperty('--k', RAR_COLOR[x.cr]); f.innerHTML = IC.crystal(RAR_COLOR[x.cr]);
+        const x0 = A.left + 22, y0 = A.top + A.height / 2, x1 = B.left + 22, y1 = B.top + B.height / 2; f.style.left = x0 + 'px'; f.style.top = y0 + 'px'; document.body.append(f);
+        const an = f.animate([{ transform: 'translate(-50%,-50%) scale(.6)', opacity: 0 }, { transform: `translate(calc(-50% + ${(x1 - x0) / 2}px), calc(-50% + ${(y1 - y0) / 2 - 60}px)) scale(1.25)`, opacity: 1, offset: .5 }, { transform: `translate(calc(-50% + ${x1 - x0}px), calc(-50% + ${y1 - y0}px)) scale(.8)`, opacity: .9 }], { duration: 520, easing: 'cubic-bezier(.3,.1,.3,1)' });
+        an.onfinish = () => { f.remove(); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); };
+      }
+      if (RI(x.cr) >= 3) Sfx.coin(RI(x.cr) === 4 ? 3 : 1); else if (k % 2) Sfx.tick && Sfx.tick();
+      setTimeout(tick, Math.max(40, Math.min(140, 1600 / show.length)));
+    };
+    function end() { rows.forEach((x) => { got[x.cr] = (got[x.cr] || 0) + 1; val += x.staub; });
+      setTimeout(() => { hold.release(); lootOpen = null; Object.keys(got).forEach((c) => popTile('i:cr_' + c)); Sfx.coin(2);
+        toast((N > 1 ? N + ' Chests opened: ' : 'Chest opened: ') + RAR.filter((c) => got[c]).map((c) => '+' + got[c] + ' ' + RAR_LABEL[c]).join(' · '), 'gold', IC.chest('currentColor'), null, { label: 'Sell all · ' + de(val) + ' Dust', run: () => runAction('sellCrystals', { k: 'all' }) }); }, 560); }
+    tick();
+  }
+  function lootList(r, hold) {
     const rows = r.rows, N = rows.length, total = { staub: 0 };
     const ov = document.createElement('div'); ov.className = 'lootov';
     const ttl = N > 1 ? 'Open ' + N + ' Chests' : 'Open Chest';
