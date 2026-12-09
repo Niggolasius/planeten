@@ -380,8 +380,8 @@ const UI = (() => {
     ['Station', [['home', 'Overview', IC.home, ''], ['slots', 'Slots', IC.slots, '<span class="c" data-cls="y|hasReady" data-b="slotsUsed"></span>'], ['galaxy', 'Galaxy', IC.galaxy, '']]],
     ['Inventory', [['planets', 'Inventory', IC.planet, '<span class="c" data-cls="y|hasAnySig" data-b="invBadge"></span>'], ['history', 'History', IC.history, '']]],
     ['Trade', [['smarket', 'Steam Market', IC.steam, '<span class="c" data-b="nSteam"></span>']]],
-    ['Archive', [['graves', 'Graveyard', IC.grave, '<span class="c" data-b="nGraves"></span>'], ['log', 'Log', IC.log, '']]],
-    ['Settings', [['fonts', 'Fonts', IC.font, '<span class="c" data-b="nFonts"></span>']]]
+    ['Archive', [['graves', 'Graveyard', IC.grave, '<span class="c" data-b="nGraves"></span>'], ['log', 'Log', IC.log, '']]]
+    // Fonts-Seite raus (Nicolas 09.12.: Spieler wählt keine Schrift; fest Exo 2 + Inter)
   ];
   const NAVKEYS = ['home', 'slots', 'planets', 'history', 'smarket', 'galaxy', 'graves', 'log'];
   function renderSide() {
@@ -1067,7 +1067,9 @@ const UI = (() => {
   const famOf = (n) => 'UF ' + n.replace(/['"]/g, '');
   const roleOf = (k) => lsGet('planet-alpha-role-' + k, '');
   async function loadFace(f) { if (f.face) return; const face = new FontFace(famOf(f.name), f.buf); await face.load(); document.fonts.add(face); f.face = face; }
+  const FONTS_FIXED = true; // Nicolas 09.12.: Spieler wählt keine Schrift; fest Exo 2 (Überschriften) + Inter (Text). Alte Test-Einstellungen werden ignoriert.
   function applyRoles() {
+    if (FONTS_FIXED) { const H = document.documentElement.style; ['--font-ui', '--font-head', '--font-mono', '--font-display', '--num-font', '--lab-font'].forEach((v) => H.removeProperty(v)); return; }
     applyFonts(); // Google-Namen zuerst, Dateien gewinnen
     const H = document.documentElement.style;
     for (const [k, , v] of FONT_ROLES) {
@@ -1177,7 +1179,7 @@ const UI = (() => {
   };
   // Überall im Spiel: Datei hineinziehen
   let dragN = 0;
-  const isFileDrag = (e) => e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files');
+  const isFileDrag = (e) => !FONTS_FIXED && e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files');
   document.addEventListener('dragenter', (e) => { if (!isFileDrag(e)) return; e.preventDefault(); dragN++; document.documentElement.classList.add('dragging'); });
   document.addEventListener('dragover', (e) => { if (!isFileDrag(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
   document.addEventListener('dragleave', (e) => { if (!isFileDrag(e)) return; dragN = Math.max(0, dragN - 1); if (!dragN) document.documentElement.classList.remove('dragging'); });
@@ -1421,7 +1423,7 @@ const UI = (() => {
 
   function init() {
     try { Sfx.setProfile && Sfx.setProfile(lsGet('wz-snd', 'sanft')); } catch (e) {}
-    applyFonts(); initFonts(); renderTop(); renderSide(); renderStatus(); renderPalBtn();
+    initFonts(); applyRoles(); renderTop(); renderSide(); renderStatus(); renderPalBtn();
     $('#testBody').innerHTML = `
       <div><div class="tl">Game time</div><div class="row"><span class="clock" data-b="clock"></span><span class="sp"></span><span class="muted small">vorgespult <b data-b="skipped"></b></span></div></div>
       <div><div class="tl">Skip ahead</div><div class="tg">${[[10, '+10 min'], [60, '+1 h'], [180, '+3 h'], [600, '+10 h'], [1440, '+1 day'], [10080, '+7 days'], [43200, '+30 days']].map(([m, l]) => `<button class="btn sm" data-act="skip" data-ms="${m * 60e3}">${l}</button>`).join('')}</div></div>

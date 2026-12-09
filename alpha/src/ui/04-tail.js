@@ -236,7 +236,7 @@
 
   function init() {
     try { Sfx.setProfile && Sfx.setProfile(lsGet('wz-snd', 'sanft')); } catch (e) {}
-    applyFonts(); initFonts(); renderTop(); renderSide(); renderStatus(); renderPalBtn();
+    initFonts(); applyRoles(); renderTop(); renderSide(); renderStatus(); renderPalBtn();
     $('#testBody').innerHTML = `
       <div><div class="tl">Game time</div><div class="row"><span class="clock" data-b="clock"></span><span class="sp"></span><span class="muted small">vorgespult <b data-b="skipped"></b></span></div></div>
       <div><div class="tl">Skip ahead</div><div class="tg">${[[10, '+10 min'], [60, '+1 h'], [180, '+3 h'], [600, '+10 h'], [1440, '+1 day'], [10080, '+7 days'], [43200, '+30 days']].map(([m, l]) => `<button class="btn sm" data-act="skip" data-ms="${m * 60e3}">${l}</button>`).join('')}</div></div>
