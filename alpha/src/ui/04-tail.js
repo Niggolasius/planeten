@@ -151,11 +151,10 @@
     const n = Object.values(gain).reduce((x, y) => x + y, 0); Sfx.coin(2); flyGain(el, gain); Object.keys(gain).forEach((k) => popTile('i:' + k));
     toast(n + (n > 1 ? ' Chests' : ' Chest') + ' added to Inventory', 'gold', IC.chest('currentColor'), null, { label: 'Open', run: () => runAction('openChests', { k: 'all' }) });
   }
-  // 09.12. Truhen-Öffnen: Varianten A Raster · B Bühne · C Ergebnis-Karte · D ohne Fenster · list = bisher (Test-Leiste „Chests“)
-  const CHFX = () => { try { return localStorage.getItem('planet-alpha-chestfx') || 'A'; } catch (e) { return 'A'; } };
-  function lootShow(r, hold) { const v = CHFX(); if (v === 'list') return lootList(r, hold); if (v === 'D') return lootFly(r, hold); return lootNew(r, hold, v); }
+  // 09.12. Truhen-Öffnen: Nicolas wählte Variante A „Raster“ (B/C/D/Liste in backup-wz0/truhen/)
+  function lootShow(r, hold) { return lootGrid(r, hold); }
   const RI = (x) => RAR.indexOf(x);
-  function lootNew(r, hold, v) {
+  function lootGrid(r, hold) { const v = 'A';
     const rows = r.rows, N = rows.length, got = {}; RAR.forEach((x) => { got[x] = 0; }); let val = 0, n = 0, i = 0, timer = 0, fin = false;
     const cnt = {}; rows.forEach((x) => { cnt[x.rarity] = (cnt[x.rarity] || 0) + 1; }); const sub = RAR.filter((x) => cnt[x]).map((x) => cnt[x] + '× ' + RAR_LABEL[x]).join(' · ');
     const ov = document.createElement('div'); ov.className = 'chov v' + v;
@@ -211,69 +210,6 @@
     lootOpen = { close };
     timer = setTimeout(next, v === 'C' ? 800 : 300);
   }
-  // D: kein Fenster. Kristalle fliegen von den Truhen-Zeilen (oder der Leiste) in die Kristall-Liste, danach kleine Zusammenfassung
-  function lootFly(r, hold) {
-    const rows = r.rows, N = rows.length, got = {}; let val = 0;
-    const src = (x) => $(`#main .irow[data-id="i:ch_${x.rarity}"]`) || $('#insp .chestbig') || $('#wallet [data-g=chests]');
-    const dst = (x) => $(`#main .irow[data-id="i:cr_${x.cr}"]`) || $('#wallet [data-g=chests]');
-    const show = rows.slice().sort((a, b) => RI(b.cr) - RI(a.cr)).slice(0, 24).reverse();
-    let k = 0; lootOpen = { close: () => {} };
-    const tick = () => {
-      if (k >= show.length) return end();
-      const x = show[k++], a = src(x), b = dst(x); if (a && b) {
-        const A = a.getBoundingClientRect(), B = b.getBoundingClientRect(); const f = document.createElement('div'); f.className = 'chfly'; f.style.setProperty('--k', RAR_COLOR[x.cr]); f.innerHTML = IC.crystal(RAR_COLOR[x.cr]);
-        const x0 = A.left + 22, y0 = A.top + A.height / 2, x1 = B.left + 22, y1 = B.top + B.height / 2; f.style.left = x0 + 'px'; f.style.top = y0 + 'px'; document.body.append(f);
-        const an = f.animate([{ transform: 'translate(-50%,-50%) scale(.6)', opacity: 0 }, { transform: `translate(calc(-50% + ${(x1 - x0) / 2}px), calc(-50% + ${(y1 - y0) / 2 - 60}px)) scale(1.25)`, opacity: 1, offset: .5 }, { transform: `translate(calc(-50% + ${x1 - x0}px), calc(-50% + ${y1 - y0}px)) scale(.8)`, opacity: .9 }], { duration: 520, easing: 'cubic-bezier(.3,.1,.3,1)' });
-        an.onfinish = () => { f.remove(); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); };
-      }
-      if (RI(x.cr) >= 3) Sfx.coin(RI(x.cr) === 4 ? 3 : 1); else if (k % 2) Sfx.tick && Sfx.tick();
-      setTimeout(tick, Math.max(40, Math.min(140, 1600 / show.length)));
-    };
-    function end() { rows.forEach((x) => { got[x.cr] = (got[x.cr] || 0) + 1; val += x.staub; });
-      setTimeout(() => { hold.release(); lootOpen = null; Object.keys(got).forEach((c) => popTile('i:cr_' + c)); Sfx.coin(2);
-        toast((N > 1 ? N + ' Chests opened: ' : 'Chest opened: ') + RAR.filter((c) => got[c]).map((c) => '+' + got[c] + ' ' + RAR_LABEL[c]).join(' · '), 'gold', IC.chest('currentColor'), null, { label: 'Sell all · ' + de(val) + ' Dust', run: () => runAction('sellCrystals', { k: 'all' }) }); }, 560); }
-    tick();
-  }
-  function lootList(r, hold) {
-    const rows = r.rows, N = rows.length, total = { staub: 0 };
-    const ov = document.createElement('div'); ov.className = 'lootov';
-    const ttl = N > 1 ? 'Open ' + N + ' Chests' : 'Open Chest';
-    const cnt = {}; rows.forEach((x) => { cnt[x.rarity] = (cnt[x.rarity] || 0) + 1; }); const sub = RAR.filter((x) => cnt[x]).map((x) => cnt[x] + '× ' + RAR_LABEL[x]).join(' · ');
-    ov.innerHTML = `<div class="lootbox" role="dialog" aria-label="Loot"><div class="lh"><div><b>${ttl}</b><span>${sub}</span></div><span class="lp" id="lootProg">0 / ${N}</span></div>
-      <div class="lsum one"><div class="ls s"><span class="ic">${IC.crystal('currentColor')}</span><b id="lsS">0</b><small>Dust value · sell at the trader</small></div></div>
-      <div class="llist" id="lootList">${rows.map((x, i) => `<div class="lr ch" data-i="${i}" style="--rc:${RAR_COLOR[x.rarity]}"><span class="lt"><span class="cic">${IC.chest(RAR_COLOR[x.rarity])}</span>${RAR_LABEL[x.rarity]} Chest</span><span class="lv" style="--cc:${RAR_COLOR[x.cr]}"><span class="cic">${IC.crystal(RAR_COLOR[x.cr])}</span>${x.cr === 'mythic' ? '<span class="kdrop">Mythic Crystal</span>' : RAR_LABEL[x.cr] + ' Crystal'}<small class="muted"> · ${de(x.staub)}</small></span><span class="lx"></span><span class="cover"></span></div>`).join('')}</div>
-      <div class="lf"><button class="btn ghost" data-l="skip">Reveal all<kbd>Space</kbd></button><span class="sp"></span><button class="btn primary" data-l="done" disabled>Done<kbd>Enter</kbd></button></div></div>`;
-    document.body.append(ov); requestAnimationFrame(() => ov.classList.add('on'));
-    const list = $('#lootList', ov), prog = $('#lootProg', ov), done = $('[data-l=done]', ov), skipB = $('[data-l=skip]', ov);
-    const bump = (id, v) => { const e = $('#' + id, ov); e.textContent = de(v); const p = e.parentElement; p.classList.remove('bump'); void p.offsetWidth; p.classList.add('bump'); };
-    let i = 0, n = 0, timer = 0, fin = false;
-    const step = Math.max(45, Math.min(220, 2400 / Math.max(1, N)));
-    function reveal(r, el, fast) {
-      el.classList.add('open'); n++; prog.textContent = n + ' / ' + N;
-      total.staub += r.staub; bump('lsS', total.staub);
-      const ci = RAR.indexOf(r.cr), hi = ci > RAR.indexOf(r.rarity) || ci >= 2; if (hi) el.classList.add('hitf');
-      if (r.cr === 'mythic' && !fast) { const lb = $('.lootbox', ov); lb.classList.remove('kflash'); void lb.offsetWidth; lb.classList.add('kflash'); Sfx.coin(3); }
-      if (!fast) { if (hi) Sfx.coin(1); else if (n % 2) Sfx.tick && Sfx.tick(); }
-      if (!fast) { const lt = el.offsetTop - list.clientHeight + el.offsetHeight + 8; if (lt > list.scrollTop) list.scrollTop = lt; }
-    }
-    function next() {
-      if (i >= rows.length) return finish();
-      const r = rows[i], el = $(`[data-i="${i}"]`, list); i++; reveal(r, el);
-      const ci = RAR.indexOf(r.cr); timer = setTimeout(next, ci >= 3 ? 900 : ci === 2 ? 420 : ci > RAR.indexOf(r.rarity) ? 300 : step);
-    }
-    function finish() { if (fin) return; fin = true; clearTimeout(timer);
-      for (; i < rows.length; i++) reveal(rows[i], $(`[data-i="${i}"]`, list), true);
-      hold.release(); done.disabled = false; skipB.disabled = true; done.focus({ preventScroll: true }); ov.classList.add('fin');
-      Sfx.coin && Sfx.coin(2); Object.keys(r.got || {}).forEach((c) => popTile('i:cr_' + c));
-    }
-    function close() { if (!fin) { finish(); return; } ov.classList.remove('on'); ov.classList.add('out'); setTimeout(() => ov.remove(), 140); document.removeEventListener('keydown', key, true); lootOpen = null; }
-    function key(e) { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); close(); } else if (e.key === ' ') { e.preventDefault(); e.stopPropagation(); finish(); } }
-    document.addEventListener('keydown', key, true);
-    ov.addEventListener('click', (e) => { const b = e.target.closest('[data-l]'); if (b) { b.dataset.l === 'skip' ? finish() : close(); } else if (e.target === ov && fin) close(); });
-    lootOpen = { close };
-    timer = setTimeout(next, 320);
-  }
-
   // Live-Markt: neue Zeilen an der richtigen Stelle einsetzen statt alles neu zu zeichnen (kein Springen)
 
   function mktLive(ev) {
