@@ -44,6 +44,7 @@ const UI = (() => {
     hangar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c3 2 4 6 4 9l-4 4-4-4c0-3 1-7 4-9z"/><circle cx="12" cy="9" r="1.6"/><path d="M8 12l-3 2 1 4 3-2M16 12l3 2-1 4-3-2M10 18l2 3 2-3"/></svg>',
     inv: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>',
     sigcard: '<svg viewBox="0 0 24 24"><defs><linearGradient id="sgc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a3cff"/><stop offset=".55" stop-color="#2a1a5e"/><stop offset="1" stop-color="#f0a020"/></linearGradient></defs><rect x="4" y="2.5" width="16" height="19" rx="1.6" fill="url(#sgc)" stroke="#ffd27a" stroke-width="1.2"/><circle cx="12" cy="13" r="1.6" fill="#fff"/><path d="M9 10.2a4 4 0 0 0 0 5.6M15 10.2a4 4 0 0 1 0 5.6M7.2 8.4a6.5 6.5 0 0 0 0 9.2M16.8 8.4a6.5 6.5 0 0 1 0 9.2" fill="none" stroke="#ffe7b0" stroke-width="1.2" stroke-linecap="round"/><path d="M6.5 5h5" stroke="#ffd27a" stroke-width="1.2" stroke-linecap="round" opacity=".8"/></svg>',
+    sigcardT: '<svg viewBox="0 0 24 24"><defs><linearGradient id="sgt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6b7a99"/><stop offset=".55" stop-color="#1d2436"/><stop offset="1" stop-color="#8ea3c4"/></linearGradient></defs><rect x="4" y="2.5" width="16" height="19" rx="1.6" fill="url(#sgt)" stroke="#d5deec" stroke-width="1.2"/><circle cx="12" cy="13" r="1.6" fill="#fff"/><path d="M9 10.2a4 4 0 0 0 0 5.6M15 10.2a4 4 0 0 1 0 5.6M7.2 8.4a6.5 6.5 0 0 0 0 9.2M16.8 8.4a6.5 6.5 0 0 1 0 9.2" fill="none" stroke="#eef3fb" stroke-width="1.2" stroke-linecap="round"/><path d="M6.5 5h5" stroke="#d5deec" stroke-width="1.2" stroke-linecap="round" opacity=".8"/></svg>',
     history: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>',
     home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>',
     slots: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-20 12 12)"/><path d="M12 2v2M12 20v2"/></svg>',
@@ -112,7 +113,7 @@ const UI = (() => {
     if (e.target.closest('.nav,.seg button,.fl,.cb,.palbtn')) Sfx.tab();
   });
   let lastErr = 0, lastUndo = null;
-  function popTile(id) { requestAnimationFrame(() => { const el = $(`[data-id="${CSS.escape(id)}"].tile`); if (el) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } }); }
+  function popTile(id) { requestAnimationFrame(() => { const el = $(`[data-id="${CSS.escape(id)}"].tile`) || $(`[data-id="${CSS.escape(id)}"].irow`); if (el) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } }); }
   function toast(msg, kind, icon, undo, act) {
     const t = document.createElement('div'); t.className = 'toast ' + (kind || '');
     t.innerHTML = (icon || (kind === 'err' ? IC.warn : kind === 'ok' ? IC.check : '')) + '<span>' + esc(msg) + '</span>';
@@ -173,8 +174,6 @@ const UI = (() => {
     bag: (k) => de(k === 'chests' ? Game.chestCount() : S().bag[k] || 0),
     amTotal: () => de(S().stats.am || 0),
     canCard: () => (S().bag.am || 0) >= RULES.AM_CARD,
-    hasSigT: () => (S().sigT || 0) > 0,
-    sigTTxt: () => de(S().sigT || 0) + ' from the Trader (opened last, no Antimatter)',
     wallet: () => Game.euro(S().wallet),
     post: () => S().post,
     hasPost: () => S().post > 0,
@@ -197,12 +196,14 @@ const UI = (() => {
     potTxt: () => { const p = Game.pot(); return de(p.circ) + ' in circulation · target ' + de(p.target); },
     potF: () => '×' + de(Game.pot().f, 2),
     hasSig: () => S().bag.sig > 0,
-    invBadge: () => S().bag.sig > 0 ? S().bag.sig + ' Signal' + (S().bag.sig > 1 ? 's' : '') : Game.chestCount() ? Game.chestCount() + (Game.chestCount() > 1 ? ' Chests' : ' Chest') : S().items.filter((x) => x.t === 'planet').length,
+    hasSigTr: () => (S().bag.sigT || 0) > 0,
+    hasAnySig: () => Game.sigAll() > 0,
+    invBadge: () => Game.sigAll() > 0 ? Game.sigAll() + ' Signal' + (Game.sigAll() > 1 ? 's' : '') : Game.chestCount() ? Game.chestCount() + (Game.chestCount() > 1 ? ' Chests' : ' Chest') : S().items.filter((x) => x.t === 'planet').length,
     claimTxt: () => S().post ? 'Collect card' + (S().post > 1 ? ' ×' + S().post : '') : S().online ? 'Signal in ' + dur(Game.interval() - S().dropMs) : 'Signal paused',
-    heroCan: () => S().post > 0 || S().bag.sig > 0,
-    heroTxt: () => S().post > 0 ? 'Collect' : S().bag.sig > 0 ? 'Open card' : 'On its way',
+    heroCan: () => S().post > 0 || Game.sigAll() > 0,
+    heroTxt: () => S().post > 0 ? 'Collect' : Game.sigAll() > 0 ? 'Open card' : 'On its way',
     claimTxtP: () => 'Collect card' + (S().post > 1 ? ' ×' + S().post : ''),
-    sigWord: () => S().bag.sig === 1 ? 'Signal Card in inventory' : 'Signal Cards in inventory',
+    sigWord: () => Game.sigAll() === 1 ? 'Signal Card in inventory' : 'Signal Cards in inventory',
     maxKeys: () => '0',
     keysTxt: () => '',
     postWord: () => S().post === 1 ? 'new Signal Card' : 'new Signal Cards',
@@ -230,11 +231,12 @@ const UI = (() => {
     supply: (id) => { const it = Game.byId(id); if (!it) return ''; const s = Game.supply(it.rarity); return de(s.dropped) + ' / ' + de(s.alive) + ' / ' + de(s.burned); },
     canSteam: (id) => { const L = S().steam && S().steam.list.find((x) => x.id === id); return !!L && S().wallet + 1e-9 >= L.price; },
     has: (k) => (S().bag[k] || 0) > 0,
+    none: (k) => !((S().bag[k] || 0) > 0),
     keyFree: () => (S().bag.key || 0) - (S().keyB || 0) > 0,
     keyBTxt: () => S().keyB ? S().keyB + ' account-bound (not tradable, used first)' : 'none',
     hasN: (k) => de(S().bag[k] || 0),
     srv: () => S().online ? 'Online · Server ' + serverMs + ' ms' : 'Offline · drop timer paused',
-    postTxt: () => S().post ? '✦ ' + B.claimTxtP() : S().bag.sig ? S().bag.sig + ' Signal Card' + (S().bag.sig > 1 ? 's' : '') + ' in inventory' : 'no Signal Cards',
+    postTxt: () => S().post ? '✦ ' + B.claimTxtP() : Game.sigAll() ? Game.sigAll() + ' Signal Card' + (Game.sigAll() > 1 ? 's' : '') + ' in inventory' : 'no Signal Cards',
     slotsUsed: () => S().slots.filter((x) => x.pid).length + ' / ' + S().slots.length,
     nPlanets: () => S().items.filter((x) => x.t === 'planet').length,
     nGraves: () => S().graves.length,
@@ -276,7 +278,7 @@ const UI = (() => {
     if (so) { const st = Game.store(so.slot); return st.full ? '<span class="job ok">10 chests · full</span>' : `<span class="job m">${IC.pick.replace('<svg', '<svg style="width:12px;height:12px"')}mining · Slot ${S().slots.indexOf(so.slot) + 1}</span>`; }
     if (it.t === 'ufo') return S().ship === it.id ? '<span class="job ok">active ship</span>' : '<span class="job">in hangar</span>';
     if (it.lock === 'burn') return '<span class="job h">Practice · burn</span>';
-    if (!RAR.includes(it.rarity)) return '<span class="job">Collectible</span>';
+    if (!RAR.includes(it.rarity)) return '<span class="job">Collectible · idle</span>';
     return '<span class="job">idle</span>';
   }
   const lockTag = (it) => it.lock === 'start' ? '<span class="job">First Planet · bound</span>' : it.lock === 'burn' ? '<span class="job h">Practice Planet</span>' : '';
@@ -376,7 +378,7 @@ const UI = (() => {
   // Early Access (Nicolas 08.12.): Base und Blueprints raus aus der Navigation; Blueprints werden weiter unsichtbar mitgeschrieben (Game.S.bp)
   const NAV = [
     ['Station', [['home', 'Overview', IC.home, ''], ['slots', 'Slots', IC.slots, '<span class="c" data-cls="y|hasReady" data-b="slotsUsed"></span>'], ['galaxy', 'Galaxy', IC.galaxy, '']]],
-    ['Inventory', [['planets', 'Inventory', IC.planet, '<span class="c" data-cls="y|hasSig" data-b="invBadge"></span>'], ['history', 'History', IC.history, '']]],
+    ['Inventory', [['planets', 'Inventory', IC.planet, '<span class="c" data-cls="y|hasAnySig" data-b="invBadge"></span>'], ['history', 'History', IC.history, '']]],
     ['Trade', [['smarket', 'Steam Market', IC.steam, '<span class="c" data-b="nSteam"></span>']]],
     ['Archive', [['graves', 'Graveyard', IC.grave, '<span class="c" data-b="nGraves"></span>'], ['log', 'Log', IC.log, '']]],
     ['Settings', [['fonts', 'Fonts', IC.font, '<span class="c" data-b="nFonts"></span>']]]
@@ -452,7 +454,8 @@ const UI = (() => {
     NAV.forEach(([g, items]) => items.forEach(([k, l, i]) => L.push({ g: 'Go to', t: l, ic: i, d: g, run: () => go(k) })));
     const A = (t, ic, d, run, en) => L.push({ g: 'Actions', t, ic, d, run, off: en === false });
     A('Collect Signal Card', IC.sigcard, '', () => runAction('claim'), S().post > 0);
-    A('Open Signal Card', IC.sigcard, 'O', () => runAction('openSignal'), S().bag.sig > 0);
+    A('Open Signal Card', IC.sigcard, 'O', () => runAction('openSignal', { k: 'sig' }), S().bag.sig > 0);
+    A('Open Trader Signal Card', IC.sigcardT, 'no Antimatter', () => runAction('openSignal', { k: 'sigT' }), (S().bag.sigT || 0) > 0);
     A('Collect all (mining)', IC.pick, 'A', () => runAction('collectAll'), B.anyCollect());
     A('Trade Antimatter for a Signal Card', IC.sigcard, RULES.AM_CARD + ' Antimatter', () => runAction('buyCard'), B.canCard());
     A('Sell all crystals', IC.crystal, B.crysVal() + ' Dust', () => runAction('sellCrystals', { k: 'all' }), B.hasCrys());
@@ -467,7 +470,7 @@ const UI = (() => {
     A('Fullscreen on/off', IC.inv, 'Shift+F', () => ACT.fullscreen());
     A('Show keyboard shortcuts', IC.keyb, '?', helpModal);
     S().items.filter((it) => it.t === 'planet').forEach((it) => L.push({ g: 'Inventory', t: rname(it), ic: thumb(it), d: RAR_LABEL[it.rarity], q: String(it.serial) + ' ' + it.seed, run: () => go('planets', { cur: it.id }) }));
-    ['sig', 'key', 'am', ...CHESTS].forEach((k) => L.push({ g: 'Inventory', t: GOODS[k].label, ic: gIcon(k), d: '×' + de(S().bag[k]), q: GOODS[k].short, run: () => go('planets', { cur: 'i:' + k }) }));
+    ['sig', 'sigT', 'key', 'am', ...CHESTS].forEach((k) => L.push({ g: 'Inventory', t: GOODS[k].label, ic: gIcon(k), d: '×' + de(S().bag[k]), q: GOODS[k].short, run: () => go('planets', { cur: 'i:' + k }) }));
     return L;
   }
   function palette() {
@@ -564,7 +567,7 @@ const UI = (() => {
   // Gemeinsame Aktionen für Planeten (einzeln und markiert)
   // ======================================================================
   const freeSlot = () => S().slots.find((s) => !s.pid);
-  const placeable = (it) => it && it.t === 'planet' && RAR.includes(it.rarity) && it.lock !== 'burn' && !Game.slotOf(it.id);
+  const placeable = (it) => it && it.t === 'planet' && mineChest(it.rarity) && it.lock !== 'burn' && !Game.slotOf(it.id);
   // Setzt Planeten auf freie Plätze. Rückgängig nimmt genau diese wieder herunter.
   function assignMany(ids) {
     const done = []; let why = '';
@@ -610,7 +613,7 @@ const UI = (() => {
   }
   function flyTo(it) { if (!it || it.gi == null) { toast('This item has no location in the Galaxy.', 'err'); return; } go('galaxy'); setTimeout(() => { try { GMap.focus(it.gi, 60); } catch (e) {} }, 400); }
   const fmtH = (h) => h >= 1 ? de(h, 1) + ' h' : Math.round(h * 60) + ' min';
-  const statCols = (it, lvl) => { const st = pstats(it, lvl); if (!st) return '<td class="n">–</td><td></td>'; return `<td class="n">${de(st.dustH, 1)}</td><td class="nw"><span class="muted small">${RAR_LABEL[it.rarity]} Chest</span></td>`; };
+  const statCols = (it, lvl) => { const st = pstats(it, lvl); if (!st) return '<td class="n">–</td><td></td>'; return `<td class="n">${de(st.dustH, 1)}</td><td class="nw"><span class="muted small">${st.per > 1 ? st.per + '× ' : ''}${RAR_LABEL[st.chest]} Chest</span></td>`; };
   const chestAvg = (r) => RULES.CRYSTAL_ODDS[r].reduce((a, p, i) => a + p / 100 * RULES.CRYSTAL_VALUE[RAR[i]], 0);
   const oddsFmt = (p) => p >= 1 ? de(p, p % 1 ? 1 : 0) : String(p).replace('.', '.');
   const chestRange = (r) => { const lo = Math.max(1, Math.round(RULES.DUST_H[r] * RULES.CHEST_ROLL[0])), hi = Math.max(1, Math.round(RULES.DUST_H[r] * RULES.CHEST_ROLL[1])); return lo === hi ? String(lo) : lo + '–' + hi; };
@@ -618,7 +621,7 @@ const UI = (() => {
   function statDl(it, lvl) {
     const st = pstats(it, lvl); if (!st) return '';
     return `<dt>Contents</dt><dd>1 Crystal per chest (≈ ${de(chestAvg(it.rarity), 1)} Dust)</dd>
-      <dt>Chest</dt><dd><span class="chipc" style="--rc:${RAR_COLOR[it.rarity]}">${IC.chest(RAR_COLOR[it.rarity])}${RAR_LABEL[it.rarity]} Chest</span> every ${fmtH(st.chestMin / 60)}</dd>
+      <dt>Chest</dt><dd><span class="chipc" style="--rc:${RAR_COLOR[st.chest]}">${IC.chest(RAR_COLOR[st.chest])}${st.per > 1 ? st.per + '× ' : ''}${RAR_LABEL[st.chest]} Chest</span> every ${fmtH(st.chestMin / 60)}</dd>
       <dt>Yield</dt><dd>≈ ${de(st.dustH, 1)} Dust/h${lvl > 1 ? ' <span class="muted small">(Slot Lvl ' + lvl + ')</span>' : ''}</dd>`;
   }
 
@@ -638,14 +641,29 @@ const UI = (() => {
     return `<button class="fl ${RF[key].size ? '' : 'on'}" data-act="rfil" data-k="${key}" data-v="">All <span class="c">${all}</span></button>` + rars.map((r) => `<button class="fl ${RF[key].has(r) ? 'on' : ''}" data-act="rfil" data-k="${key}" data-v="${r}"><i style="background:${RAR_COLOR[r]}"></i>${RAR_LABEL[r]} <span class="c">${cnt(r)}</span></button>`).join('');
   }
   // Inventar: oben Items (Key, Fragmente, Splitter) als Kacheln, darunter Planeten als Raster oder Liste
-  const ITEMS = ['sig', 'key', 'am', ...CHESTS, ...CRYS];
+  const ITEMS = ['sig', 'sigT', 'key', 'am', ...CHESTS, ...CRYS];
   const isItem = (id) => typeof id === 'string' && id.slice(0, 2) === 'i:';
   let invView = lsGet('planet-alpha-invview', 'grid');
-  const MAT = { sig: 'sigc', key: 'dmc', am: 'amc' }; CHESTS.forEach((c) => { MAT[c] = 'chc'; }); CRYS.forEach((c) => { MAT[c] = 'chc crc'; });
+  const MAT = { sig: 'sigc', sigT: 'sigc sigt', key: 'dmc', am: 'amc' }; CHESTS.forEach((c) => { MAT[c] = 'chc'; }); CRYS.forEach((c) => { MAT[c] = 'chc crc'; });
   function itemTile(k, small, row) {
-    const can = k === 'sig' ? 'hasSig' : GOODS[k].chest ? 'has:' + k : '';
+    const can = k === 'sig' ? 'hasSig' : k === 'sigT' ? 'hasSigTr' : GOODS[k].chest ? 'has:' + k : '';
     return `<div class="tile it ${MAT[k]} ${small ? 'sm' : ''}" ${small && !row ? `data-act="openItem" data-id="i:${k}"` : `data-row data-id="i:${k}"`} style="--rc:${GOODS[k].color}" title="${GOODS[k].label}">
       <span class="ic">${wzOn() ? (k === 'key' ? IC.key : k === 'am' ? IC.amL : gIcon(k)) : gIcon(k)}</span><b class="cnt" data-b="bag:${k}"></b><span class="nm">${(GOODS[k].chest || GOODS[k].crystal) && wzOn() ? `<span class="rw r-${GOODS[k].chest || GOODS[k].crystal}" style="--rwc:${GOODS[k].color}">${GOODS[k].short}</span>` : GOODS[k].short}</span>${can ? `<span class="ready" data-show="${can}">open</span>` : ''}</div>`;
+  }
+  // 08.12. Nicolas „ordentlicher“: Items als drei kompakte Listen (Karten · Truhen · Kristalle) statt Kachel-Wänden
+  function irow(k) {
+    const g = GOODS[k], r = g.chest || g.crystal, ic = k === 'key' ? IC.key : k === 'am' ? IC.amL : gIcon(k);
+    const nm = r ? `<span class="rw r-${r}" style="--rwc:${g.color}">${RAR_LABEL[r]}</span>` : k === 'sigT' ? 'Trader Card' : g.label;
+    const act = k === 'sig' || k === 'sigT' ? `<button class="btn xs" data-act="openSignal" data-k="${k}" data-en="${k === 'sig' ? 'hasSig' : 'hasSigTr'}">Open</button>` : '';
+    const sub = k === 'sig' ? '+1 Antimatter' : k === 'sigT' ? 'no Antimatter' : '';
+    return `<div class="irow ${k === 'sigT' ? 'trd' : ''}" data-row data-id="i:${k}" data-cls="z|none:${k}" style="--rc:${g.color}" title="${g.label}"><span class="ic">${ic}</span><span class="nm">${nm}${sub ? `<small>${sub}</small>` : ''}</span><b class="cnt" data-b="bag:${k}"></b>${act}</div>`;
+  }
+  function itemPanels() {
+    return `<div class="ipn">
+      <div class="ipg"><div class="iph"><span>Cards &amp; currency</span></div>${['sig', 'sigT', 'key', 'am'].map(irow).join('')}</div>
+      <div class="ipg"><div class="iph"><span>Chests</span><button class="lk" data-act="openChests" data-k="all" data-en="hasChest">Open all</button></div>${CHESTS.map(irow).join('')}</div>
+      <div class="ipg"><div class="iph"><span>Crystals</span><button class="lk" data-act="sellCrystals" data-k="all" data-en="hasCrys">Sell all · <span data-b="crysVal"></span> Dust</button></div>${CRYS.map(irow).join('')}</div>
+    </div>`;
   }
   function planetTile(it, opt) {
     opt = opt || {}; const st = pstats(it), so = Game.slotOf(it.id), s = sel(), on = !opt.link && s.marks.has(it.id);
@@ -665,7 +683,7 @@ const UI = (() => {
         : `<table class="tbl inv"><thead><tr><th class="cbx"><button class="cb" data-markall aria-label="select all"></button></th>${th('rar', 'Planet')}${th('dust', 'Dust/h', 'r')}<th>Chest</th>${th('job', 'Status')}${th('steam', 'Steam', 'r')}</tr></thead><tbody>
         ${L.map((it) => { const so = Game.slotOf(it.id); return `<tr data-row data-id="${it.id}">${cbx(it.id, s.marks.has(it.id))}<td>${plCell(it)}</td>${statCols(it, so ? so.slot.lvl : 1)}<td>${jobTag(it)}</td><td class="n">${it.lock ? '<span class="muted">bound</span>' : Game.euro(Game.steamValue(it))}</td></tr>`; }).join('')}</tbody></table>`;
       return `<div class="hd"><h1>Inventory</h1><div class="r"><div class="search">${IC.search}<input class="input" id="invQ" placeholder="Search serial no." value="${esc(invQ)}"></div>${seg}</div></div><div class="tbar">${rfBar('planets', base)}</div>
-      <div class="body"><div class="sec"><div class="lab">Items <span class="muted">· stack without limit</span><span class="sp"></span><button class="btn sm gold" data-act="openChests" data-k="all" data-en="hasChest">${IC.chest('currentColor')}Open all chests</button><button class="btn sm" data-act="sellCrystals" data-k="all" data-en="hasCrys">${IC.crystal('currentColor')}Sell all crystals · <span data-b="crysVal"></span> Dust</button></div><div class="tiles items">${['sig', 'key', 'am'].map((k) => itemTile(k)).join('')}</div><div class="lab sublab">Chests <span class="muted">· each holds 1 Crystal</span></div><div class="tiles items">${CHESTS.map((k) => itemTile(k)).join('')}</div><div class="lab sublab">Crystals <span class="muted">· sell to the trader for Dust</span></div><div class="tiles items">${CRYS.map((k) => itemTile(k)).join('')}</div></div>
+      <div class="body"><div class="sec"><div class="lab">Items <span class="muted">· stack without limit</span></div>${itemPanels()}</div>
         <div class="sec"><div class="lab">Planets <span class="muted">· ${L.length}</span><span class="sp"></span><button class="lk" data-markall ${invView === 'grid' && L.length ? '' : 'style="visibility:hidden"'}>select all</button></div>${planets}</div></div>`;
     },
     mount: (el) => { const q = $('#invQ', el); if (q) q.oninput = () => { invQ = q.value; const p = q.selectionStart; render(); const q2 = $('#invQ'); q2.focus(); q2.setSelectionRange(p, p); }; Gfx.prioritize(planetList().slice(0, 40).map((it) => it.rarity + ':' + it.seed)); },
@@ -689,7 +707,7 @@ const UI = (() => {
     const d = new Date(it.got).toLocaleString('en-US', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
     let btns;
     if (so) btns = `<button class="btn primary" data-act="toSlotView" data-id="${it.id}">${kb('Enter')}Go to slot</button><button class="btn" data-key="u" data-act="unassign" data-slot="${so.slot.id}">${kb('U')}Remove</button>`;
-    else if (star) btns = `<button class="btn steam full" data-key="v" data-act="sellOne" data-id="${it.id}">${kb('V')}Sell · ${euroNet(Game.steamValue(it))}</button>`;
+    else if (star) btns = `<button class="btn primary" data-key="m" data-act="toSlot" data-id="${it.id}">${kb('M')}Place on a slot</button><button class="btn steam full" data-key="v" data-act="sellOne" data-id="${it.id}">${kb('V')}Sell · ${euroNet(Game.steamValue(it))}</button>`;
     else btns = `${it.lock === 'burn' ? '' : `<button class="btn primary" data-key="m" data-act="toSlot" data-id="${it.id}">${kb('M')}Place on a slot</button>`}${it.lock ? '' : `<button class="btn" data-key="v" data-act="sellOne" data-id="${it.id}">${kb('V')}Sell</button>`}<button class="btn" data-key="f" data-act="flyTo" data-id="${it.id}">${kb('F')}Show in Galaxy</button>
           ${bw ? '' : `<button class="btn x ${it.lock === 'burn' ? 'primary' : ''} full" data-key="b" data-act="burn" data-id="${it.id}">${kb('B')}Burn …</button>`}`;
     return `<div id="dvslot"></div><h2>${rnameH(it)}</h2><div class="sub">seed ${it.seed} · ${it.lock === 'start' ? 'your first planet, bound to your account' : it.lock === 'burn' ? 'Practice Planet, for burning only' : it.bought ? 'from the Steam Market' : 'Steam item'}</div>
@@ -770,7 +788,7 @@ const UI = (() => {
     insp: true, rows: () => S().slots.map((x) => x.id).concat(Game.nextSlotN() <= RULES.SLOT_CAP ? ['lock'] : []),
     html: () => `<div class="hd"><h1>Slots</h1><span class="muted small">in use <b data-b="slotsUsed"></b> · max ${RULES.SLOT_CAP}</span><div class="r"><span class="muted small" data-b="mineTotal"></span><button class="btn gold" data-act="collectAll" data-en="anyCollect">${kb('A')}Collect all</button></div></div>
       <div class="body"><div class="scards">${S().slots.map((x, i) => slotCard(x, i)).join('')}${lockCard()}</div>
-      <p class="note pad">Each planet drops one chest of its rarity per hour. At ${RULES.CHEST_CAP} chests the slot pauses until you collect. The level belongs to the <b>slot</b>: level 1 gives a chest every ${slotMin(1)} min, level ${RULES.SLOT_LVL_MAX} every ${slotMin(RULES.SLOT_LVL_MAX)} min (2 per hour).</p></div>`,
+      <p class="note pad">Each planet drops one chest of its rarity per hour, a Sun ${RULES.STAR_CHESTS.sun} and a Black Hole ${RULES.STAR_CHESTS.blackhole} Mythic chests. At ${RULES.CHEST_CAP} chests the slot pauses until you collect. The level belongs to the <b>slot</b>: level 1 gives a chest every ${slotMin(1)} min, level ${RULES.SLOT_LVL_MAX} every ${slotMin(RULES.SLOT_LVL_MAX)} min (2 per hour).</p></div>`,
     insp: (id) => id === 'lock' ? lockInsp() : slotInsp(id),
     viewItem: (id) => { const s = slot(id); return s.pid ? Game.byId(s.pid) : null; },
     enter: (id) => { const b = $('#insp [data-main]'); if (b) { b.disabled ? nope(b) : b.click(); return; } if (slot(id).pid) runAction('collect', { slot: id }); },
@@ -807,8 +825,12 @@ const UI = (() => {
   // ======================================================================
   function itemInsp(k) {
     const g = GOODS[k]; if (!g) return '';
-    if (k === 'sig') return `<div class="img"><div class="sigcard-big"><span class="sc-in">${IC.signal}</span><span class="sc-t">SIGNAL CARD</span><span class="sc-n">×<b data-b="bag:sig"></b></span></div></div><h2>Signal Card</h2><div class="sub">In-game item · stack <b data-b="bag:sig"></b><span data-show="hasSigT"> · <span data-b="sigTTxt"></span></span></div>
-      <div class="btns"><button class="btn primary full lg" data-main data-act="openSignal" data-en="hasSig">${kb('Enter')}Open Signal Card</button></div>
+    if (k === 'sigT') return `<div class="img"><div class="sigcard-big trd"><span class="sc-in">${IC.signal}</span><span class="sc-t">SIGNAL CARD</span><span class="sc-tr">TRADER</span><span class="sc-n">×<b data-b="bag:sigT"></b></span></div></div><h2>Trader Signal Card</h2><div class="sub">In-game item · stack <b data-b="bag:sigT"></b> · <b>no Antimatter</b></div>
+      <div class="btns"><button class="btn primary full lg" data-main data-act="openSignal" data-k="sigT" data-en="hasSigTr">${kb('Enter')}Open Trader Signal Card</button><button class="btn ghost full" data-act="buyCard" data-en="canCard">Trade ${RULES.AM_CARD} Antimatter for 1 more</button></div>
+      <dl><dt>Contains</dt><dd>exactly 1 planet, same odds as a normal Signal Card</dd><dt>Key chance</dt><dd data-b="keyChance"></dd><dt>Antimatter</dt><dd>none · only cards from drops give Antimatter</dd><dt>Comes from</dt><dd>the Trader · ${RULES.AM_CARD} Antimatter each</dd></dl>
+      <p class="note">The silver frame marks cards you bought from the Trader. They work like normal Signal Cards, but opening them never gives Antimatter, so Antimatter can't be farmed in a loop.</p>`;
+    if (k === 'sig') return `<div class="img"><div class="sigcard-big"><span class="sc-in">${IC.signal}</span><span class="sc-t">SIGNAL CARD</span><span class="sc-n">×<b data-b="bag:sig"></b></span></div></div><h2>Signal Card</h2><div class="sub">In-game item · stack <b data-b="bag:sig"></b> · gives 1 Antimatter</div>
+      <div class="btns"><button class="btn primary full lg" data-main data-act="openSignal" data-k="sig" data-en="hasSig">${kb('Enter')}Open Signal Card</button></div>
       <div class="lab" style="margin-top:16px">What's inside</div><div class="odds">${RAR.slice().reverse().map((r) => `<div>${rr(r)}<span class="meter" style="--c:${RAR_COLOR[r]};--p:${Math.max(0.02, Math.sqrt(RULES.ODDS[r] / 0.65))}"><i></i></span><span>${de(RULES.ODDS[r] * 100, r === 'mythic' || r === 'legendary' ? 1 : 0)} %</span></div>`).join('')}
         <div><span class="kname">Key</span><span class="meter" style="--c:#ff5a5a;--p:${Math.max(0.02, Math.sqrt(Game.pot().sig / 100 / 0.65))}"><i></i></span><span data-b="keyChance"></span></div></div>
       <p class="note">Every card becomes exactly one planet, plus a chance at a Key. That chance drops when many Keys are in circulation and rises when there are few (now: <span data-b="potTxt"></span>). New cards arrive every hour while you're online.</p>`;
@@ -844,7 +866,7 @@ const UI = (() => {
           <div class="ha"><button class="btn primary lg" data-act="heroMain" data-en="heroCan"><span data-b="heroTxt"></span></button><button class="btn sm gold" data-act="openChests" data-k="all" data-en="hasChest">${IC.chest('currentColor')}Open Chests · <span data-b="chestN"></span></button></div></div>
         <div class="sec"><div class="lab">Slots <span class="muted">· <span data-b="slotsUsed"></span> in use · <span data-b="mineTotal"></span></span><span class="sp"></span><button class="btn gold sm" data-act="collectAll" data-en="anyCollect">${kb('A')}Collect all</button></div>
           <div class="scards">${S().slots.map((x, i) => slotCard(x, i)).join('')}${lockCard()}</div></div>
-        <div class="sec"><div class="lab">Items<span class="sp"></span><button class="lk" data-go="planets">Inventory ${IC.arrowR}</button></div><div class="tiles items">${ITEMS.map((k) => itemTile(k, true, true)).join('')}</div></div>
+        <div class="sec"><div class="lab">Items<span class="sp"></span><button class="lk" data-go="planets">Inventory ${IC.arrowR}</button></div>${itemPanels()}</div>
       </div>`,
     enter: (id) => { if (id && isItem(id)) return SCREENS.planets.enter ? SCREENS.planets.enter(id) : null; if (id && id !== 'lock' && Game.slotById(id) && Game.slotById(id).pid) return runAction('collect', { slot: id }); runAction(S().post > 0 ? 'claim' : 'openSignal'); },
     // Nicolas 05.12. 21:35: Klick auf Platz/Item bleibt in der Übersicht, Details rechts im Inspektor
@@ -1168,13 +1190,13 @@ const UI = (() => {
     inspClose: () => document.documentElement.classList.remove('insp-open'),
     fontApply: () => { lsSet('planet-alpha-font-u', ($('#fU') || {}).value ? $('#fU').value.trim() : null); lsSet('planet-alpha-font-m', ($('#fM') || {}).value ? $('#fM').value.trim() : null); applyRoles(); Sfx.ok(); toast('Font applied. Loading it from Google Fonts.', 'ok'); if (cur === 'fonts') render(); },
     fontReset: () => { lsSet('planet-alpha-font-u', null); lsSet('planet-alpha-font-m', null); if ($('#fU')) $('#fU').value = ''; if ($('#fM')) $('#fM').value = ''; FONT_ROLES.forEach(([k]) => lsSet('planet-alpha-role-' + k, null)); applyRoles(); Sfx.close(); toast('Back to IBM Plex', 'ok'); if (cur === 'fonts') render(); },
-    openSignal: () => { if (S().bag.sig <= 0) { if (S().post > 0) { runAction('claim'); return; } toast('No Signal Card in your Inventory. The next one arrives in ' + B.dropLeft() + '.', 'err'); return; } const src = [$('#insp .sigcard-big'), $('#main [data-id="i:sig"]')].find((e) => e && e.offsetParent); Flow.openSignal(src ? src.getBoundingClientRect() : null); },
+    openSignal: (el) => { const k = el && el.dataset && el.dataset.k === 'sigT' && S().bag.sigT > 0 ? 'sigT' : S().bag.sig > 0 ? 'sig' : 'sigT'; if (Game.sigAll() <= 0) { if (S().post > 0) { runAction('claim'); return; } toast('No Signal Card in your Inventory. The next one arrives in ' + B.dropLeft() + '.', 'err'); return; } const src = [$('#insp .sigcard-big'), $('#main [data-id="i:' + k + '"]')].find((e) => e && e.offsetParent); Flow.openSignal(src ? src.getBoundingClientRect() : null, k); },
     heroMain: (el) => (S().post > 0 ? ACT.claim : ACT.openSignal)(el),
     openFx: (el) => { try { localStorage.setItem('planet-alpha-openfx', el.dataset.v); } catch (e) {} $$('#fxSeg .btn').forEach((b) => b.classList.toggle('on', b === el)); Sfx.tab && Sfx.tab(); toast('Opening effect: ' + OPENFX.find((x) => x[0] === el.dataset.v)[1][0], 'ok'); },
     fxTry: () => { Game.cheat('sig'); ACT.openSignal(); },
     claim: (el) => { if (!S().post) { if (cur !== 'home') go('home'); return; } const n = S().post; const r = Game.claimSignals(); if (!res(r)) return; Sfx.coin(2); flyGain(el, { sig: n }); popTile('i:sig'); toast(n > 1 ? n + ' Signal Cards added to Inventory' : 'Signal Card added to Inventory', 'gold', IC.sigcard, null, { label: 'View', run: () => go('planets', { cur: 'i:sig' }) }); },
     statusSig: () => { if (S().post > 0) runAction('claim'); else go('planets', { cur: 'i:sig' }); },
-    buyCard: (el) => { const r = Game.buyCard(); if (res(r)) { Sfx.coin(2); popTile('i:sig'); toast('Traded ' + RULES.AM_CARD + ' Antimatter for 1 Signal Card', 'gold', IC.sigcard, null, { label: 'Open', run: () => runAction('openSignal') }); } },
+    buyCard: (el) => { const r = Game.buyCard(); if (res(r)) { Sfx.coin(2); popTile('i:sigT'); toast('Traded ' + RULES.AM_CARD + ' Antimatter for 1 Trader Signal Card', 'gold', IC.sigcardT, null, { label: 'Open', run: () => runAction('openSignal', { k: 'sigT' }) }); } },
     sellCrystals: (el) => { const k = (el && el.dataset.k) || 'all', n = el && el.dataset.n === 'all' ? 'all' : +((el && el.dataset.n) || 1); const r = Game.sellCrystals(k, k === 'all' ? 'all' : n); if (res(r)) { Sfx.coin(2); flyGain(el, { staub: r.staub }); toast(r.n + (r.n > 1 ? ' Crystals' : ' Crystal') + ' sold · +' + de(r.staub) + ' Dust', 'gold', IC.staub); } },
     collectAll: (el) => { const r = Game.collectAll(); if (!r.n) { toast('No Chest is ready yet', 'err'); return; } gotChests(el, r.gain); },
     collect: (el) => { const r = Game.collect(el.dataset.slot); if (res(r)) gotChests(el, r.gain); },
@@ -1244,7 +1266,7 @@ const UI = (() => {
     }, ms);
   }
   // Auch ein gesperrter Button antwortet: wackeln + kurzer Grund.
-  const WHY = { canCard: 'You need ' + RULES.AM_CARD + ' Antimatter.', hasPost: 'No new Signal Card right now.', hasSig: 'No Signal Card in your Inventory.', anyCollect: 'No Chest is ready yet.', canCollect: 'No Chest is ready yet.', hasChest: 'No Chests in your Inventory.', canPassive: '', canUnlock: 'You need a Key for the next slot.', canTempo: 'Not enough Stardust, or already at max level.', canSteam: 'Not enough Steam Wallet funds.', has: 'You have none of these right now.' };
+  const WHY = { canCard: 'You need ' + RULES.AM_CARD + ' Antimatter.', hasPost: 'No new Signal Card right now.', hasSig: 'No Signal Card in your Inventory.', hasSigTr: 'No Trader Signal Card. Trade ' + RULES.AM_CARD + ' Antimatter for one.', anyCollect: 'No Chest is ready yet.', canCollect: 'No Chest is ready yet.', hasChest: 'No Chests in your Inventory.', canPassive: '', canUnlock: 'You need a Key for the next slot.', canTempo: 'Not enough Stardust, or already at max level.', canSteam: 'Not enough Steam Wallet funds.', has: 'You have none of these right now.' };
   function nope(d) {
     d.classList.remove('nope'); void d.offsetWidth; d.classList.add('nope'); setTimeout(() => d.classList.remove('nope'), 400);
     const k = (d.dataset.en || '').split(':')[0]; Sfx.error();
@@ -1373,7 +1395,7 @@ const UI = (() => {
       <div><div class="tl">Time speed</div><div class="seg" id="speedSeg">${[1, 60, 600, 3600].map((v) => `<button class="${(S().speed || 1) === v ? 'on' : ''}" data-act="speed" data-v="${v}">${v}×</button>`).join('')}</div></div>
       <div><div class="tl">Signal Card opening effect</div><div class="tg" id="fxSeg">${OPENFX.map(([k, l]) => `<button class="btn sm ${openFxCur() === k ? 'on' : ''}" data-act="openFx" data-v="${k}" title="${l[1]}">${l[0]}</button>`).join('')}</div><button class="btn sm primary wide" style="margin-top:6px" data-act="fxTry">Give a card and open it</button></div>
       <div><div class="tl">Force next Signal</div><select class="input" id="forceSel" style="width:100%"><option value="">Random (real odds)</option>${RAR.map((r) => `<option value="${r}">${RAR_LABEL[r]}</option>`).join('')}<option value="+sun">Random + bonus drop Sun</option><option value="+blackhole">Random + bonus drop Black Hole</option></select></div>
-      <div><div class="tl">Grant</div><div class="tg">${[['post', '+1 Signal (Drop)'], ['sig', '+1 Signal Card'], ['staub', '+2,000 Dust'], ['key', '+1 Key'], ['chests', '+35 Chests'], ['potUp', 'Keys in circulation +30 %'], ['potDown', 'Keys in circulation −30 %'], ['planets', '+5 planets'], ['age', 'Age slots by 10 days'], ['wallet', '+50 € Steam']].map(([v, l]) => `<button class="btn sm" data-act="cheat" data-v="${v}">${l}</button>`).join('')}</div></div>
+      <div><div class="tl">Grant</div><div class="tg">${[['post', '+1 Signal (Drop)'], ['sig', '+1 Signal Card'], ['sigT', '+1 Trader Card'], ['staub', '+2,000 Dust'], ['key', '+1 Key'], ['chests', '+35 Chests'], ['potUp', 'Keys in circulation +30 %'], ['potDown', 'Keys in circulation −30 %'], ['planets', '+5 planets'], ['age', 'Age slots by 10 days'], ['wallet', '+50 € Steam']].map(([v, l]) => `<button class="btn sm" data-act="cheat" data-v="${v}">${l}</button>`).join('')}</div></div>
       <div><button class="btn danger sm wide" data-act="resetGame">Reset save</button></div>`;
     bind();
     let last = 'home'; try { last = localStorage.getItem('planet-alpha-screen') || 'home'; } catch (e) {} if (last === 'post' || last === 'workshop') last = 'home';

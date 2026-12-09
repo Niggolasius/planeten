@@ -13,7 +13,7 @@
     if (e.target.closest('.nav,.seg button,.fl,.cb,.palbtn')) Sfx.tab();
   });
   let lastErr = 0, lastUndo = null;
-  function popTile(id) { requestAnimationFrame(() => { const el = $(`[data-id="${CSS.escape(id)}"].tile`); if (el) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } }); }
+  function popTile(id) { requestAnimationFrame(() => { const el = $(`[data-id="${CSS.escape(id)}"].tile`) || $(`[data-id="${CSS.escape(id)}"].irow`); if (el) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } }); }
   function toast(msg, kind, icon, undo, act) {
     const t = document.createElement('div'); t.className = 'toast ' + (kind || '');
     t.innerHTML = (icon || (kind === 'err' ? IC.warn : kind === 'ok' ? IC.check : '')) + '<span>' + esc(msg) + '</span>';
@@ -74,8 +74,6 @@
     bag: (k) => de(k === 'chests' ? Game.chestCount() : S().bag[k] || 0),
     amTotal: () => de(S().stats.am || 0),
     canCard: () => (S().bag.am || 0) >= RULES.AM_CARD,
-    hasSigT: () => (S().sigT || 0) > 0,
-    sigTTxt: () => de(S().sigT || 0) + ' from the Trader (opened last, no Antimatter)',
     wallet: () => Game.euro(S().wallet),
     post: () => S().post,
     hasPost: () => S().post > 0,
@@ -98,12 +96,14 @@
     potTxt: () => { const p = Game.pot(); return de(p.circ) + ' in circulation · target ' + de(p.target); },
     potF: () => '×' + de(Game.pot().f, 2),
     hasSig: () => S().bag.sig > 0,
-    invBadge: () => S().bag.sig > 0 ? S().bag.sig + ' Signal' + (S().bag.sig > 1 ? 's' : '') : Game.chestCount() ? Game.chestCount() + (Game.chestCount() > 1 ? ' Chests' : ' Chest') : S().items.filter((x) => x.t === 'planet').length,
+    hasSigTr: () => (S().bag.sigT || 0) > 0,
+    hasAnySig: () => Game.sigAll() > 0,
+    invBadge: () => Game.sigAll() > 0 ? Game.sigAll() + ' Signal' + (Game.sigAll() > 1 ? 's' : '') : Game.chestCount() ? Game.chestCount() + (Game.chestCount() > 1 ? ' Chests' : ' Chest') : S().items.filter((x) => x.t === 'planet').length,
     claimTxt: () => S().post ? 'Collect card' + (S().post > 1 ? ' ×' + S().post : '') : S().online ? 'Signal in ' + dur(Game.interval() - S().dropMs) : 'Signal paused',
-    heroCan: () => S().post > 0 || S().bag.sig > 0,
-    heroTxt: () => S().post > 0 ? 'Collect' : S().bag.sig > 0 ? 'Open card' : 'On its way',
+    heroCan: () => S().post > 0 || Game.sigAll() > 0,
+    heroTxt: () => S().post > 0 ? 'Collect' : Game.sigAll() > 0 ? 'Open card' : 'On its way',
     claimTxtP: () => 'Collect card' + (S().post > 1 ? ' ×' + S().post : ''),
-    sigWord: () => S().bag.sig === 1 ? 'Signal Card in inventory' : 'Signal Cards in inventory',
+    sigWord: () => Game.sigAll() === 1 ? 'Signal Card in inventory' : 'Signal Cards in inventory',
     maxKeys: () => '0',
     keysTxt: () => '',
     postWord: () => S().post === 1 ? 'new Signal Card' : 'new Signal Cards',
@@ -131,11 +131,12 @@
     supply: (id) => { const it = Game.byId(id); if (!it) return ''; const s = Game.supply(it.rarity); return de(s.dropped) + ' / ' + de(s.alive) + ' / ' + de(s.burned); },
     canSteam: (id) => { const L = S().steam && S().steam.list.find((x) => x.id === id); return !!L && S().wallet + 1e-9 >= L.price; },
     has: (k) => (S().bag[k] || 0) > 0,
+    none: (k) => !((S().bag[k] || 0) > 0),
     keyFree: () => (S().bag.key || 0) - (S().keyB || 0) > 0,
     keyBTxt: () => S().keyB ? S().keyB + ' account-bound (not tradable, used first)' : 'none',
     hasN: (k) => de(S().bag[k] || 0),
     srv: () => S().online ? 'Online · Server ' + serverMs + ' ms' : 'Offline · drop timer paused',
-    postTxt: () => S().post ? '✦ ' + B.claimTxtP() : S().bag.sig ? S().bag.sig + ' Signal Card' + (S().bag.sig > 1 ? 's' : '') + ' in inventory' : 'no Signal Cards',
+    postTxt: () => S().post ? '✦ ' + B.claimTxtP() : Game.sigAll() ? Game.sigAll() + ' Signal Card' + (Game.sigAll() > 1 ? 's' : '') + ' in inventory' : 'no Signal Cards',
     slotsUsed: () => S().slots.filter((x) => x.pid).length + ' / ' + S().slots.length,
     nPlanets: () => S().items.filter((x) => x.t === 'planet').length,
     nGraves: () => S().graves.length,
@@ -177,7 +178,7 @@
     if (so) { const st = Game.store(so.slot); return st.full ? '<span class="job ok">10 chests · full</span>' : `<span class="job m">${IC.pick.replace('<svg', '<svg style="width:12px;height:12px"')}mining · Slot ${S().slots.indexOf(so.slot) + 1}</span>`; }
     if (it.t === 'ufo') return S().ship === it.id ? '<span class="job ok">active ship</span>' : '<span class="job">in hangar</span>';
     if (it.lock === 'burn') return '<span class="job h">Practice · burn</span>';
-    if (!RAR.includes(it.rarity)) return '<span class="job">Collectible</span>';
+    if (!RAR.includes(it.rarity)) return '<span class="job">Collectible · idle</span>';
     return '<span class="job">idle</span>';
   }
   const lockTag = (it) => it.lock === 'start' ? '<span class="job">First Planet · bound</span>' : it.lock === 'burn' ? '<span class="job h">Practice Planet</span>' : '';
@@ -277,7 +278,7 @@
   // Early Access (Nicolas 08.12.): Base und Blueprints raus aus der Navigation; Blueprints werden weiter unsichtbar mitgeschrieben (Game.S.bp)
   const NAV = [
     ['Station', [['home', 'Overview', IC.home, ''], ['slots', 'Slots', IC.slots, '<span class="c" data-cls="y|hasReady" data-b="slotsUsed"></span>'], ['galaxy', 'Galaxy', IC.galaxy, '']]],
-    ['Inventory', [['planets', 'Inventory', IC.planet, '<span class="c" data-cls="y|hasSig" data-b="invBadge"></span>'], ['history', 'History', IC.history, '']]],
+    ['Inventory', [['planets', 'Inventory', IC.planet, '<span class="c" data-cls="y|hasAnySig" data-b="invBadge"></span>'], ['history', 'History', IC.history, '']]],
     ['Trade', [['smarket', 'Steam Market', IC.steam, '<span class="c" data-b="nSteam"></span>']]],
     ['Archive', [['graves', 'Graveyard', IC.grave, '<span class="c" data-b="nGraves"></span>'], ['log', 'Log', IC.log, '']]],
     ['Settings', [['fonts', 'Fonts', IC.font, '<span class="c" data-b="nFonts"></span>']]]
@@ -353,7 +354,8 @@
     NAV.forEach(([g, items]) => items.forEach(([k, l, i]) => L.push({ g: 'Go to', t: l, ic: i, d: g, run: () => go(k) })));
     const A = (t, ic, d, run, en) => L.push({ g: 'Actions', t, ic, d, run, off: en === false });
     A('Collect Signal Card', IC.sigcard, '', () => runAction('claim'), S().post > 0);
-    A('Open Signal Card', IC.sigcard, 'O', () => runAction('openSignal'), S().bag.sig > 0);
+    A('Open Signal Card', IC.sigcard, 'O', () => runAction('openSignal', { k: 'sig' }), S().bag.sig > 0);
+    A('Open Trader Signal Card', IC.sigcardT, 'no Antimatter', () => runAction('openSignal', { k: 'sigT' }), (S().bag.sigT || 0) > 0);
     A('Collect all (mining)', IC.pick, 'A', () => runAction('collectAll'), B.anyCollect());
     A('Trade Antimatter for a Signal Card', IC.sigcard, RULES.AM_CARD + ' Antimatter', () => runAction('buyCard'), B.canCard());
     A('Sell all crystals', IC.crystal, B.crysVal() + ' Dust', () => runAction('sellCrystals', { k: 'all' }), B.hasCrys());
@@ -368,7 +370,7 @@
     A('Fullscreen on/off', IC.inv, 'Shift+F', () => ACT.fullscreen());
     A('Show keyboard shortcuts', IC.keyb, '?', helpModal);
     S().items.filter((it) => it.t === 'planet').forEach((it) => L.push({ g: 'Inventory', t: rname(it), ic: thumb(it), d: RAR_LABEL[it.rarity], q: String(it.serial) + ' ' + it.seed, run: () => go('planets', { cur: it.id }) }));
-    ['sig', 'key', 'am', ...CHESTS].forEach((k) => L.push({ g: 'Inventory', t: GOODS[k].label, ic: gIcon(k), d: '×' + de(S().bag[k]), q: GOODS[k].short, run: () => go('planets', { cur: 'i:' + k }) }));
+    ['sig', 'sigT', 'key', 'am', ...CHESTS].forEach((k) => L.push({ g: 'Inventory', t: GOODS[k].label, ic: gIcon(k), d: '×' + de(S().bag[k]), q: GOODS[k].short, run: () => go('planets', { cur: 'i:' + k }) }));
     return L;
   }
   function palette() {

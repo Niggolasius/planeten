@@ -918,6 +918,7 @@ vec3 cgPerturb(vec3 surf_pos, vec3 surf_norm, vec2 dHdxy, float faceDir){
       corona: 1,           // Größe des Strahlenkranzes
       coronaColor: '#ffb347', coronaStrength: 1,
       flares: 5, flareSize: 1, flareColor: '#ff8a3d',  // Protuberanzen (Bögen)
+      flareArcs: false, // Nicolas 08.12.: Bögen sehen komisch aus → standardmäßig aus (true = alte Bögen)
       rays: 0, rayLength: 0.5, rayColor: '#ffd27a',    // Strahlen-Zacken
       pulse: 0.5, seed: null,
       look: 'soft', plates: 1.2 // Baukasten 2: 'clean' = saubere Farbplatten mit Stufen + weich schattiert, 'facet' = alter Facetten-Look
@@ -1042,16 +1043,20 @@ vec3 cgPerturb(vec3 surf_pos, vec3 surf_norm, vec2 dHdxy, float faceDir){
           const a = d.clone().applyAxisAngle(t1.clone().cross(d).normalize(), span).multiplyScalar(R * 0.97);
           const b = d.clone().applyAxisAngle(t1.clone().cross(d).normalize(), -span).multiplyScalar(R * 0.97);
           const c = d.clone().multiplyScalar(R + hgt * 1.6);
-          const tube = new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(a, c, b), round ? 28 : 14, R * 0.028 * S.flareSize * (0.7 + r() * 0.6) * (clean ? 1.4 : 1), round ? 10 : 5, false);
+          const tRad = R * 0.028 * S.flareSize * (0.7 + r() * 0.6) * (clean ? 1.4 : 1), k = 0.8 + r() * 0.4; // Züge immer, damit Strahlen gleich bleiben
+          if (!S.flareArcs) continue;
+          const tube = new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(a, c, b), round ? 28 : 14, tRad, round ? 10 : 5, false);
           const tn = tube.toNonIndexed(); tube.dispose();
-          const cc = new Float32Array(tn.attributes.position.count * 3), k = 0.8 + r() * 0.4;
+          const cc = new Float32Array(tn.attributes.position.count * 3);
           for (let j = 0; j < cc.length; j += 3) cc.set([fc.r * k, fc.g * k, fc.b * k], j);
           tn.setAttribute('color', new THREE.BufferAttribute(cc, 3)); tn.deleteAttribute('uv'); tn.deleteAttribute('normal');
           parts.push(tn);
         }
+        if (parts.length) {
         const mg = mergeGeos(parts); mg.computeVertexNormals(); if (round) smoothNormals(mg);
         const flares = new THREE.Mesh(mg, glowClay(1, 0.2, !round)); flares.name = 'flares'; group.add(flares); triangles += mg.attributes.position.count / 3;
         anim.push((t) => { const k = 1 + S.pulse * 0.035 * Math.sin(t * 1.3); flares.scale.setScalar(k); });
+        }
       }
       // Strahlen: leuchtende Zacken
       const nr = Math.round(clamp(S.rays, 0, 60));
@@ -1481,6 +1486,11 @@ vec3 cgPerturb(vec3 surf_pos, vec3 surf_norm, vec2 dHdxy, float faceDir){
       if (!p.patches.raise && r2() < 0.85) p.patches.raise = 0.3 + r2() * 0.4;
       if (!p.pattern.raise && r2() < 0.9) p.pattern.raise = 0.5 + r2() * 0.6;
       if (p.relief.strength < 0.06) p.relief.strength = 0.06;
+      // Nicolas 08.12.: Terrassen und Zacken-Grate im Zufall aus. Beide machen auf dem Dreiecksnetz verwaschene, treppige Schatten-Flecken ("verpixelt").
+      // Die Zufallszüge oben bleiben, damit Farben und Merkmale aller Seeds gleich bleiben. Regler im Baukasten funktionieren weiter.
+      p.relief.terraces = 0; p.relief.ridged = 0;
+      // Nicolas 08.12. (2): feine Dellen (Hügeldichte bis 3,7) werden bei normaler Größe zu fleckigem Schatten-Brei. Spanne 1,2–3,7 → 1,0–2,2 (gleiche Züge, nur größere Dellen).
+      p.relief.scale = 1.0 + (p.relief.scale - 1.2) / 2.5 * 1.2;
       return normalizePlanet(applyRules(p));
     }
 

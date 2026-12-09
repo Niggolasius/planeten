@@ -2,7 +2,7 @@
 const Flow = (() => {
   const $ = (s, el) => (el || document).querySelector(s);
   const ov = () => $('#overlay');
-  let busy = false, queue = [], sound = false;
+  let busy = false, queue = [], sound = false, sigKind = 'sig';
   const IC = () => UI.IC;
 
   function open(html) { const o = ov(); o.innerHTML = html; o.hidden = false; busy = true; }
@@ -35,7 +35,7 @@ const Flow = (() => {
     // eine Signal-Karte einlösen. Zusatz-Drop (Sonne/Loch) geht direkt ins Inventar und wird im Ergebnis genannt.
     bonus: null,
     take() {
-      const r = Game.openPost(UI.forceOpt()); if (!r.ok) return null;
+      const r = Game.openPost(Object.assign({}, UI.forceOpt(), { kind: sigKind })); if (!r.ok) return null;
       this.bonus = r.bonus || null; this.key = r.key || 0; this.keyB = r.keyB || 0; this.am = r.am || 0; this.bp = 0; // Early Access: Blueprints unsichtbar (werden trotzdem gespeichert)
       return r.item;
     },
@@ -45,10 +45,10 @@ const Flow = (() => {
     amIcon: () => UI.IC.am,
     bpIcon: () => UI.IC.bp,
     keyIcon: () => UI.IC.key,
-    sigLeft: () => Game.S.bag.sig,
+    sigLeft: () => Game.sigAll(),
     stats(it) { return pstats(it); },
     acts(it) {
-      const free = Game.S.slots.find((s) => !s.pid), can = free && RAR.includes(it.rarity) && !it.lock || (free && it.lock === 'start');
+      const free = Game.S.slots.find((s) => !s.pid), can = free && mineChest(it.rarity) && !it.lock || (free && it.lock === 'start');
       if (it.lock === 'start') return { mine: false, mineMain: false, back: true }; // Tutorial: Einsetzen lernt der Spieler selbst im Inventar (Nicolas 06.12.)
       return { mine: !!can, mineMain: !!can, back: true };
     },
@@ -68,7 +68,7 @@ const Flow = (() => {
     }
   };
   setTimeout(() => { try { ensureFrame(() => {}); } catch (e) {} }, 2500);
-  function openSignal(rect) { if (Game.S.bag.sig <= 0 || busy) return; busy = true; const r = rect ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height } : null; ensureFrame(() => { busy = false; W().open(r); }); }
+  function openSignal(rect, kind) { if (Game.sigAll() <= 0 || busy) return; sigKind = kind || 'sig'; busy = true; const r = rect ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height } : null; ensureFrame(() => { busy = false; W().open(r); }); }
   // Funk-Ecke, wenn ein neues Signal ankommt (nicht während eines Ablaufs)
   function notifySignal() { if (busy || UI.cur === 'galaxy') return; ensureFrame(() => { if (!busy) W().notice(); }); }
   addEventListener('keydown', (e) => {

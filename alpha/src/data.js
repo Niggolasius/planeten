@@ -17,6 +17,7 @@ const RULES = {
   CRYSTAL_VALUE: { common: 1, rare: 3, epic: 10, legendary: 40, mythic: 200 },   // Staub beim NPC
   CRYSTAL_ODDS: { common: [90, 8.5, 1.3, 0.19, 0.01], rare: [70, 24, 5, 0.9, 0.1], epic: [45, 38, 14, 2.6, 0.4], legendary: [20, 40, 30, 8.5, 1.5], mythic: [0, 30, 45, 20, 5] },
   CHEST_CAP: 10,                 // ENTSCHIEDEN: max 10 Truhen pro Platz, dann Pause bis Abholen
+  STAR_CHESTS: { sun: 2, blackhole: 3 }, // ENTSCHIEDEN Nicolas 08.12.: Sonne/Schwarzes Loch im Platz = 2/3 Mythic-Truhen pro Takt
 
   // ---------- Plätze ----------
   START_SLOTS: 1,                // 06.12. Nicolas: Platz 2 + 3 schaltet das Tutorial mit 2 gebundenen Schlüsseln frei (Drop + Übungs-Burn)
@@ -73,6 +74,7 @@ const GOODS = {
   staub: { label: 'Stardust', short: 'Dust', color: '#c9b8ff', icon: 'staub' },
   key: { label: 'Key', short: 'Keys', color: '#ff5a5a', icon: 'key', steam: true },
   sig: { label: 'Signal Card', short: 'Signals', color: '#f0a020', icon: 'sigcard' },
+  sigT: { label: 'Trader Signal Card', short: 'Trader Signals', color: '#a9b8d4', icon: 'sigcardT' }, // 08.12.: beim Händler gekauft, gibt kein Antimatter
   am: { label: 'Antimatter', short: 'Antimatter', color: '#ff6ad5', icon: 'am' } // Nicolas 06.12.: genau 1 pro Planeten-Drop, egal welche Seltenheit; Verwendung kommt später
 };
 RAR.forEach((r) => { GOODS['cr_' + r] = { label: RAR_LABEL[r] + ' Crystal', short: RAR_LABEL[r], color: RAR_COLOR[r], icon: 'crystal', crystal: r }; });
@@ -89,10 +91,13 @@ function rollBonus(r) { for (const k of Object.keys(RULES.BONUS)) if (r() < RULE
 const slotMin = (lvl) => RULES.SLOT_LVL_MIN[Math.min(RULES.SLOT_LVL_MAX, Math.max(1, lvl || 1)) - 1];
 const slotRate = (lvl) => 60 / slotMin(lvl);
 // Werte eines Planeten: hängen nur von der Seltenheit (und dem Platz-Level) ab
+// Truhen-Art und Truhen je Takt: normale Planeten 1 Truhe ihrer Seltenheit, Sonne/Loch mehrere Mythic-Truhen
+const mineChest = (r) => (RAR.includes(r) ? r : RULES.STAR_CHESTS[r] ? 'mythic' : null);
+const chestsPerTick = (r) => (RAR.includes(r) ? 1 : RULES.STAR_CHESTS[r] || 0);
 function pstats(it, lvl) {
-  if (!it || !RAR.includes(it.rarity)) return null;
-  const rate = slotRate(lvl), dust = RULES.DUST_H[it.rarity];
-  return { dust, rate, dustH: dust * rate, chestMin: 60 / rate };
+  if (!it || !mineChest(it.rarity)) return null;
+  const rate = slotRate(lvl), per = chestsPerTick(it.rarity), dust = RULES.DUST_H[mineChest(it.rarity)] * per;
+  return { dust, rate, dustH: dust * rate, chestMin: 60 / rate, per, chest: mineChest(it.rarity) };
 }
 
 // Planeten-Seeds über 32 Bit (Nicolas 05.12. 21:57 abgesegnet). Baukasten B2 rechnet mit 32-Bit-Seeds (≈4,3 Mrd. Planeten).
