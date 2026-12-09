@@ -604,7 +604,7 @@ const UI = (() => {
     if (!L.length) { toast(all.length === 1 ? Game.canBurn(all[0]) : 'None of these can be burned (on a slot, account-bound, Sun or Black Hole).', 'err'); return; }
     if (L.length === 1) { Flow.openBurn(L[0]); return; }
     const sum = { staub: 0 }; L.forEach((it) => { sum.staub += Game.burnGain(it.rarity, it).staub; });
-    confirmBox('Are you sure?', `<b>${L.length} planets</b> will be burned forever. You get <b>${de(sum.staub)} Stardust</b> and a Key chance for each planet. You can replay every explosion in the Graveyard.${L.length < all.length ? '<br><span class="muted">' + (all.length - L.length) + ' selected stay (on a slot or not burnable).</span>' : ''}`, 'Yes, burn them', 'danger', () => {
+    confirmBox('Are you sure?', `<b>${L.length} planets</b> will be burned forever. You get <b>${de(sum.staub)} Stardust</b> and a Key chance for each planet. You can still look at them in the Graveyard.${L.length < all.length ? '<br><span class="muted">' + (all.length - L.length) + ' selected stay (on a slot or not burnable).</span>' : ''}`, 'Yes, burn them', 'danger', () => {
       const style = lsGet('planet-alpha-burnstyle', 'supernova');
       let keys = 0; for (const it of L) { const r = Game.burn(it.id, style); if (r.ok) { keys += r.res.key; sum.staub = sum.staub; } }
       sel().marks.clear(); Sfx.burnPop(Math.max(...L.map((x) => RAR.indexOf(x.rarity)))); toast(L.length + ' burned: +' + de(sum.staub) + ' Dust' + (keys ? ', +' + keys + (keys > 1 ? ' Keys!' : ' Key!') : ''), 'gold', IC.fire); if (keys) sum.key = keys;
@@ -728,7 +728,7 @@ const UI = (() => {
     document.body.append(o);
     const stage = $('.pv-stage', o), v = new Gfx.Viewer(stage, { dist: 0.8, spin: true, y: 0.12 });
     const show = () => { const x = L[i]; const so = Game.slotOf(x.id), tr = Gfx.traits(x);
-      $('.pv-info', o).innerHTML = `<div class="lab">${rr(x.rarity)}</div><h2>${rnameH(x)}</h2><div class="sub">seed ${x.seed}${so ? ' · on Slot ' + (S().slots.indexOf(so.slot) + 1) : ''}</div><dl>${statDl(x, so ? so.slot.lvl : 1)}<dt>Traits</dt><dd><span class="traits">${tr.length ? tr.map((t) => `<span class="chip ${t[0] === '✦' ? 'hot' : ''}">${t}</span>`).join('') : '<span class="chip">plain</span>'}</span></dd></dl>`;
+      $('.pv-info', o).innerHTML = `<div class="lab">${rr(x.rarity)}</div><h2>${rnameH(x)}</h2><div class="sub">${x.dead ? 'Burned · ' + grvDate(x) : 'seed ' + x.seed + (so ? ' · on Slot ' + (S().slots.indexOf(so.slot) + 1) : '')}</div><dl>${x.dead ? `<dt>Yield</dt><dd>+${de(x.staub)} Dust${x.key ? ' · +1 Key' : ''}</dd><dt>Seed</dt><dd>${x.seed}</dd>` : statDl(x, so ? so.slot.lvl : 1)}<dt>Traits</dt><dd><span class="traits">${tr.length ? tr.map((t) => `<span class="chip ${t[0] === '✦' ? 'hot' : ''}">${t}</span>`).join('') : '<span class="chip">plain</span>'}</span></dd></dl>`;
       $('.pv-n', o).textContent = (i + 1) + ' / ' + L.length; o.style.setProperty('--rc', RAR_COLOR[x.rarity] || '#888');
       v.o.dist = 0.8; v.d = null; v.set(x); if (snd) { stopSnd(); playSnd(); } };
     let snd = null; const stopSnd = () => { if (snd) { try { snd.stop(0.4); } catch (e) {} snd = null; } };
@@ -760,7 +760,7 @@ const UI = (() => {
         ${L.map((x) => x.it ? `<tr data-row data-id="${x.id}"><td>${plCell(x.it)}</td><td>${rr(x.it.rarity)}</td><td class="muted small">${new Date(x.at).toLocaleString('en-US', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</td><td>${jobTag(x.it)}</td></tr>`
           : `<tr data-row data-id="${x.id}" class="dim"><td><div class="pl"><span class="pic">${Gfx.thumbImg(x.g)}</span>${RAR_LABEL[x.g.rarity]} ${ser(x.g.serial)}</div></td><td>${rr(x.g.rarity)}</td><td class="muted small">${new Date(x.at).toLocaleString('en-US', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</td><td><span class="job x">burned</span></td></tr>`).join('')}</tbody></table>`
         : '<div class="empty"><b>Nothing found yet</b>Open a Signal Card in your inventory.</div>'}</div>`; },
-    insp: (id) => { if (String(id).slice(0, 2) === 'g:') { const g = S().graves[+id.slice(2)]; return g ? `<h2>${RAR_LABEL[g.rarity]} ${ser(g.serial)}</h2><div class="sub">burned on ${new Date(g.at).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' })}</div><button class="btn wide" data-act="replay" data-i="${id.slice(2)}">${IC.replay}Watch explosion</button>` : ''; } return planetInsp(Game.byId(id)); },
+    insp: (id) => { if (String(id).slice(0, 2) === 'g:') { const g = S().graves[+id.slice(2)]; return g ? `<h2>${RAR_LABEL[g.rarity]} ${ser(g.serial)}</h2><div class="sub">burned on ${new Date(g.at).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' })}</div><div class="btns"><button class="btn primary wide" data-act="grvView" data-id="${g.id}">${kb('E')}View planet</button></div>` : ''; } return planetInsp(Game.byId(id)); },
     viewItem: (id) => Game.byId(id),
     enter: (id) => { const it = Game.byId(id); if (it) go('planets', { cur: id }); }
   };
@@ -979,12 +979,24 @@ const UI = (() => {
   };
   // Blaupause in Originaloptik ansehen: gleiche 3D-Ansicht wie Planeten, blättert durch die (gefilterten) Blaupausen
   function bpView(id) { const L = bpList().map((b) => Object.assign({ t: 'planet' }, b)); const it = L.find((x) => x.id === id) || L[0]; if (it) viewBig(it, L); }
+  // Friedhof (Nicolas 09.12.): wichtig ist, verbrannte Planeten wieder ansehen zu können. Replay/Explosion und „left in circulation“ raus.
+  const grvAll = () => S().graves.map((g) => Object.assign({ t: 'planet', dead: true }, g));
+  const grvGet = (id) => grvAll().find((g) => g.id === id);
+  function grvView(id) { const L = grvAll(); const it = L.find((x) => x.id === id) || L[0]; if (it) viewBig(it, L); }
+  const grvDate = (g) => new Date(g.at).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
   SCREENS.graves = {
-    html: () => { const G = S().graves;
-      return `<div class="hd"><h1>Graveyard</h1><span class="muted small">Burned planets. Replays are rebuilt from saved data, not video.</span></div>
-      <div class="body">${G.length ? `<table class="tbl grv"><thead><tr><th>Planet</th><th>Rarity</th><th>Burned</th><th>Explosion</th><th>Yield</th><th class="r">Left in circulation</th><th></th></tr></thead><tbody>
-        ${G.map((g, i) => `<tr><td><div class="pl"><span class="pic">${Gfx.thumbImg(g)}</span>${RAR_LABEL[g.rarity]} ${ser(g.serial)}</div></td><td>${rr(g.rarity)}</td><td class="muted small">${new Date(g.at).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' })}</td><td>${(Gfx.explodeStyles[g.style] || {}).label || g.style}</td><td><span class="loot"><span class="chip">${IC.staub}+${de(g.staub)}</span>${g.key ? '<span class="kname">Key</span>' : ''}</span></td><td class="n">${de(g.aliveAfter)}</td><td class="r"><button class="btn sm" data-act="replay" data-i="${i}">${IC.replay}Replay</button></td></tr>`).join('')}</tbody></table>`
-        : '<div class="empty"><b>Nothing here yet</b>Burn a planet (press B in the Inventory).</div>'}</div>`; }
+    insp: true, rows: () => S().graves.map((g) => g.id),
+    html: () => { const G = grvAll();
+      return `<div class="hd"><h1>Graveyard</h1><span class="muted small">${G.length ? G.length + ' burned ' + (G.length > 1 ? 'planets' : 'planet') + ' · select one to look at it again' : 'Burned planets stay here to look at'}</span></div>
+      <div class="body">${G.length ? `<div class="sec"><div class="tiles grvt">${G.map((g) => `<div class="tile pt grv" data-row data-id="${g.id}" style="--rc:${RAR_COLOR[g.rarity]}" title="${esc(rname(g))}"><span class="art">${thumb(g)}</span><span class="nm">${rnameH(g)}</span><span class="meta"><span class="muted">${new Date(g.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span></span></div>`).join('')}</div></div>`
+        : '<div class="empty"><b>Nothing here yet</b>Burned planets appear here, and you can look at them again any time.</div>'}</div>`; },
+    insp: (id) => { const g = grvGet(id); if (!g) return '<div class="empty"><b>Select a planet</b>You can look at every burned planet again.</div>';
+      return `<div id="dvslot"></div><h2>${rnameH(g)}</h2><div class="sub">Burned · ${grvDate(g)}</div>
+        <div class="btns"><button class="btn primary full lg" data-main data-act="grvView" data-id="${g.id}">${kb('E')}View planet</button></div>
+        <dl><dt>Rarity</dt><dd>${rr(g.rarity)}</dd><dt>Serial</dt><dd>${ser(g.serial)}</dd><dt>Yield</dt><dd>+${de(g.staub)} Dust${g.key ? ' · +1 Key' + (g.keyB ? ' (account-bound)' : '') : ''}</dd><dt>Seed</dt><dd class="mono">${g.seed}</dd></dl>`; },
+    viewItem: (id) => grvGet(id) || null,
+    enter: (id) => grvView(id),
+    keys: { e: (id) => grvView(id) }
   };
   let logF = '';
   const LOGK = { drop: 'Find', chest: 'Chest', burn: 'Burn', key: 'Key', steam: 'Steam', info: 'Info' };
@@ -1231,7 +1243,8 @@ const UI = (() => {
     replay: (el) => Flow.replay(S().graves[+el.dataset.i]),
     bpView: (el) => bpView(el.dataset.id),
     bpF: (el) => { bpF = el.dataset.v; Sfx.tab && Sfx.tab(); render(); },
-    viewBig: () => { const it = Game.byId(sel().cur) || (dViewer && dViewer.item); viewBig(it && it.t === 'planet' ? it : dViewer && dViewer.item); },
+    grvView: (el) => grvView(el.dataset.id),
+    viewBig: () => { if (cur === 'graves') { grvView(sel().cur); return; } const it = Game.byId(sel().cur) || (dViewer && dViewer.item); viewBig(it && it.t === 'planet' ? it : dViewer && dViewer.item); },
     detailSound: async (el) => {
       if (detailSound) { stopDetailSound(); el.classList && el.classList.remove('on'); toast('Sound off', ''); return; }
       const it = Game.byId(sel().cur); if (!it || it.t !== 'planet') return; try { detailSound = Gfx.snd.createPlayer(); const P = Gfx.snd.soundParams(Gfx.planetJson(it)); P.volume = Sfx.muted ? 0 : 0.45; await detailSound.start(P); toast('Sound of ' + rname(it) + ' · L to stop', 'ok', IC.sound); } catch (e) {}

@@ -59,7 +59,8 @@
     replay: (el) => Flow.replay(S().graves[+el.dataset.i]),
     bpView: (el) => bpView(el.dataset.id),
     bpF: (el) => { bpF = el.dataset.v; Sfx.tab && Sfx.tab(); render(); },
-    viewBig: () => { const it = Game.byId(sel().cur) || (dViewer && dViewer.item); viewBig(it && it.t === 'planet' ? it : dViewer && dViewer.item); },
+    grvView: (el) => grvView(el.dataset.id),
+    viewBig: () => { if (cur === 'graves') { grvView(sel().cur); return; } const it = Game.byId(sel().cur) || (dViewer && dViewer.item); viewBig(it && it.t === 'planet' ? it : dViewer && dViewer.item); },
     detailSound: async (el) => {
       if (detailSound) { stopDetailSound(); el.classList && el.classList.remove('on'); toast('Sound off', ''); return; }
       const it = Game.byId(sel().cur); if (!it || it.t !== 'planet') return; try { detailSound = Gfx.snd.createPlayer(); const P = Gfx.snd.soundParams(Gfx.planetJson(it)); P.volume = Sfx.muted ? 0 : 0.45; await detailSound.start(P); toast('Sound of ' + rname(it) + ' · L to stop', 'ok', IC.sound); } catch (e) {}
