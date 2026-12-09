@@ -43,5 +43,15 @@
 <script type="text/plain" id="sigtpl">/*@@SIGTPL@@*/</script>
 <script>/*@@APP@@*/</script>
 <script>
-Game.load(); UI.init(); TestBar.init();
+// 09.12.: Startet die 3D-Grafik (WebGL) nicht, stand bisher nur eine leere Seite da. Jetzt kommt eine klare Meldung.
+(function () {
+  function fail(why) {
+    var d = document.createElement('div'); d.id = 'bootfail';
+    d.innerHTML = '<div><b>The 3D graphics could not start</b><p>Your browser did not allow WebGL for this page right now. This usually helps:</p><ol><li>Close other tabs or games that use 3D, then press Reload.</li><li>If that does not help, restart the browser completely.</li><li>Check that hardware acceleration is on in the browser settings.</li></ol><button onclick="location.reload()">Reload</button><small></small></div>';
+    d.querySelector('small').textContent = why || ''; document.body.appendChild(d);
+  }
+  var gl = null; try { var c = document.createElement('canvas'); gl = c.getContext('webgl2') || c.getContext('webgl'); } catch (e) {}
+  if (!gl || typeof Gfx === 'undefined' || typeof UI === 'undefined') { fail(!gl ? 'WebGL is not available.' : 'Start-up error.'); return; }
+  try { Game.load(); UI.init(); TestBar.init(); } catch (e) { fail(String(e && e.message || e)); throw e; }
+})();
 </script>

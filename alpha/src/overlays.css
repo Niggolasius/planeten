@@ -761,3 +761,9 @@ tr.tut-hi::after { display: none; }
 
 /* Stromsparen ohne Fokus (gfx.js lowOn) */
 html.lowpow *, html.lowpow *::before, html.lowpow *::after { animation-play-state: paused !important; }
+/* Start-Fehler (index.template.html) */
+#bootfail { position: fixed; inset: 0; z-index: 999; display: grid; place-items: center; background: #070814; color: #e8eaf6; font: 14px/1.5 Inter, system-ui, sans-serif; }
+#bootfail > div { width: 460px; padding: 24px 26px; background: #10132a; border: 1px solid #2a2f4e; border-left: 3px solid #8b5cf6; border-radius: 3px; }
+#bootfail b { font: 700 18px/1.3 'Exo 2', Inter, sans-serif; } #bootfail p { margin: 10px 0 6px; color: #aab0cf; } #bootfail ol { margin: 0 0 16px; padding-left: 20px; }
+#bootfail button { height: 36px; padding: 0 18px; border: 0; border-radius: 6px; background: #8b5cf6; color: #fff; font: 600 13px Inter, sans-serif; cursor: pointer; transition: transform .15s; } #bootfail button:active { transform: scale(.955); }
+#bootfail small { display: block; margin-top: 12px; color: #6b7194; font-size: 12px; }
