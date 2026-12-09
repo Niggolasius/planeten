@@ -196,8 +196,8 @@
         ${L.map((x) => x.it ? `<tr data-row data-id="${x.id}"><td>${plCell(x.it)}</td><td>${rr(x.it.rarity)}</td><td class="muted small">${new Date(x.at).toLocaleString('en-US', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</td><td>${jobTag(x.it)}</td></tr>`
           : `<tr data-row data-id="${x.id}" class="dim"><td><div class="pl"><span class="pic">${Gfx.thumbImg(x.g)}</span>${RAR_LABEL[x.g.rarity]} ${ser(x.g.serial)}</div></td><td>${rr(x.g.rarity)}</td><td class="muted small">${new Date(x.at).toLocaleString('en-US', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</td><td><span class="job x">burned</span></td></tr>`).join('')}</tbody></table>`
         : '<div class="empty"><b>Nothing found yet</b>Open a Signal Card in your inventory.</div>'}</div>`; },
-    insp: (id) => { if (String(id).slice(0, 2) === 'g:') { const g = S().graves[+id.slice(2)]; return g ? `<h2>${RAR_LABEL[g.rarity]} ${ser(g.serial)}</h2><div class="sub">burned on ${new Date(g.at).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' })}</div><div class="btns"><button class="btn primary wide" data-act="grvView" data-id="${g.id}">${kb('E')}View planet</button></div>` : ''; } return planetInsp(Game.byId(id)); },
-    viewItem: (id) => Game.byId(id),
+    insp: (id) => { if (String(id).slice(0, 2) === 'g:') { const g = S().graves[+id.slice(2)]; return g ? `<div id="dvslot"></div><h2>${RAR_LABEL[g.rarity]} ${ser(g.serial)}</h2><div class="sub">burned on ${new Date(g.at).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' })}</div><div class="btns"><button class="btn primary wide" data-act="grvView" data-id="${g.id}">${kb('E')}View planet</button></div>` : ''; } return planetInsp(Game.byId(id)); },
+    viewItem: (id) => String(id).slice(0, 2) === 'g:' ? (S().graves[+id.slice(2)] ? Object.assign({ t: 'planet', dead: true }, S().graves[+id.slice(2)]) : null) : Game.byId(id),
     enter: (id) => { const it = Game.byId(id); if (it) go('planets', { cur: id }); }
   };
 

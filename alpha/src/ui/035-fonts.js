@@ -15,7 +15,9 @@
   const famOf = (n) => 'UF ' + n.replace(/['"]/g, '');
   const roleOf = (k) => lsGet('planet-alpha-role-' + k, '');
   async function loadFace(f) { if (f.face) return; const face = new FontFace(famOf(f.name), f.buf); await face.load(); document.fonts.add(face); f.face = face; }
+  const FONTS_FIXED = true; // Nicolas 09.12.: Spieler wählt keine Schrift; fest Exo 2 (Überschriften) + Inter (Text). Alte Test-Einstellungen werden ignoriert.
   function applyRoles() {
+    if (FONTS_FIXED) { const H = document.documentElement.style; ['--font-ui', '--font-head', '--font-mono', '--font-display', '--num-font', '--lab-font'].forEach((v) => H.removeProperty(v)); return; }
     applyFonts(); // Google-Namen zuerst, Dateien gewinnen
     const H = document.documentElement.style;
     for (const [k, , v] of FONT_ROLES) {
@@ -94,7 +96,8 @@
   const SAMPLE = 'Mythic #00058 · 2.100 Sternenstaub · 0123456789';
   SCREENS.fonts = {
     html: () => {
-      const opts = (k) => `<option value="">IBM Plex ${k === 'mono' ? 'Mono' : 'Sans'} (default)</option>` + userFonts.map((f) => `<option value="${esc(f.name)}" ${roleOf(k) === f.name ? 'selected' : ''}>${esc(f.name)}</option>`).join('');
+      const lgy = document.documentElement.dataset.skin === 'legacy', defName = (k) => lgy ? (k === 'head' ? 'Exo 2' : 'Inter') : 'IBM Plex ' + (k === 'mono' ? 'Mono' : 'Sans');
+      const opts = (k) => `<option value="">${defName(k)} (default)</option>` + userFonts.map((f) => `<option value="${esc(f.name)}" ${roleOf(k) === f.name ? 'selected' : ''}>${esc(f.name)}</option>`).join('');
       return `<div class="hd"><h1>Fonts</h1><span class="muted small">Drop a font file or ZIP here. It is applied right away and saved in this browser.</span></div>
       <div class="body">
         <label class="drop" id="fontDrop"><input type="file" id="fontFile" multiple accept=".ttf,.otf,.woff,.woff2,.zip" hidden>
@@ -108,7 +111,7 @@
           : '<div class="empty"><b>No custom fonts yet</b>Drop a .ttf, .otf or .zip file anywhere in the game.</div>'}
         <div class="sec" style="border-top:1px solid var(--line)"><div class="lab">Or by name from Google Fonts</div>
           <div class="fontrow" style="max-width:640px"><input class="input" id="fU" placeholder="Text font, e.g. Space Grotesk" value="${esc(lsGet('planet-alpha-font-u', ''))}"><input class="input" id="fM" placeholder="Number font, e.g. JetBrains Mono" value="${esc(lsGet('planet-alpha-font-m', ''))}"></div>
-          <div class="row" style="margin-top:8px"><button class="btn sm primary" data-act="fontApply">Apply</button><button class="btn sm ghost" data-act="fontReset">Reset all to IBM Plex</button><span class="muted small">A dropped-in file takes priority over the Google name.</span></div></div>
+          <div class="row" style="margin-top:8px"><button class="btn sm primary" data-act="fontApply">Apply</button><button class="btn sm ghost" data-act="fontReset">Reset all to default</button><span class="muted small">A dropped-in file takes priority over the Google name.</span></div></div>
       </div>`;
     },
     mount: (el) => {
@@ -124,7 +127,7 @@
   };
   // Überall im Spiel: Datei hineinziehen
   let dragN = 0;
-  const isFileDrag = (e) => e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files');
+  const isFileDrag = (e) => !FONTS_FIXED && e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files');
   document.addEventListener('dragenter', (e) => { if (!isFileDrag(e)) return; e.preventDefault(); dragN++; document.documentElement.classList.add('dragging'); });
   document.addEventListener('dragover', (e) => { if (!isFileDrag(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
   document.addEventListener('dragleave', (e) => { if (!isFileDrag(e)) return; dragN = Math.max(0, dragN - 1); if (!dragN) document.documentElement.classList.remove('dragging'); });

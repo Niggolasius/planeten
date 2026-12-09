@@ -325,8 +325,15 @@ onmessage = (e) => { const { id, json } = e.data; try {
 
   // ---------- Schleife ----------
   const clock = new THREE.Clock(); let wall = 0; const extraLoops = new Set();
+  // Stromsparen (Nicolas 09.12.: Idle-Spiel läuft nebenbei): ohne Fenster-Fokus nur noch ~4 Bilder/s, CSS-Animationen pausiert.
+  // Minimiert/verdeckt stoppt der Browser requestAnimationFrame ohnehin. Spiel-Logik (Timer) läuft unabhängig weiter.
+  let lowT = 0, lowSince = 0; const LOW_FPS = 4;
+  const lowOn = () => !document.hasFocus() && !(typeof Flow !== 'undefined' && Flow.sigOpen && Flow.sigOpen()) && performance.now() - lowSince > 1500;
+  window.addEventListener('blur', () => { lowSince = performance.now(); setTimeout(() => document.documentElement.classList.toggle('lowpow', lowOn()), 1600); });
+  window.addEventListener('focus', () => { document.documentElement.classList.remove('lowpow'); });
   function frame() {
     requestAnimationFrame(frame);
+    if (lowOn()) { const n = performance.now(); if (n - lowT < 1000 / LOW_FPS) return; lowT = n; }
     const dt = Math.min(0.05, clock.getDelta()); wall += dt;
     if (!window.__sigFull) viewers.forEach((v) => v.render(wall, dt));
     extraLoops.forEach((f) => f(dt, wall));

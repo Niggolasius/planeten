@@ -380,8 +380,8 @@ const UI = (() => {
     ['Station', [['home', 'Overview', IC.home, ''], ['slots', 'Slots', IC.slots, '<span class="c" data-cls="y|hasReady" data-b="slotsUsed"></span>'], ['galaxy', 'Galaxy', IC.galaxy, '']]],
     ['Inventory', [['planets', 'Inventory', IC.planet, '<span class="c" data-cls="y|hasAnySig" data-b="invBadge"></span>'], ['history', 'History', IC.history, '']]],
     ['Trade', [['smarket', 'Steam Market', IC.steam, '<span class="c" data-b="nSteam"></span>']]],
-    ['Archive', [['graves', 'Graveyard', IC.grave, '<span class="c" data-b="nGraves"></span>'], ['log', 'Log', IC.log, '']]],
-    ['Settings', [['fonts', 'Fonts', IC.font, '<span class="c" data-b="nFonts"></span>']]]
+    ['Archive', [['graves', 'Graveyard', IC.grave, '<span class="c" data-b="nGraves"></span>'], ['log', 'Log', IC.log, '']]]
+    // Fonts-Seite raus (Nicolas 09.12.: Spieler wählt keine Schrift; fest Exo 2 + Inter)
   ];
   const NAVKEYS = ['home', 'slots', 'planets', 'history', 'smarket', 'galaxy', 'graves', 'log'];
   function renderSide() {
@@ -760,8 +760,8 @@ const UI = (() => {
         ${L.map((x) => x.it ? `<tr data-row data-id="${x.id}"><td>${plCell(x.it)}</td><td>${rr(x.it.rarity)}</td><td class="muted small">${new Date(x.at).toLocaleString('en-US', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</td><td>${jobTag(x.it)}</td></tr>`
           : `<tr data-row data-id="${x.id}" class="dim"><td><div class="pl"><span class="pic">${Gfx.thumbImg(x.g)}</span>${RAR_LABEL[x.g.rarity]} ${ser(x.g.serial)}</div></td><td>${rr(x.g.rarity)}</td><td class="muted small">${new Date(x.at).toLocaleString('en-US', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</td><td><span class="job x">burned</span></td></tr>`).join('')}</tbody></table>`
         : '<div class="empty"><b>Nothing found yet</b>Open a Signal Card in your inventory.</div>'}</div>`; },
-    insp: (id) => { if (String(id).slice(0, 2) === 'g:') { const g = S().graves[+id.slice(2)]; return g ? `<h2>${RAR_LABEL[g.rarity]} ${ser(g.serial)}</h2><div class="sub">burned on ${new Date(g.at).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' })}</div><div class="btns"><button class="btn primary wide" data-act="grvView" data-id="${g.id}">${kb('E')}View planet</button></div>` : ''; } return planetInsp(Game.byId(id)); },
-    viewItem: (id) => Game.byId(id),
+    insp: (id) => { if (String(id).slice(0, 2) === 'g:') { const g = S().graves[+id.slice(2)]; return g ? `<div id="dvslot"></div><h2>${RAR_LABEL[g.rarity]} ${ser(g.serial)}</h2><div class="sub">burned on ${new Date(g.at).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' })}</div><div class="btns"><button class="btn primary wide" data-act="grvView" data-id="${g.id}">${kb('E')}View planet</button></div>` : ''; } return planetInsp(Game.byId(id)); },
+    viewItem: (id) => String(id).slice(0, 2) === 'g:' ? (S().graves[+id.slice(2)] ? Object.assign({ t: 'planet', dead: true }, S().graves[+id.slice(2)]) : null) : Game.byId(id),
     enter: (id) => { const it = Game.byId(id); if (it) go('planets', { cur: id }); }
   };
 
@@ -1067,7 +1067,9 @@ const UI = (() => {
   const famOf = (n) => 'UF ' + n.replace(/['"]/g, '');
   const roleOf = (k) => lsGet('planet-alpha-role-' + k, '');
   async function loadFace(f) { if (f.face) return; const face = new FontFace(famOf(f.name), f.buf); await face.load(); document.fonts.add(face); f.face = face; }
+  const FONTS_FIXED = true; // Nicolas 09.12.: Spieler wählt keine Schrift; fest Exo 2 (Überschriften) + Inter (Text). Alte Test-Einstellungen werden ignoriert.
   function applyRoles() {
+    if (FONTS_FIXED) { const H = document.documentElement.style; ['--font-ui', '--font-head', '--font-mono', '--font-display', '--num-font', '--lab-font'].forEach((v) => H.removeProperty(v)); return; }
     applyFonts(); // Google-Namen zuerst, Dateien gewinnen
     const H = document.documentElement.style;
     for (const [k, , v] of FONT_ROLES) {
@@ -1146,7 +1148,8 @@ const UI = (() => {
   const SAMPLE = 'Mythic #00058 · 2.100 Sternenstaub · 0123456789';
   SCREENS.fonts = {
     html: () => {
-      const opts = (k) => `<option value="">IBM Plex ${k === 'mono' ? 'Mono' : 'Sans'} (default)</option>` + userFonts.map((f) => `<option value="${esc(f.name)}" ${roleOf(k) === f.name ? 'selected' : ''}>${esc(f.name)}</option>`).join('');
+      const lgy = document.documentElement.dataset.skin === 'legacy', defName = (k) => lgy ? (k === 'head' ? 'Exo 2' : 'Inter') : 'IBM Plex ' + (k === 'mono' ? 'Mono' : 'Sans');
+      const opts = (k) => `<option value="">${defName(k)} (default)</option>` + userFonts.map((f) => `<option value="${esc(f.name)}" ${roleOf(k) === f.name ? 'selected' : ''}>${esc(f.name)}</option>`).join('');
       return `<div class="hd"><h1>Fonts</h1><span class="muted small">Drop a font file or ZIP here. It is applied right away and saved in this browser.</span></div>
       <div class="body">
         <label class="drop" id="fontDrop"><input type="file" id="fontFile" multiple accept=".ttf,.otf,.woff,.woff2,.zip" hidden>
@@ -1160,7 +1163,7 @@ const UI = (() => {
           : '<div class="empty"><b>No custom fonts yet</b>Drop a .ttf, .otf or .zip file anywhere in the game.</div>'}
         <div class="sec" style="border-top:1px solid var(--line)"><div class="lab">Or by name from Google Fonts</div>
           <div class="fontrow" style="max-width:640px"><input class="input" id="fU" placeholder="Text font, e.g. Space Grotesk" value="${esc(lsGet('planet-alpha-font-u', ''))}"><input class="input" id="fM" placeholder="Number font, e.g. JetBrains Mono" value="${esc(lsGet('planet-alpha-font-m', ''))}"></div>
-          <div class="row" style="margin-top:8px"><button class="btn sm primary" data-act="fontApply">Apply</button><button class="btn sm ghost" data-act="fontReset">Reset all to IBM Plex</button><span class="muted small">A dropped-in file takes priority over the Google name.</span></div></div>
+          <div class="row" style="margin-top:8px"><button class="btn sm primary" data-act="fontApply">Apply</button><button class="btn sm ghost" data-act="fontReset">Reset all to default</button><span class="muted small">A dropped-in file takes priority over the Google name.</span></div></div>
       </div>`;
     },
     mount: (el) => {
@@ -1176,7 +1179,7 @@ const UI = (() => {
   };
   // Überall im Spiel: Datei hineinziehen
   let dragN = 0;
-  const isFileDrag = (e) => e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files');
+  const isFileDrag = (e) => !FONTS_FIXED && e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files');
   document.addEventListener('dragenter', (e) => { if (!isFileDrag(e)) return; e.preventDefault(); dragN++; document.documentElement.classList.add('dragging'); });
   document.addEventListener('dragover', (e) => { if (!isFileDrag(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
   document.addEventListener('dragleave', (e) => { if (!isFileDrag(e)) return; dragN = Math.max(0, dragN - 1); if (!dragN) document.documentElement.classList.remove('dragging'); });
@@ -1420,7 +1423,7 @@ const UI = (() => {
 
   function init() {
     try { Sfx.setProfile && Sfx.setProfile(lsGet('wz-snd', 'sanft')); } catch (e) {}
-    applyFonts(); initFonts(); renderTop(); renderSide(); renderStatus(); renderPalBtn();
+    initFonts(); applyRoles(); renderTop(); renderSide(); renderStatus(); renderPalBtn();
     $('#testBody').innerHTML = `
       <div><div class="tl">Game time</div><div class="row"><span class="clock" data-b="clock"></span><span class="sp"></span><span class="muted small">vorgespult <b data-b="skipped"></b></span></div></div>
       <div><div class="tl">Skip ahead</div><div class="tg">${[[10, '+10 min'], [60, '+1 h'], [180, '+3 h'], [600, '+10 h'], [1440, '+1 day'], [10080, '+7 days'], [43200, '+30 days']].map(([m, l]) => `<button class="btn sm" data-act="skip" data-ms="${m * 60e3}">${l}</button>`).join('')}</div></div>
