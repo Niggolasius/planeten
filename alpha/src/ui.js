@@ -1335,7 +1335,90 @@ const UI = (() => {
     const n = Object.values(gain).reduce((x, y) => x + y, 0); Sfx.coin(2); flyGain(el, gain); Object.keys(gain).forEach((k) => popTile('i:' + k));
     toast(n + (n > 1 ? ' Chests' : ' Chest') + ' added to Inventory', 'gold', IC.chest('currentColor'), null, { label: 'Open', run: () => runAction('openChests', { k: 'all' }) });
   }
-  function lootShow(r, hold) {
+  // 09.12. Truhen-Öffnen: Varianten A Raster · B Bühne · C Ergebnis-Karte · D ohne Fenster · list = bisher (Test-Leiste „Chests“)
+  const CHFX = () => { try { return localStorage.getItem('planet-alpha-chestfx') || 'A'; } catch (e) { return 'A'; } };
+  function lootShow(r, hold) { const v = CHFX(); if (v === 'list') return lootList(r, hold); if (v === 'D') return lootFly(r, hold); return lootNew(r, hold, v); }
+  const RI = (x) => RAR.indexOf(x);
+  function lootNew(r, hold, v) {
+    const rows = r.rows, N = rows.length, got = {}; RAR.forEach((x) => { got[x] = 0; }); let val = 0, n = 0, i = 0, timer = 0, fin = false;
+    const cnt = {}; rows.forEach((x) => { cnt[x.rarity] = (cnt[x.rarity] || 0) + 1; }); const sub = RAR.filter((x) => cnt[x]).map((x) => cnt[x] + '× ' + RAR_LABEL[x]).join(' · ');
+    const ov = document.createElement('div'); ov.className = 'chov v' + v;
+    const tal = `<div class="ctal">${RAR.map((x) => `<div class="z" data-r="${x}" style="--c:${RAR_COLOR[x]}">${IC.crystal(RAR_COLOR[x])}<b>0</b><small>${RAR_LABEL[x]}</small></div>`).join('')}</div>`;
+    const hd = (t) => `<div class="chd"><div><b>${t}</b><small>${sub}</small></div><span class="cpr">0 / ${N}</span></div>`;
+    const ft = `<div class="cft"><button class="btn ghost" data-l="skip">Reveal all<kbd>Space</kbd></button><span class="sp"></span><button class="btn" data-l="sell" hidden>${IC.crystal('currentColor')}Sell crystals · <span class="csv">0</span> Dust</button><button class="btn primary" data-l="done" disabled>Done<kbd>Enter</kbd></button></div>`;
+    const ttl = N > 1 ? 'Open ' + N + ' Chests' : 'Open Chest';
+    let body = '';
+    if (v === 'A') body = `${hd(ttl)}<div class="cgrid">${rows.map((x, k) => `<div class="cc" data-i="${k}" style="--c:${RAR_COLOR[x.rarity]};--k:${RAR_COLOR[x.cr]}"><span class="f">${IC.chest(RAR_COLOR[x.rarity])}</span><span class="b">${IC.crystal(RAR_COLOR[x.cr])}</span></div>`).join('')}</div>${tal}<div class="cval"><b class="cvn">0</b><small>Dust value · sell at the trader</small></div>`;
+    if (v === 'B') body = `${hd(ttl)}<div class="cstage"><div class="cst"></div></div><div class="cq">${rows.map((x, k) => `<span data-i="${k}">${IC.chest(RAR_COLOR[x.rarity])}</span>`).join('')}</div>${tal}`;
+    if (v === 'C') body = `<div class="chd"><div><b>${N > 1 ? 'Opening ' + N + ' Chests' : 'Opening Chest'}</b><small>${sub}</small></div></div><div class="cburst">${rows.slice(0, 9).map((x, k) => `<span style="--d:${k * 40}ms">${IC.chest(RAR_COLOR[x.rarity])}</span>`).join('')}</div><div class="cres" hidden></div>`;
+    ov.innerHTML = `<div class="chbox" role="dialog" aria-label="Chests">${body}${ft}</div>`;
+    document.body.append(ov); requestAnimationFrame(() => ov.classList.add('on'));
+    const box = $('.chbox', ov), done = $('[data-l=done]', ov), skipB = $('[data-l=skip]', ov), sellB = $('[data-l=sell]', ov), prog = $('.cpr', ov);
+    const bumpT = (x) => { const e = $(`.ctal [data-r="${x}"]`, ov); if (!e) return; e.classList.remove('z'); $('b', e).textContent = de(got[x]); e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); };
+    function count(x, fast) {
+      n++; got[x.cr]++; val += x.staub; if (prog) prog.textContent = n + ' / ' + N; bumpT(x.cr); const cv = $('.cvn', ov); if (cv) cv.textContent = de(val);
+      const up = RI(x.cr) > RI(x.rarity);
+      if (!fast) { if (x.cr === 'mythic') { box.classList.remove('kflash'); void box.offsetWidth; box.classList.add('kflash'); Sfx.coin(3); } else if (up || RI(x.cr) >= 3) Sfx.coin(1); else if (n % 2) Sfx.tick && Sfx.tick(); }
+      return up;
+    }
+    const wait = (x) => { const ci = RI(x.cr); return v === 'B' ? (ci >= 3 ? 1100 : ci > RI(x.rarity) ? 650 : Math.max(170, Math.min(650, 3200 / N))) : (ci >= 3 ? 700 : ci > RI(x.rarity) ? 260 : Math.max(45, Math.min(200, 2400 / N))); };
+    function revealA(k, fast) { const x = rows[k], el = $(`.cc[data-i="${k}"]`, ov); el.classList.add('o'); if (count(x, fast)) el.classList.add('up'); if (RI(x.cr) >= 3) el.classList.add('hi'); if (!fast) { const g = $('.cgrid', ov); const t = el.offsetTop - g.clientHeight + el.offsetHeight + 8; if (t > g.scrollTop) g.scrollTop = t; } }
+    function revealB(k, fast) {
+      const x = rows[k]; const up = count(x, fast); const q = $(`.cq [data-i="${k}"]`, ov); if (q) { q.classList.add('d'); if (!fast) q.scrollIntoView({ block: 'nearest', inline: 'center' }); }
+      if (fast) return; const st = $('.cst', ov); const c = RAR_COLOR[x.cr];
+      const qk = wait(x) < 500 ? ' q' : ''; st.outerHTML = `<div class="cst run${qk}" style="--k:${c};--c:${RAR_COLOR[x.rarity]}"><div class="rays"></div><div class="big"><span class="bd">${IC.chest(RAR_COLOR[x.rarity])}</span><span class="ld">${IC.chest(RAR_COLOR[x.rarity])}</span><span class="cr">${IC.crystal(c)}</span></div><div class="cap"><b>${RAR_LABEL[x.cr]} Crystal</b><small>from a ${RAR_LABEL[x.rarity]} Chest${up ? ' · upgrade!' : ''}</small></div></div>`;
+    }
+    function revealC() {
+      const best = rows.reduce((a, x) => (RI(x.cr) > RI(a.cr) ? x : a), rows[0]);
+      const res = $('.cres', ov); res.hidden = false; $('.cburst', ov).remove();
+      $('.chd b', ov).textContent = N > 1 ? N + ' Chests opened' : 'Chest opened';
+      res.innerHTML = RAR.slice().reverse().map((x) => `<div class="cr ${got[x] ? '' : 'z'}" style="--c:${RAR_COLOR[x]}">${IC.crystal(RAR_COLOR[x])}<span class="n">${RAR_LABEL[x]} Crystal</span><span class="x">×${de(got[x])}</span><span class="v">${de(got[x] * RULES.CRYSTAL_VALUE[x])} Dust</span></div>`).join('')
+        + `<div class="cbest" style="--c:${RAR_COLOR[best.cr]}">${IC.crystal(RAR_COLOR[best.cr])}<span>Best find: <b>${RAR_LABEL[best.cr]} Crystal</b> from a ${RAR_LABEL[best.rarity]} Chest</span></div><div class="cval"><b>${de(val)}</b><small>Dust value in total</small></div>`;
+      if (best.cr === 'mythic') { box.classList.add('kflash'); Sfx.coin(3); } else Sfx.coin(RI(best.cr) >= 3 ? 3 : 2);
+    }
+    function next() {
+      if (i >= N) return finish();
+      if (v === 'C') { rows.forEach((x) => count(x, true)); i = N; revealC(); return finish(true); }
+      const k = i++; v === 'A' ? revealA(k) : revealB(k); timer = setTimeout(next, wait(rows[k]));
+    }
+    function finish(quiet) { if (fin) return; fin = true; clearTimeout(timer);
+      if (v === 'C' && i < N) { rows.forEach((x) => count(x, true)); i = N; revealC(); }
+      for (; i < N; i++) v === 'A' ? revealA(i, true) : revealB(i, true);
+      if (v === 'B') { const st = $('.cst', ov); const best = rows.reduce((a, x) => (RI(x.cr) > RI(a.cr) ? x : a), rows[0]); st.outerHTML = `<div class="cst run sum" style="--k:${RAR_COLOR[best.cr]}"><div class="rays"></div><div class="big"><span class="cr">${IC.crystal(RAR_COLOR[best.cr])}</span></div><div class="cap"><b>${de(val)} Dust value</b><small>best: ${RAR_LABEL[best.cr]} Crystal</small></div></div>`; }
+      hold.release(); done.disabled = false; skipB.hidden = true; sellB.hidden = false; $('.csv', ov).textContent = de(val); done.focus({ preventScroll: true }); ov.classList.add('fin');
+      if (!quiet) Sfx.coin && Sfx.coin(2); Object.keys(r.got || {}).forEach((c) => popTile('i:cr_' + c));
+    }
+    function close() { if (!fin) { finish(); return; } ov.classList.remove('on'); ov.classList.add('out'); setTimeout(() => ov.remove(), 140); document.removeEventListener('keydown', key, true); lootOpen = null; }
+    function key(e) { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); close(); } else if (e.key === ' ') { e.preventDefault(); e.stopPropagation(); finish(); } }
+    document.addEventListener('keydown', key, true);
+    ov.addEventListener('click', (e) => { const b = e.target.closest('[data-l]'); if (b) { if (b.dataset.l === 'skip') finish(); else if (b.dataset.l === 'sell') { close(); runAction('sellCrystals', { k: 'all' }); } else close(); } else if (e.target === ov && fin) close(); });
+    lootOpen = { close };
+    timer = setTimeout(next, v === 'C' ? 800 : 300);
+  }
+  // D: kein Fenster. Kristalle fliegen von den Truhen-Zeilen (oder der Leiste) in die Kristall-Liste, danach kleine Zusammenfassung
+  function lootFly(r, hold) {
+    const rows = r.rows, N = rows.length, got = {}; let val = 0;
+    const src = (x) => $(`#main .irow[data-id="i:ch_${x.rarity}"]`) || $('#insp .chestbig') || $('#wallet [data-g=chests]');
+    const dst = (x) => $(`#main .irow[data-id="i:cr_${x.cr}"]`) || $('#wallet [data-g=chests]');
+    const show = rows.slice().sort((a, b) => RI(b.cr) - RI(a.cr)).slice(0, 24).reverse();
+    let k = 0; lootOpen = { close: () => {} };
+    const tick = () => {
+      if (k >= show.length) return end();
+      const x = show[k++], a = src(x), b = dst(x); if (a && b) {
+        const A = a.getBoundingClientRect(), B = b.getBoundingClientRect(); const f = document.createElement('div'); f.className = 'chfly'; f.style.setProperty('--k', RAR_COLOR[x.cr]); f.innerHTML = IC.crystal(RAR_COLOR[x.cr]);
+        const x0 = A.left + 22, y0 = A.top + A.height / 2, x1 = B.left + 22, y1 = B.top + B.height / 2; f.style.left = x0 + 'px'; f.style.top = y0 + 'px'; document.body.append(f);
+        const an = f.animate([{ transform: 'translate(-50%,-50%) scale(.6)', opacity: 0 }, { transform: `translate(calc(-50% + ${(x1 - x0) / 2}px), calc(-50% + ${(y1 - y0) / 2 - 60}px)) scale(1.25)`, opacity: 1, offset: .5 }, { transform: `translate(calc(-50% + ${x1 - x0}px), calc(-50% + ${y1 - y0}px)) scale(.8)`, opacity: .9 }], { duration: 520, easing: 'cubic-bezier(.3,.1,.3,1)' });
+        an.onfinish = () => { f.remove(); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); };
+      }
+      if (RI(x.cr) >= 3) Sfx.coin(RI(x.cr) === 4 ? 3 : 1); else if (k % 2) Sfx.tick && Sfx.tick();
+      setTimeout(tick, Math.max(40, Math.min(140, 1600 / show.length)));
+    };
+    function end() { rows.forEach((x) => { got[x.cr] = (got[x.cr] || 0) + 1; val += x.staub; });
+      setTimeout(() => { hold.release(); lootOpen = null; Object.keys(got).forEach((c) => popTile('i:cr_' + c)); Sfx.coin(2);
+        toast((N > 1 ? N + ' Chests opened: ' : 'Chest opened: ') + RAR.filter((c) => got[c]).map((c) => '+' + got[c] + ' ' + RAR_LABEL[c]).join(' · '), 'gold', IC.chest('currentColor'), null, { label: 'Sell all · ' + de(val) + ' Dust', run: () => runAction('sellCrystals', { k: 'all' }) }); }, 560); }
+    tick();
+  }
+  function lootList(r, hold) {
     const rows = r.rows, N = rows.length, total = { staub: 0 };
     const ov = document.createElement('div'); ov.className = 'lootov';
     const ttl = N > 1 ? 'Open ' + N + ' Chests' : 'Open Chest';
