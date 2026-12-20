@@ -16,7 +16,8 @@ const RULES = {
   // Kristalle (ENTSCHIEDEN Nicolas 07.12.): jede Truhe gibt 1 Kristall, die Truhen-Seltenheit bestimmt die Chancen (C/R/E/L/M in %)
   CRYSTAL_VALUE: { common: 1, rare: 3, epic: 10, legendary: 40, mythic: 200 },   // Staub beim NPC
   CRYSTAL_ODDS: { common: [90, 8.5, 1.3, 0.19, 0.01], rare: [70, 24, 5, 0.9, 0.1], epic: [45, 38, 14, 2.6, 0.4], legendary: [20, 40, 30, 8.5, 1.5], mythic: [0, 30, 45, 20, 5] },
-  CHEST_CAP: 10,                 // ENTSCHIEDEN: max 10 Truhen pro Platz, dann Pause bis Abholen
+  CHEST_CAP: 10,                 // alt (bis v95): max 10 Truhen pro Platz. Nur noch Mindestwert, siehe STORE_H
+  STORE_H: 10,                   // ENTSCHIEDEN 20.12. (Nicolas): Lager = 10 Stunden Truhen, egal welches Level; Pause erst danach
   STAR_CHESTS: { sun: 2, blackhole: 3 }, // ENTSCHIEDEN Nicolas 08.12.: Sonne/Schwarzes Loch im Platz = 2/3 Mythic-Truhen pro Takt
 
   // ---------- Plätze ----------
@@ -90,6 +91,8 @@ function rollBonus(r) { for (const k of Object.keys(RULES.BONUS)) if (r() < RULE
 // Truhen-Tempo eines Platzes (Truhen pro Stunde)
 const slotMin = (lvl) => RULES.SLOT_LVL_MIN[Math.min(RULES.SLOT_LVL_MAX, Math.max(1, lvl || 1)) - 1];
 const slotRate = (lvl) => 60 / slotMin(lvl);
+// Lager-Grenze eines Platzes: so viele Truhen, wie in STORE_H Stunden entstehen (Lvl 1 = 10, Lvl 10 = 30; Sonne/Loch × Truhen je Takt)
+const chestCap = (lvl, rarity) => Math.max(RULES.CHEST_CAP, Math.round(RULES.STORE_H * 60 / slotMin(lvl))) * Math.max(1, chestsPerTick(rarity));
 // Werte eines Planeten: hängen nur von der Seltenheit (und dem Platz-Level) ab
 // Truhen-Art und Truhen je Takt: normale Planeten 1 Truhe ihrer Seltenheit, Sonne/Loch mehrere Mythic-Truhen
 const mineChest = (r) => (RAR.includes(r) ? r : RULES.STAR_CHESTS[r] ? 'mythic' : null);

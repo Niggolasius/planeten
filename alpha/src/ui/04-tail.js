@@ -54,6 +54,7 @@
     tempoUp: (el) => ACT.slotUp(el),
     steamSellKey: () => { if (res(Game.steamSellKey(), 'Key sold')) Sfx.coin(2); },
     steamBuy: (el) => { const r = Game.steamBuy(el.dataset.id); if (res(r)) { Sfx.coin(3); toast('Bought! ' + (r.item ? 'It is in your Inventory.' : '+1 Key'), 'ok', IC.steam); } },
+    tutEnd: (el) => { const p = S().post > 0; S().tutEnd = 1; Game.save(true); if (p) { ACT.claim(el); go('planets', { cur: 'i:sig' }); } else Sfx.tab(); renderTut(); },
     tutGo: () => { const st = S().tut ? S().tut.step : 99; if (TUT[st]) { Sfx.tab(); TUT[st].run(); } },
     tutSkip: () => confirmBox('Skip the tutorial?', 'The steps will be done for you: your first planet is revealed and placed on a slot, and Slots 2 and 3 are unlocked with your account-bound Keys. The Practice Planet stays in your Inventory.', 'Yes, skip', 'primary', () => { Game.tutSkip(); renderTut(); toast('Tutorial skipped', 'ok'); }),
     replay: (el) => Flow.replay(S().graves[+el.dataset.i]),
@@ -132,7 +133,8 @@
     if (ev.t === 'post') { bind(); if (!Flow.busy()) { Sfx.unlock(); toast(ev.n > 1 ? ev.n + ' new Signal Cards · collect them up top' : 'New Signal Card · collect it up top', 'gold', IC.sigcard, null, { label: 'Collect', run: () => runAction('claim') }); } const c = $('.claim'); if (c) { c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); } }
     if (ev.t === 'claim' && ['home', 'planets'].includes(cur)) soon();
     if (['inv', 'slots', 'reset', 'skip'].includes(ev.t)) soon();
-    if (ev.t === 'tut' || ev.t === 'reset') { renderTut(); if (ev.t === 'tut' && S().tut.step >= TUT.length) { Sfx.unlock(); toast('Tutorial complete! A bonus Signal Card is waiting for you. After that, a new one arrives every hour while you are online.', 'gold', IC.check); } }
+    if (ev.t === 'tut' || ev.t === 'reset') { renderTut(); if (ev.t === 'tut' && S().tut.step >= TUT.length) { Sfx.unlock(); toast('Tutorial complete!', 'gold', IC.check); } }
+    if ((ev.t === 'post' || ev.t === 'claim') && S().tutEnd === 0) renderTut();
     
     if (ev.t === 'mkt') { bind($('.side')); if (cur === 'smarket' && sTab === 'buy') mktLive(ev); return; }
     if (ev.t === 'bag') { bind(); if (['smarket', 'planets'].includes(cur)) soon(); }

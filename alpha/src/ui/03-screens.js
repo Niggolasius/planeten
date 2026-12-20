@@ -206,7 +206,7 @@
   // ======================================================================
   const lvlPips = (n) => `<span class="tpips" title="Slot level ${n} of ${RULES.SLOT_LVL_MAX}">${Array.from({ length: RULES.SLOT_LVL_MAX - 1 }, (_, i) => `<i class="${i < n - 1 ? 'on' : ''}"></i>`).join('')}</span>`;
   const chestRow = (sid, it) => { const c = wzOn() ? 'currentColor' : RAR_COLOR[it.rarity]; return `<span class="chrow" style="--rc:${RAR_COLOR[it.rarity]}">${Array.from({ length: RULES.CHEST_CAP }, (_, i) => `<i data-cls="on|chestOn:${sid}:${i}" style="--i:${i}">${IC.chest(c)}</i>`).join('')}</span>`; };
-  B.chestOn = (a) => { const [sid, i] = a.split(':'); return Game.store(slot(sid)).chests > +i; };
+  B.chestOn = (a) => { const [sid, i] = a.split(':'); const st = Game.store(slot(sid)); return st.chests * RULES.CHEST_CAP > +i * st.cap; }; // 10 Symbole zeigen den Füllstand des Lagers (v96: Grenze in Stunden)
   function slotCard(s, i, link) {
     const it = s.pid && Game.byId(s.pid), st = it && pstats(it, s.lvl), on = link ? `data-act="openSlot" data-slot="${s.id}"` : `data-row data-id="${s.id}"`;
     const head = `<div class="sh"><b>Slot ${i + 1}</b><span class="sp"></span><span class="lvl${s.lvl >= RULES.SLOT_LVL_MAX ? ' max' : ''}">Lvl ${s.lvl}</span>${lvlPips(s.lvl)}</div>`;
@@ -224,7 +224,7 @@
     insp: true, rows: () => S().slots.map((x) => x.id).concat(Game.nextSlotN() <= RULES.SLOT_CAP ? ['lock'] : []),
     html: () => `<div class="hd"><h1>Slots</h1><span class="muted small">in use <b data-b="slotsUsed"></b> · max ${RULES.SLOT_CAP}</span><div class="r"><span class="muted small" data-b="mineTotal"></span><button class="btn gold" data-act="collectAll" data-en="anyCollect">${kb('A')}Collect all</button></div></div>
       <div class="body"><div class="scards">${S().slots.map((x, i) => slotCard(x, i)).join('')}${lockCard()}</div>
-      <p class="note pad">Each planet drops one chest of its rarity per hour, a Sun ${RULES.STAR_CHESTS.sun} and a Black Hole ${RULES.STAR_CHESTS.blackhole} Mythic chests. At ${RULES.CHEST_CAP} chests the slot pauses until you collect. The level belongs to the <b>slot</b>: level 1 gives a chest every ${slotMin(1)} min, level ${RULES.SLOT_LVL_MAX} every ${slotMin(RULES.SLOT_LVL_MAX)} min (${Math.round(60 / slotMin(RULES.SLOT_LVL_MAX))} per hour).</p></div>`,
+      <p class="note pad">Each planet drops one chest of its rarity per hour, a Sun ${RULES.STAR_CHESTS.sun} and a Black Hole ${RULES.STAR_CHESTS.blackhole} Mythic chests. Each slot stores up to ${RULES.STORE_H} hours of chests (${chestCap(1)} at level 1, ${chestCap(RULES.SLOT_LVL_MAX)} at level ${RULES.SLOT_LVL_MAX}), then it pauses until you collect. The level belongs to the <b>slot</b>: level 1 gives a chest every ${slotMin(1)} min, level ${RULES.SLOT_LVL_MAX} every ${slotMin(RULES.SLOT_LVL_MAX)} min (${Math.round(60 / slotMin(RULES.SLOT_LVL_MAX))} per hour).</p></div>`,
     insp: (id) => id === 'lock' ? lockInsp() : slotInsp(id),
     viewItem: (id) => { const s = slot(id); return s.pid ? Game.byId(s.pid) : null; },
     enter: (id) => { const b = $('#insp [data-main]'); if (b) { b.disabled ? nope(b) : b.click(); return; } if (slot(id).pid) runAction('collect', { slot: id }); },
@@ -471,6 +471,7 @@
     else if (st < TUT_HI.length && cur !== 'galaxy' && !busy) {
       for (const q of TUT_HI[st]()) { if (!q) continue; const el = document.querySelector(q); if (!el || !el.offsetParent || el.disabled || el.classList.contains('off')) continue; const r = el.getBoundingClientRect(); if (r.width < 2 || r.bottom < 4 || r.top > innerHeight - 30) continue; const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); if (hit && !el.contains(hit) && hit.closest('#tut, #ui2sw, .toasts')) continue; t = el; break; }
       if (!t) t = document.querySelector('#tut [data-act=tutGo]');
+    } else if (st >= TUT_HI.length && S().tutEnd === 0 && cur !== 'galaxy' && !busy && !$('#modal')) { t = document.querySelector('#tut [data-act=tutEnd]');
     }
     if (t === tutHiEl) return;
     if (tutHiEl) tutHiEl.classList.remove('tut-hi');
@@ -479,8 +480,12 @@
   setInterval(tutHi, 250);
   function renderTut() {
     let el = $('#tut'); const st = S().tut ? S().tut.step : 99;
-    if (st >= TUT.length || cur === 'galaxy') { if (el) el.remove(); return; }
+    const fin = st >= TUT.length && S().tutEnd === 0; // v96: Abschluss-Karte, bis der Spieler sie bestätigt
+    if ((st >= TUT.length && !fin) || cur === 'galaxy') { if (el) el.remove(); return; }
     if (!el) { el = document.createElement('div'); el.id = 'tut'; el.className = 'tut'; document.body.append(el); }
+    if (fin) { const k = 'end' + (S().post > 0 ? 'p' : ''); if (el.dataset.k === k) return; el.dataset.k = k;
+      el.innerHTML = `<div class="th"><span class="step">Start complete</span><span class="sp"></span></div><b>You're all set</b><p>A new Signal Card arrives every hour while you're online. Slots hold up to ${RULES.STORE_H} hours of chests.</p><div class="bar">${TUT.map(() => '<i class="done"></i>').join('')}</div><button class="btn primary sm" data-act="tutEnd">${S().post > 0 ? 'Collect bonus card' : 'Got it'} ${IC.arrowR}</button>`;
+      el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); return; }
     const s = TUT[st]; if (el.dataset.k === String(st)) return; el.dataset.k = st;
     el.innerHTML = `<div class="th"><span class="step">Start ${st + 1} / ${TUT.length}</span><span class="sp"></span><button class="btn ghost sm" data-act="tutSkip">Skip</button></div><b>${s.t}</b><p>${s.d}</p><div class="bar">${TUT.map((_, i) => `<i class="${i < st ? 'done' : i === st ? 'on' : ''}"></i>`).join('')}</div><button class="btn primary sm" data-act="tutGo">${s.b} ${IC.arrowR}</button>`;
     el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');

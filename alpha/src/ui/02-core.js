@@ -111,7 +111,7 @@
     // Platz
     mineAmt: (id) => { const st = Game.store(slot(id)); return st.it ? st.chests + ' / ' + st.cap + ' chests' : ''; },
     mineDust: (id) => { const st = Game.store(slot(id)); if (!st.it) return ''; return st.n ? st.n + (st.n > 1 ? ' chests' : ' chest') + ' ready' : 'next in ' + Math.ceil(st.toNextMin) + ' min'; },
-    mineP: (id) => { const st = Game.store(slot(id)); return st.it ? (st.chests + (st.full ? 0 : st.prog)) / st.cap : 0; },
+    mineP: (id) => { const st = Game.store(slot(id)); return st.it ? Math.min(1, (st.chests + (st.full ? 0 : st.prog * st.st.per)) / st.cap) : 0; },
     mineFull: (id) => Game.store(slot(id)).full,
     mineLeft: (id) => { const st = Game.store(slot(id)); if (!st.it) return ''; return st.full ? 'Full · paused until collected' : 'full in ' + hm(st.toFullMin / 60); },
     nextP: (id) => { const st = Game.store(slot(id)); return st.it ? st.prog : 0; },
@@ -175,7 +175,7 @@
   const euroNet = (v) => Game.euro(v * (1 - RULES.STEAM_FEE));
   function jobTag(it) {
     const so = Game.slotOf(it.id);
-    if (so) { const st = Game.store(so.slot); return st.full ? '<span class="job ok">10 chests · full</span>' : `<span class="job m">${IC.pick.replace('<svg', '<svg style="width:12px;height:12px"')}mining · Slot ${S().slots.indexOf(so.slot) + 1}</span>`; }
+    if (so) { const st = Game.store(so.slot); return st.full ? '<span class="job ok">' + st.cap + ' chests · full</span>' : `<span class="job m">${IC.pick.replace('<svg', '<svg style="width:12px;height:12px"')}mining · Slot ${S().slots.indexOf(so.slot) + 1}</span>`; }
     if (it.t === 'ufo') return S().ship === it.id ? '<span class="job ok">active ship</span>' : '<span class="job">in hangar</span>';
     if (it.lock === 'burn') return '<span class="job h">Practice · burn</span>';
     if (!RAR.includes(it.rarity)) return '<span class="job">Collectible · idle</span>';
