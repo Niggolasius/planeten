@@ -188,7 +188,7 @@
   const SEL = {};
   const sel = () => SEL[cur] || (SEL[cur] = { cur: null, marks: new Set(), anchor: null });
   function rowsOf() { const sc = SCREENS[cur]; return sc && sc.rows ? sc.rows() : []; }
-  function fixCursor() { const s = sel(), L = rowsOf(); if (!L.length) { s.cur = null; return; } if (!L.includes(s.cur)) s.cur = L[0]; for (const m of [...s.marks]) if (!L.includes(m)) s.marks.delete(m); }
+  function fixCursor() { const s = sel(), L = rowsOf(); if (!L.length) { s.cur = null; return; } if (!L.includes(s.cur)) s.cur = L.find((id) => typeof id !== 'string' || !id.startsWith('i:') || (S().bag[id.slice(2)] || 0) > 0) || L[0]; /* v95: nicht mit leerem Stapel (×0) starten */ for (const m of [...s.marks]) if (!L.includes(m)) s.marks.delete(m); }
   function setCursor(id, scroll) {
     const s = sel(); if (s.cur === id) return; s.cur = id; seen.add(id);
     $$('#main [data-row]').forEach((tr) => tr.classList.toggle('cur', tr.dataset.id === id));

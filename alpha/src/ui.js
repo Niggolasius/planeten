@@ -288,7 +288,7 @@ const UI = (() => {
   const SEL = {};
   const sel = () => SEL[cur] || (SEL[cur] = { cur: null, marks: new Set(), anchor: null });
   function rowsOf() { const sc = SCREENS[cur]; return sc && sc.rows ? sc.rows() : []; }
-  function fixCursor() { const s = sel(), L = rowsOf(); if (!L.length) { s.cur = null; return; } if (!L.includes(s.cur)) s.cur = L[0]; for (const m of [...s.marks]) if (!L.includes(m)) s.marks.delete(m); }
+  function fixCursor() { const s = sel(), L = rowsOf(); if (!L.length) { s.cur = null; return; } if (!L.includes(s.cur)) s.cur = L.find((id) => typeof id !== 'string' || !id.startsWith('i:') || (S().bag[id.slice(2)] || 0) > 0) || L[0]; /* v95: nicht mit leerem Stapel (×0) starten */ for (const m of [...s.marks]) if (!L.includes(m)) s.marks.delete(m); }
   function setCursor(id, scroll) {
     const s = sel(); if (s.cur === id) return; s.cur = id; seen.add(id);
     $$('#main [data-row]').forEach((tr) => tr.classList.toggle('cur', tr.dataset.id === id));
@@ -788,7 +788,7 @@ const UI = (() => {
     insp: true, rows: () => S().slots.map((x) => x.id).concat(Game.nextSlotN() <= RULES.SLOT_CAP ? ['lock'] : []),
     html: () => `<div class="hd"><h1>Slots</h1><span class="muted small">in use <b data-b="slotsUsed"></b> · max ${RULES.SLOT_CAP}</span><div class="r"><span class="muted small" data-b="mineTotal"></span><button class="btn gold" data-act="collectAll" data-en="anyCollect">${kb('A')}Collect all</button></div></div>
       <div class="body"><div class="scards">${S().slots.map((x, i) => slotCard(x, i)).join('')}${lockCard()}</div>
-      <p class="note pad">Each planet drops one chest of its rarity per hour, a Sun ${RULES.STAR_CHESTS.sun} and a Black Hole ${RULES.STAR_CHESTS.blackhole} Mythic chests. At ${RULES.CHEST_CAP} chests the slot pauses until you collect. The level belongs to the <b>slot</b>: level 1 gives a chest every ${slotMin(1)} min, level ${RULES.SLOT_LVL_MAX} every ${slotMin(RULES.SLOT_LVL_MAX)} min (2 per hour).</p></div>`,
+      <p class="note pad">Each planet drops one chest of its rarity per hour, a Sun ${RULES.STAR_CHESTS.sun} and a Black Hole ${RULES.STAR_CHESTS.blackhole} Mythic chests. At ${RULES.CHEST_CAP} chests the slot pauses until you collect. The level belongs to the <b>slot</b>: level 1 gives a chest every ${slotMin(1)} min, level ${RULES.SLOT_LVL_MAX} every ${slotMin(RULES.SLOT_LVL_MAX)} min (${Math.round(60 / slotMin(RULES.SLOT_LVL_MAX))} per hour).</p></div>`,
     insp: (id) => id === 'lock' ? lockInsp() : slotInsp(id),
     viewItem: (id) => { const s = slot(id); return s.pid ? Game.byId(s.pid) : null; },
     enter: (id) => { const b = $('#insp [data-main]'); if (b) { b.disabled ? nope(b) : b.click(); return; } if (slot(id).pid) runAction('collect', { slot: id }); },
@@ -903,7 +903,7 @@ const UI = (() => {
     return sorted(L, { new: (x) => x.kind === 'key' ? 9e15 : x.at, price: (x) => x.price, dust: (x) => ps(x) ? ps(x).dustH : -1, rar: (x) => x.rarity ? ORD.indexOf(x.rarity) : -1,
       ratio: (x) => ps(x) && ps(x).dustH > 0 ? -x.price / ps(x).dustH : -9e9 }, { k: 'new', dir: -1 });
   }
-  const ago = (t) => { const m = Math.max(0, (Game.now() - t) / 60e3); return m < 1 ? 'just now' : m < 60 ? Math.floor(m) + ' min ago' : Math.floor(m / 60) + ' h ago'; };
+  const ago = (t) => { const m = Math.max(0, (Game.now() - t) / 60e3); return m < 1 ? 'just now' : m < 60 ? Math.floor(m) + ' min ago' : m < 1440 ? Math.floor(m / 60) + ' h ago' : Math.floor(m / 1440) + (m < 2880 ? ' day ago' : ' days ago'); };
   function mktRow(x, fresh) {
     const st = x.kind === 'planet' ? pstats(x) : null;
     return `<tr data-row data-id="${x.id}" class="${fresh ? 'livein' : ''}"><td><div class="pl"><span class="pic">${listingArt(x)}</span><span class="nm">${esc(listingTitle(x))}${fresh ? ' <span class="job new">NEW</span>' : ''}${x.kind === 'key' ? `<span class="sub">${x.stock} listings</span>` : ''}</span></div></td><td>${x.rarity ? rr(x.rarity) : '<span class="kname">Key</span>'}</td>
@@ -999,7 +999,7 @@ const UI = (() => {
     keys: { e: (id) => grvView(id) }
   };
   let logF = '';
-  const LOGK = { drop: 'Find', chest: 'Chest', burn: 'Burn', key: 'Key', steam: 'Steam', info: 'Info' };
+  const LOGK = { drop: 'Find', chest: 'Chest', burn: 'Burn', key: 'Key', slot: 'Upgrade', steam: 'Steam', info: 'Info' };
   SCREENS.log = {
     html: () => { const all = S().log, L = logF ? all.filter((l) => (l.kind || 'info') === logF) : all;
       return `<div class="hd"><h1>Log</h1><button class="fl ${logF ? '' : 'on'}" data-act="logF" data-v="">All <span class="c">${all.length}</span></button>${Object.keys(LOGK).filter((k) => all.some((l) => (l.kind || 'info') === k)).map((k) => `<button class="fl ${logF === k ? 'on' : ''}" data-act="logF" data-v="${k}">${LOGK[k]} <span class="c">${all.filter((l) => (l.kind || 'info') === k).length}</span></button>`).join('')}</div>

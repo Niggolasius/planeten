@@ -277,7 +277,7 @@ const Game = (() => {
     const c = lvlCost(sl); if (c == null) return fail('Slot is already at level ' + RULES.SLOT_LVL_MAX);
     advance(sl);
     if (!pay({ staub: c })) return fail('You need ' + missing({ staub: c }));
-    sl.lvl++; log('Slot ' + (S.slots.indexOf(sl) + 1) + ' upgraded to level ' + sl.lvl + ' (−' + c + ' Dust)', 'key');
+    sl.lvl++; log('Slot ' + (S.slots.indexOf(sl) + 1) + ' upgraded to level ' + sl.lvl + ' (−' + c + ' Dust)', 'slot');
     tut(5);
     save(true); emit({ t: 'slots' }); emit({ t: 'bag' }); return { ok: true, lvl: sl.lvl };
   }
