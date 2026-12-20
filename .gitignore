@@ -28,3 +28,7 @@ planet-expedition/bin/
 planet-expedition/obj/
 planet-expedition/publish/
 planet-expedition/*.zip
+dungeon-squad/bin/
+dungeon-squad/obj/
+dungeon-squad/publish/
+dungeon-squad/*.zip
