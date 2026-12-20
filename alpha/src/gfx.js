@@ -39,6 +39,7 @@ const Gfx = (() => {
 
   // ---------- Bauen im Hintergrund ----------
   const WORKER_MAIN = `
+THREE.ColorManagement.legacyMode = false; // v96: wie im Haupt-Thread, sonst werden Farben im Worker nicht linearisiert (blasse Kacheln)
 const kit = createPlanetKit(THREE);
 const MAT_KEYS = ['vertexColors','flatShading','roughness','metalness','side','transparent','opacity','depthWrite','depthTest','blending','clearcoat','clearcoatRoughness','emissiveIntensity','size','sizeAttenuation','toneMapped','wireframe'];
 function serMat(m) { const o = { type: m.type, p: {} }; for (const k of MAT_KEYS) if (m[k] !== undefined) o.p[k] = m[k];
@@ -100,7 +101,7 @@ onmessage = (e) => { const { id, json } = e.data; try {
   // ---------- Vorschaubilder ----------
   const THUMB = 176;
   const thumbs = new Map(); let tq = [], tBusy = false;
-  let thumbStore = {}; try { thumbStore = JSON.parse(localStorage.getItem('planet-alpha-thumbs') || '{}'); } catch (e) {}
+  let thumbStore = {}; try { if (localStorage.getItem('planet-alpha-thumbs-v') !== '2') { localStorage.removeItem('planet-alpha-thumbs'); localStorage.setItem('planet-alpha-thumbs-v', '2'); } thumbStore = JSON.parse(localStorage.getItem('planet-alpha-thumbs') || '{}'); } catch (e) {} // v96: alte (blasse) Vorschaubilder verwerfen
   let tr = null, tScene, tCam, tCanvas;
   function initThumbs() {
     tr = new THREE.WebGLRenderer({ antialias: true, alpha: true }); tr.outputEncoding = THREE.sRGBEncoding; tr.setPixelRatio(1); tr.setSize(THUMB * 2, THUMB * 2, false);

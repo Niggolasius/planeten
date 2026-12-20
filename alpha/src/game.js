@@ -134,7 +134,7 @@ const Game = (() => {
     tutGift(); save(true); emit({ t: 'tut' }); emit({ t: 'inv' });
   }
   // Nicolas 07.12.: direkt nach dem Tutorial eine echte Signal-Karte (nicht gebunden). Der Stunden-Takt startet danach neu.
-  function tutGift() { if (S.tutGift) return; S.tutGift = 1; S.post++; S.dropMs = 0; log('Tutorial complete! A bonus Signal Card is ready to collect. After that, a new one arrives every hour while you are online.', 'drop'); emit({ t: 'post', n: 1 }); }
+  function tutGift() { if (S.tutGift) return; S.tutGift = 1; S.tutEnd = 0; /* v96: Abschluss-Karte offen (alte Spielstände haben undefined = keine Karte) */ S.post++; S.dropMs = 0; log('Tutorial complete! A bonus Signal Card is ready to collect. After that, a new one arrives every hour while you are online.', 'drop'); emit({ t: 'post', n: 1 }); }
   function tutLateBurnItem() { if (!S.items.some((x) => x.lock === 'burn')) { S.items.push(newPlanetItem(S, 'common', { lock: 'burn' })); log('Practice Planet arrived (for burning only)', 'drop'); emit({ t: 'inv' }); } }
 
   // ---------- Drop ----------
@@ -187,18 +187,19 @@ const Game = (() => {
   function advance(sl, t) {
     t = t || now(); const it = sl.pid && byId(sl.pid); const dtH = Math.max(0, (t - sl.at) / H); sl.at = t;
     if (!it || !dtH || !mineChest(it.rarity)) return;
-    if (sl.chests >= RULES.CHEST_CAP) { sl.prog = 0; return; }
+    const cap = chestCap(sl.lvl, it.rarity);
+    if (sl.chests >= cap) { sl.prog = 0; return; }
     sl.prog += dtH * slotRate(sl.lvl);
-    const ticks = Math.floor(sl.prog + 1e-9), add = Math.min(ticks * chestsPerTick(it.rarity), RULES.CHEST_CAP - sl.chests); // Sonne/Loch: mehrere Truhen je Takt, bei 10 gekappt
+    const ticks = Math.floor(sl.prog + 1e-9), add = Math.min(ticks * chestsPerTick(it.rarity), cap - sl.chests); // Sonne/Loch: mehrere Truhen je Takt, an der Lager-Grenze gekappt
     sl.chests += add; sl.prog -= ticks;
-    if (sl.chests >= RULES.CHEST_CAP) sl.prog = 0;
+    if (sl.chests >= cap) sl.prog = 0;
   }
   function store(sl) {
-    const it = sl.pid && byId(sl.pid); if (!it) return { chests: 0, cap: RULES.CHEST_CAP, full: false, n: 0 };
+    const it = sl.pid && byId(sl.pid); if (!it) return { chests: 0, cap: chestCap(sl.lvl, null), full: false, n: 0 };
     advance(sl); const st = pstats(it, sl.lvl);
-    const full = sl.chests >= RULES.CHEST_CAP;
-    return { it, st, chests: sl.chests, cap: RULES.CHEST_CAP, full, n: sl.chests, prog: full ? 1 : sl.prog,
-      toNextMin: full ? 0 : (1 - sl.prog) * st.chestMin, toFullMin: full ? 0 : (Math.ceil((RULES.CHEST_CAP - sl.chests) / st.per) - sl.prog) * st.chestMin };
+    const cap = chestCap(sl.lvl, it.rarity), full = sl.chests >= cap;
+    return { it, st, chests: sl.chests, cap, full, n: sl.chests, prog: full ? 1 : sl.prog,
+      toNextMin: full ? 0 : (1 - sl.prog) * st.chestMin, toFullMin: full ? 0 : (Math.ceil((cap - sl.chests) / st.per) - sl.prog) * st.chestMin };
   }
   function assign(slotId, itemId) {
     const sl = slotById(slotId); if (!sl) return fail('Slot not found');
@@ -277,7 +278,7 @@ const Game = (() => {
     const c = lvlCost(sl); if (c == null) return fail('Slot is already at level ' + RULES.SLOT_LVL_MAX);
     advance(sl);
     if (!pay({ staub: c })) return fail('You need ' + missing({ staub: c }));
-    sl.lvl++; log('Slot ' + (S.slots.indexOf(sl) + 1) + ' upgraded to level ' + sl.lvl + ' (−' + c + ' Dust)', 'key');
+    sl.lvl++; log('Slot ' + (S.slots.indexOf(sl) + 1) + ' upgraded to level ' + sl.lvl + ' (−' + c + ' Dust)', 'slot');
     tut(5);
     save(true); emit({ t: 'slots' }); emit({ t: 'bag' }); return { ok: true, lvl: sl.lvl };
   }
